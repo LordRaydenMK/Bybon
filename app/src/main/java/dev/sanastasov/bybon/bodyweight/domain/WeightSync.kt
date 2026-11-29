@@ -65,6 +65,7 @@ data class WeightBackupStatus(
     val pending: Boolean = false,
     val lastSuccess: Instant? = null,
     val summary: WeightImportSummary? = null,
+    val conflict: WeightConflict? = null,
 )
 
 /** A date waiting to be written. An upsert carries the weight. A delete does not. */

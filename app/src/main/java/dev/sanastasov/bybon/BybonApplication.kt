@@ -5,6 +5,7 @@ import android.content.Context
 import dev.sanastasov.bybon.account.AccountModule
 import dev.sanastasov.bybon.bodyweight.BodyWeightModule
 import dev.sanastasov.bybon.bodyweight.data.FirestoreWeightCloud
+import dev.sanastasov.bybon.bodyweight.sync.WorkManagerWeightSyncScheduler
 import dev.sanastasov.bybon.data.DbModule
 import dev.sanastasov.bybon.firebase.FirebaseBackend
 import dev.sanastasov.bybon.firebase.firebaseBackend
@@ -20,18 +21,27 @@ class BybonApplication : Application() {
     }
 
     val mainModule: MainModule by lazy(LazyThreadSafetyMode.NONE) {
+        val scheduler = WorkManagerWeightSyncScheduler(this)
         val dbModule = DbModule.create(this)
         val accountModule = AccountModule.create(backend.auth, backend.signIn)
-        MainModule.create(
+        val module = MainModule.create(
             appScope,
             BodyWeightModule.create(
                 dbModule,
                 FirestoreWeightCloud(backend.firestore),
                 appScope,
-            ),
+            ) { scheduler.enqueueImmediate(signIn = false) },
             WorkoutModule.create(dbModule, this),
             accountModule,
+            scheduler,
         )
+        scheduler.ensureDaily()
+        module
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        mainModule
     }
 }
 

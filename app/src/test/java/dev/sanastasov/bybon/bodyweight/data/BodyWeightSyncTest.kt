@@ -52,6 +52,7 @@ class BodyWeightSyncTest {
         assert(repository.entries().first().single().weight.value == 6500)
         assert(syncDao.observeState().first()?.lastSyncedUid == "old")
         assert(repository.backupStatus().first().pending)
+        assert(repository.backupStatus().first().conflict == conflict)
     }
 
     @Test
@@ -91,6 +92,7 @@ class BodyWeightSyncTest {
         assert(cloud.writes.isEmpty())
         assert(repository.entries().first().single().weight.value == 6500)
         assert(repository.backupStatus().first().summary == null)
+        assert(repository.backupStatus().first().conflict == WeightConflict.OverlappingDates)
     }
 
     @Test
@@ -159,6 +161,40 @@ class BodyWeightSyncTest {
         repository.dismissSummary()
 
         assert(repository.backupStatus().first().summary == null)
+    }
+
+    @Test
+    fun `a finished sync clears a stored conflict`() = runTest {
+        val syncDao = FakeWeightSyncDao()
+        syncDao.upsertState(
+            state(lastSyncedUid = "uid").copy(conflictKind = WeightSyncStateEntity.OVERLAPPING),
+        )
+        val repository = repository(syncDao, FakeWeightCloud())
+
+        val result = repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.Incremental))
+
+        assert(result == WeightSyncResult.Completed)
+        assert(repository.backupStatus().first().conflict == null)
+    }
+
+    @Test
+    fun `dismiss conflict clears the stored flag and keeps the summary`() = runTest {
+        val syncDao = FakeWeightSyncDao()
+        syncDao.upsertState(
+            state().copy(
+                summaryCount = 1,
+                summaryEarliest = jan1,
+                summaryLatest = jan1,
+                conflictKind = WeightSyncStateEntity.OVERLAPPING,
+            ),
+        )
+        val repository = repository(syncDao, FakeWeightCloud())
+
+        repository.dismissConflict()
+
+        val status = repository.backupStatus().first()
+        assert(status.conflict == null)
+        assert(status.summary?.count == 1)
     }
 
     private fun TestScope.repository(syncDao: WeightSyncDao, cloud: WeightCloud) =

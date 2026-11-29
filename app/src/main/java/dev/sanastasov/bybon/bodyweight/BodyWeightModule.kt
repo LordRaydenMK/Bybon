@@ -16,6 +16,7 @@ interface BodyWeightModule : DbModule {
             dbModule: DbModule,
             cloud: WeightCloud,
             syncScope: CoroutineScope,
+            onWeightChanged: () -> Unit = {},
         ): BodyWeightModule = object : BodyWeightModule, DbModule by dbModule {
             override val bodyWeightRepository: BodyWeightRepository = BodyWeightRepositoryImpl(
                 dbModule.bybonDb.weightEntryDao(),
@@ -23,6 +24,7 @@ interface BodyWeightModule : DbModule {
                 dbModule.bybonDb.weightSyncDao(),
                 cloud,
                 syncScope,
+                onWeightChanged = onWeightChanged,
             )
         }
     }

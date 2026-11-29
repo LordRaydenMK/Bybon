@@ -1,8 +1,12 @@
 package dev.sanastasov.bybon.account.ui
 
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
-import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
 import java.time.Instant
+
+fun WeightConflict.detail(): String = when (this) {
+    is WeightConflict.DifferentAccount -> "This phone has weights from another account."
+    WeightConflict.OverlappingDates -> "The backup and this phone have different weights."
+}
 
 sealed class AccountUiState {
     data class SignedOut(
@@ -16,7 +20,6 @@ sealed class AccountUiState {
         val backup: BackupUi,
         val confirmSignOut: Boolean = false,
         val conflict: WeightConflict? = null,
-        val summary: WeightImportSummary? = null,
     ) : AccountUiState()
 }
 
@@ -35,11 +38,6 @@ sealed class BackupUi {
     ) : BackupUi()
 }
 
-fun WeightConflict.detail(): String = when (this) {
-    is WeightConflict.DifferentAccount -> "This phone has weights from another account."
-    WeightConflict.OverlappingDates -> "The backup and this phone have different weights."
-}
-
 sealed interface AccountAction {
     class OnSignInClicked(
         val idToken: suspend () -> String,
@@ -47,5 +45,4 @@ sealed interface AccountAction {
     data object OnSignOutClicked : AccountAction
     data object OnSignOutConfirmed : AccountAction
     data object OnSignOutDismissed : AccountAction
-    data object DismissImportSummary : AccountAction
 }

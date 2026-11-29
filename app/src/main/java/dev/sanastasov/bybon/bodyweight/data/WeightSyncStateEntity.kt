@@ -13,4 +13,11 @@ data class WeightSyncStateEntity(
     val summaryCount: Int?,
     val summaryEarliest: LocalDate?,
     val summaryLatest: LocalDate?,
-)
+    val conflictKind: String? = null,
+    val conflictUid: String? = null,
+) {
+    companion object {
+        const val OVERLAPPING = "overlapping"
+        const val ACCOUNT = "account"
+    }
+}

@@ -5,6 +5,7 @@ import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
+import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightDateSpan
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
@@ -41,6 +42,7 @@ internal class WeightSyncEngine(
             pending = ops.isNotEmpty(),
             lastSuccess = state?.lastSuccessMillis?.let(Instant::ofEpochMilli),
             summary = state?.toSummary(),
+            conflict = state?.toConflict(),
         )
     }
 
@@ -67,6 +69,13 @@ internal class WeightSyncEngine(
         }
     }
 
+    suspend fun dismissConflict() {
+        gate.withLock {
+            val current = syncDao.observeState().first() ?: return@withLock
+            syncDao.upsertState(current.copy(conflictKind = null, conflictUid = null))
+        }
+    }
+
     private suspend fun pull(command: WeightSyncCommand): WeightSyncResult {
         val state = syncDao.observeState().first()
         val previous = state?.lastSyncedUid?.let(::UserId)
@@ -80,7 +89,7 @@ internal class WeightSyncEngine(
         } else {
             cloud.readUpdatedAfter(command.uid.value, cursor)
         }
-        val local = localEntries()
+        val local = weights.entries()
         return applyPlan(command.uid, local, state, remote, full)
     }
 
@@ -102,7 +111,11 @@ internal class WeightSyncEngine(
             ),
         )
         return when (plan) {
-            is WeightSyncPlan.Conflict -> WeightSyncResult.Conflict(plan.conflict)
+            is WeightSyncPlan.Conflict -> {
+                syncDao.rememberConflict(state, plan.conflict)
+                WeightSyncResult.Conflict(plan.conflict)
+            }
+
             is WeightSyncPlan.Apply -> writePlan(uid, state, plan)
         }
     }
@@ -147,9 +160,6 @@ internal class WeightSyncEngine(
         syncDao.deleteOps(plan.uploads.map { it.date })
     }
 
-    private suspend fun localEntries(): List<BodyWeightEntry> = weights.weightEntries().first()
-        .map { BodyWeightEntry(it.date, BodyWeight(it.weight)) }
-
     private suspend fun pendingOps(): List<WeightSyncOp> =
         syncDao.observeOps().first().map { it.toOp() }
 
@@ -180,6 +190,50 @@ internal class WeightSyncEngine(
         )
     }
 }
+
+private suspend fun WeightDao.entries(): List<BodyWeightEntry> = weightEntries().first()
+    .map { BodyWeightEntry(it.date, BodyWeight(it.weight)) }
+
+private suspend fun WeightSyncDao.rememberConflict(
+    state: WeightSyncStateEntity?,
+    conflict: WeightConflict,
+) {
+    val current = state ?: WeightSyncStateEntity(
+        lastSyncedUid = null,
+        cursorMillis = null,
+        lastSuccessMillis = null,
+        summaryCount = null,
+        summaryEarliest = null,
+        summaryLatest = null,
+    )
+    val kind = when (conflict) {
+        WeightConflict.OverlappingDates -> WeightSyncStateEntity.OVERLAPPING
+        is WeightConflict.DifferentAccount -> WeightSyncStateEntity.ACCOUNT
+    }
+    val uid = when (conflict) {
+        WeightConflict.OverlappingDates -> null
+        is WeightConflict.DifferentAccount -> conflict.signedIn.value
+    }
+    upsertState(current.copy(conflictKind = kind, conflictUid = uid))
+}
+
+private fun WeightSyncStateEntity.toConflict(): WeightConflict? = when (conflictKind) {
+    WeightSyncStateEntity.OVERLAPPING -> WeightConflict.OverlappingDates
+    WeightSyncStateEntity.ACCOUNT -> accountConflict()
+    else -> null
+}
+
+private fun WeightSyncStateEntity.accountConflict(): WeightConflict? {
+    val signedIn = conflictUid.toUserIdOrNull()
+    val previous = lastSyncedUid.toUserIdOrNull()
+    return if (signedIn == null || previous == null || signedIn == previous) {
+        null
+    } else {
+        WeightConflict.DifferentAccount(signedIn, previous)
+    }
+}
+
+private fun String?.toUserIdOrNull(): UserId? = this?.takeIf { it.isNotBlank() }?.let(::UserId)
 
 private fun WeightSyncStateEntity.toSummary(): WeightImportSummary? {
     val count = summaryCount

@@ -22,8 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marcellogalhardo.retained.compose.retain
-import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
-import dev.sanastasov.bybon.domain.toDisplayDate
 import dev.sanastasov.bybon.main.MainModule
 import dev.sanastasov.bybon.ui.components.BybonTopAppBar
 import dev.sanastasov.bybon.ui.defaultScope
@@ -40,6 +38,7 @@ fun MainModule.AccountScreen(onNavigateBack: () -> Unit) {
             accountAuth,
             accountSignIn,
             bodyWeightRepository,
+            weightSyncScheduler,
             it.defaultScope(),
         )
     }
@@ -108,7 +107,6 @@ fun AccountScreenContent(
                 },
             )
         }
-        uiState.summary?.let { summary -> WeightImportDialog(summary, onAction) }
     }
 }
 
@@ -168,24 +166,6 @@ private fun LastBackupText(lastBackup: Instant) {
     Text(
         "Last backup ${formatLastBackup(lastBackup)}",
         style = MaterialTheme.typography.bodyMedium,
-    )
-}
-
-@Composable
-private fun WeightImportDialog(summary: WeightImportSummary, onAction: (AccountAction) -> Unit) {
-    val noun = if (summary.count == 1) "weight" else "weights"
-    AlertDialog(
-        onDismissRequest = { onAction(AccountAction.DismissImportSummary) },
-        title = { Text("Weights imported") },
-        text = {
-            Text(
-                "Imported ${summary.count} $noun, from " +
-                    "${summary.span.earliest.toDisplayDate()} to ${summary.span.latest.toDisplayDate()}.",
-            )
-        },
-        confirmButton = {
-            TextButton({ onAction(AccountAction.DismissImportSummary) }) { Text("OK") }
-        },
     )
 }
 

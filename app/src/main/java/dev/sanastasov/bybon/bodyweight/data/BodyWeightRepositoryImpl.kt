@@ -26,6 +26,7 @@ class BodyWeightRepositoryImpl(
     cloud: WeightCloud,
     private val syncScope: CoroutineScope,
     clock: Clock = Clock.systemUTC(),
+    private val onWeightChanged: () -> Unit = {},
 ) : BodyWeightRepository {
 
     private val syncEngine = WeightSyncEngine(
@@ -47,6 +48,7 @@ class BodyWeightRepositoryImpl(
                 weight = entry.weight.value,
             ),
         )
+        onWeightChanged()
     }
 
     override suspend fun deleteEntry(entry: BodyWeightEntry) {
@@ -58,6 +60,7 @@ class BodyWeightRepositoryImpl(
                 weight = null,
             ),
         )
+        onWeightChanged()
     }
 
     override fun backupStatus(): Flow<WeightBackupStatus> = syncEngine.status()
@@ -67,6 +70,10 @@ class BodyWeightRepositoryImpl(
 
     override suspend fun dismissSummary() {
         syncEngine.dismissSummary()
+    }
+
+    override suspend fun dismissConflict() {
+        syncEngine.dismissConflict()
     }
 
     override fun phases(): Flow<List<DietPhaseRecord>> = dietPhaseDao.phases().map { entities ->

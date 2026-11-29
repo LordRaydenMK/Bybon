@@ -55,14 +55,29 @@ class BodyWeightRepositoryImplTest {
         assert(op.weight == null)
     }
 
-    private fun TestScope.repository(syncDao: WeightSyncDao = FakeWeightSyncDao()) =
-        BodyWeightRepositoryImpl(
-            FakeWeightDao(),
-            FakeDietPhaseDao(),
-            syncDao,
-            UnusedWeightCloud,
-            CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
-        )
+    @Test
+    fun `a save or delete asks for an immediate sync`() = runTest {
+        var calls = 0
+        val repository = repository(onWeightChanged = { calls += 1 })
+        val entry = BodyWeightEntry(LocalDate.of(2026, 11, 8), BodyWeight(6500))
+
+        repository.insert(entry)
+        repository.deleteEntry(entry)
+
+        assert(calls == 2)
+    }
+
+    private fun TestScope.repository(
+        syncDao: WeightSyncDao = FakeWeightSyncDao(),
+        onWeightChanged: () -> Unit = {},
+    ) = BodyWeightRepositoryImpl(
+        FakeWeightDao(),
+        FakeDietPhaseDao(),
+        syncDao,
+        UnusedWeightCloud,
+        CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
+        onWeightChanged = onWeightChanged,
+    )
 }
 
 private class FakeDietPhaseDao : DietPhaseDao {

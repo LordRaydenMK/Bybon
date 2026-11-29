@@ -83,4 +83,18 @@ class AccountScreenTest {
             )
         }
     }
+
+    @Test
+    fun pendingBackup() {
+        paparazzi.bybonSnapshot {
+            AccountScreenContent(
+                AccountUiState.SignedIn(
+                    email = "john.doe@example.com",
+                    backup = BackupUi.PendingSince(Instant.parse("2026-02-01T09:30:00Z")),
+                ),
+                {},
+                {},
+            )
+        }
+    }
 }

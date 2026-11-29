@@ -8,14 +8,11 @@ import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.FakeBodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
-import dev.sanastasov.bybon.bodyweight.domain.WeightDateSpan
-import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
+import dev.sanastasov.bybon.bodyweight.sync.RecordingWeightSyncScheduler
 import dev.sanastasov.bybon.test.BackgroundFailures
 import java.time.Instant
-import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterIsInstance
@@ -187,10 +184,10 @@ class AccountViewModelTest {
     }
 
     @Test
-    fun `a conflict is shown without a choice`() = runTest {
+    fun `a stored conflict is shown without a choice`() = runTest {
         val weights = FakeBodyWeightRepository()
         val conflict = WeightConflict.OverlappingDates
-        weights.nextSyncResult = WeightSyncResult.Conflict(conflict)
+        weights.backup.value = WeightBackupStatus(conflict = conflict)
         val viewModel = viewModel(auth = signedInAuth(), weights = weights)
 
         val state = viewModel.uiState.signedIn { it.conflict != null }
@@ -202,7 +199,8 @@ class AccountViewModelTest {
     @Test
     fun `opening account while signed in syncs without a full sign-in read`() = runTest {
         val weights = FakeBodyWeightRepository()
-        val viewModel = viewModel(auth = signedInAuth(), weights = weights)
+        val scheduler = RecordingWeightSyncScheduler()
+        val viewModel = viewModel(auth = signedInAuth(), weights = weights, scheduler = scheduler)
 
         viewModel.uiState.signedIn()
         yield()
@@ -213,12 +211,14 @@ class AccountViewModelTest {
                 WeightSyncStart.Incremental,
             ),
         )
+        assert(scheduler.immediate.isEmpty())
     }
 
     @Test
-    fun `sign-in starts a full sync for that uid`() = runTest {
+    fun `sign-in starts a full sync and enqueues the immediate job`() = runTest {
         val weights = FakeBodyWeightRepository()
-        val viewModel = viewModel(weights = weights)
+        val scheduler = RecordingWeightSyncScheduler()
+        val viewModel = viewModel(weights = weights, scheduler = scheduler)
 
         viewModel.uiState.signedOut()
         viewModel.onAction(AccountAction.OnSignInClicked(idToken))
@@ -231,24 +231,7 @@ class AccountViewModelTest {
                 WeightSyncStart.SignIn,
             ),
         )
-    }
-
-    @Test
-    fun `import summary is offered until it is dismissed`() = runTest {
-        val weights = FakeBodyWeightRepository()
-        val summary = WeightImportSummary(
-            count = 2,
-            span = WeightDateSpan(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 2, 1)),
-        )
-        weights.backup.value = WeightBackupStatus(summary = summary)
-        val viewModel = viewModel(auth = signedInAuth(), weights = weights)
-
-        val showing = viewModel.uiState.signedIn { it.summary != null }
-        assert(showing.summary?.count == 2)
-
-        viewModel.onAction(AccountAction.DismissImportSummary)
-        val dismissed = viewModel.uiState.signedIn { it.summary == null }
-        assert(dismissed.summary == null)
+        assert(scheduler.immediate == listOf(true))
     }
 
     private fun signedInAuth(): FakeAccountAuth =
@@ -266,6 +249,7 @@ class AccountViewModelTest {
         auth: FakeAccountAuth = FakeAccountAuth(),
         signIn: FakeAccountSignIn = FakeAccountSignIn(auth),
         weights: FakeBodyWeightRepository = FakeBodyWeightRepository(),
+        scheduler: RecordingWeightSyncScheduler = RecordingWeightSyncScheduler(),
         coroutineScope: CoroutineScope = backgroundScope,
-    ) = AccountViewModel(auth, signIn, weights, coroutineScope)
+    ) = AccountViewModel(auth, signIn, weights, scheduler, coroutineScope)
 }

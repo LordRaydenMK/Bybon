@@ -27,6 +27,8 @@ interface BodyWeightRepository {
 
     suspend fun dismissSummary()
 
+    suspend fun dismissConflict()
+
     fun phases(): Flow<List<DietPhaseRecord>>
 
     suspend fun updatePhase(record: DietPhaseRecord)

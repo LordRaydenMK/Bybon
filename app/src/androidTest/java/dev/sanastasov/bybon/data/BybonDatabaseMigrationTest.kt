@@ -378,6 +378,36 @@ class BybonDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrateFrom9To10KeepsSyncStateAndAddsConflictColumns() = runBlocking {
+        helper.createDatabase(9).use { connection ->
+            connection.execSQL(
+                """
+                INSERT INTO weight_sync_state (
+                    id, lastSyncedUid, cursorMillis, lastSuccessMillis,
+                    summaryCount, summaryEarliest, summaryLatest
+                ) VALUES (0, 'uid', 10, 20, 1, '2026-01-01', '2026-02-01')
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(10).close()
+
+        val db = openMigratedDatabase()
+        try {
+            val state = db.weightSyncDao().observeState().first()
+            assert(state?.lastSyncedUid == "uid")
+            assert(state?.cursorMillis == 10L)
+            assert(state?.lastSuccessMillis == 20L)
+            assert(state?.summaryCount == 1)
+            assert(state?.summaryEarliest == LocalDate.of(2026, 1, 1))
+            assert(state?.summaryLatest == LocalDate.of(2026, 2, 1))
+            assert(state?.conflictKind == null)
+            assert(state?.conflictUid == null)
+        } finally {
+            db.close()
+        }
+    }
+
     private fun openMigratedDatabase(): BybonDatabase =
         Room.databaseBuilder<BybonDatabase>(instrumentation.targetContext, TEST_DB)
             .setDriver(AndroidSQLiteDriver())
