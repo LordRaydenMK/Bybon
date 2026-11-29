@@ -27,12 +27,10 @@ class WeightReconcileTest {
             ),
         )
 
-        val apply = plan as WeightSyncPlan.Apply
-        assert(apply.replaceLocal?.map { it.date }?.toSet() == setOf(jan1, feb1))
-        assert(apply.addLocal.isEmpty())
-        assert(!apply.uploadAllLocal)
-        assert(apply.uploads.isEmpty())
-        assert(apply.summary == WeightImportSummary(2, WeightDateSpan(jan1, feb1)))
+        val merge = plan as WeightSyncPlan.Merge
+        assert(merge.addLocal.map { it.date }.toSet() == setOf(jan1, feb1))
+        assert(merge.uploads.isEmpty())
+        assert(merge.summary == WeightImportSummary(2, WeightDateSpan(jan1, feb1)))
     }
 
     @Test
@@ -41,10 +39,27 @@ class WeightReconcileTest {
             input(local = listOf(entry(jan1, 6500))),
         )
 
-        val apply = plan as WeightSyncPlan.Apply
-        assert(apply.uploadAllLocal)
-        assert(apply.summary == null)
-        assert(apply.replaceLocal == null)
+        val upload = plan as WeightSyncPlan.UploadPhone
+        assert(upload.uploads == listOf(WeightUpload(jan1, 6500, deleted = false)))
+    }
+
+    @Test
+    fun `an empty cloud uploads the phone together with the pending tombstones`() {
+        val plan = reconcileWeights(
+            input(
+                local = listOf(entry(jan1, 6500)),
+                pending = listOf(WeightSyncOp.Delete(feb1)),
+                lastSyncedUid = UserId("uid"),
+            ),
+        )
+
+        val upload = plan as WeightSyncPlan.UploadPhone
+        assert(
+            upload.uploads == listOf(
+                WeightUpload(jan1, 6500, deleted = false),
+                WeightUpload(feb1, null, deleted = true),
+            ),
+        )
     }
 
     @Test
@@ -72,9 +87,9 @@ class WeightReconcileTest {
             ),
         )
 
-        val apply = plan as WeightSyncPlan.Apply
-        assert(apply.replaceLocal?.single()?.weight?.value == 6500)
-        assert(apply.summary?.count == 1)
+        val merge = plan as WeightSyncPlan.Merge
+        assert(merge.addLocal.single().weight.value == 6500)
+        assert(merge.summary?.count == 1)
     }
 
     @Test
@@ -90,12 +105,10 @@ class WeightReconcileTest {
             ),
         )
 
-        val apply = plan as WeightSyncPlan.Apply
-        assert(apply.addLocal.map { it.date } == listOf(feb1))
-        assert(apply.replaceLocal == null)
-        assert(!apply.uploadAllLocal)
-        assert(apply.uploads.isEmpty())
-        assert(apply.summary == WeightImportSummary(1, WeightDateSpan(feb1, feb1)))
+        val merge = plan as WeightSyncPlan.Merge
+        assert(merge.addLocal.map { it.date } == listOf(feb1))
+        assert(merge.uploads.isEmpty())
+        assert(merge.summary == WeightImportSummary(1, WeightDateSpan(feb1, feb1)))
     }
 
     @Test
@@ -135,11 +148,10 @@ class WeightReconcileTest {
             ),
         )
 
-        val apply = plan as WeightSyncPlan.Apply
-        assert(apply.replaceLocal == null)
-        assert(apply.addLocal.map { it.date } == listOf(feb1))
-        assert(apply.uploads.single().deleted)
-        assert(apply.uploads.single().date == jan1)
+        val merge = plan as WeightSyncPlan.Merge
+        assert(merge.addLocal.map { it.date } == listOf(feb1))
+        assert(merge.uploads.single().deleted)
+        assert(merge.uploads.single().date == jan1)
     }
 
     @Test

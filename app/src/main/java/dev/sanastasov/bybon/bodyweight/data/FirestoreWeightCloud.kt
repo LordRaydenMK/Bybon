@@ -9,7 +9,6 @@ import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
 import dev.sanastasov.bybon.bodyweight.sync.WeightUpload
 import dev.sanastasov.bybon.bodyweight.sync.parseWeightDocument
 import java.time.Instant
-import java.util.Date
 import kotlinx.coroutines.tasks.await
 
 class FirestoreWeightCloud(
@@ -21,14 +20,14 @@ class FirestoreWeightCloud(
 
     override suspend fun readUpdatedAfter(uid: String, cursor: Instant): List<RemoteWeight> =
         weights(uid)
-            .whereGreaterThan("updatedAt", Timestamp(Date.from(cursor)))
+            .whereGreaterThan("updatedAt", Timestamp(cursor))
             .get()
             .await()
             .documents
             .mapNotNull { it.toRemote() }
 
     override suspend fun write(uid: String, documents: List<WeightUpload>) {
-        if (documents.isEmpty()) return
+        require(documents.isNotEmpty()) { "Nothing to write" }
         documents.chunked(WRITE_CHUNK).forEach { chunk ->
             val batch = firestore.batch()
             chunk.forEach { upload ->
@@ -55,5 +54,5 @@ private fun DocumentSnapshot.toRemote(): RemoteWeight? = parseWeightDocument(
     id = id,
     weight = getLong("weight"),
     deleted = getBoolean("deleted") ?: false,
-    updatedAt = getTimestamp("updatedAt")?.toDate()?.toInstant(),
+    updatedAt = getTimestamp("updatedAt")?.toInstant(),
 )

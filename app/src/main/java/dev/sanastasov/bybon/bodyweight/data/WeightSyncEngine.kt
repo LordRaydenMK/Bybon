@@ -15,12 +15,10 @@ import dev.sanastasov.bybon.bodyweight.sync.RemoteWeight
 import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
 import dev.sanastasov.bybon.bodyweight.sync.WeightSyncInput
 import dev.sanastasov.bybon.bodyweight.sync.WeightSyncPlan
-import dev.sanastasov.bybon.bodyweight.sync.WeightUpload
 import dev.sanastasov.bybon.bodyweight.sync.reconcileWeights
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -42,12 +40,18 @@ internal class WeightSyncEngine(
         WeightBackupStatus(
             pending = ops.isNotEmpty(),
             lastSuccess = state?.lastSuccessMillis?.let(Instant::ofEpochMilli),
-            summary = state.toSummary(),
+            summary = state?.toSummary(),
         )
     }
 
     suspend fun sync(command: WeightSyncCommand): WeightSyncResult = gate.withLock {
-        pull(command)
+        try {
+            pull(command)
+        } catch (_: FirebaseException) {
+            WeightSyncResult.Unavailable
+        } catch (_: IOException) {
+            WeightSyncResult.Unavailable
+        }
     }
 
     suspend fun dismissSummary() {
@@ -71,13 +75,13 @@ internal class WeightSyncEngine(
         val full = command.start == WeightSyncStart.SignIn ||
             cursor == null ||
             uidChanged
-        val remote = cloud.readOrNull(full, command.uid.value, cursor)
-        val local = localEntries()
-        return if (remote == null) {
-            WeightSyncResult.Unavailable
+        val remote = if (full) {
+            cloud.readAll(command.uid.value)
         } else {
-            applyPlan(command.uid, local, state, remote, full)
+            cloud.readUpdatedAfter(command.uid.value, cursor)
         }
+        val local = localEntries()
+        return applyPlan(command.uid, local, state, remote, full)
     }
 
     private suspend fun applyPlan(
@@ -99,49 +103,51 @@ internal class WeightSyncEngine(
         )
         return when (plan) {
             is WeightSyncPlan.Conflict -> WeightSyncResult.Conflict(plan.conflict)
-            is WeightSyncPlan.Apply -> writePlan(uid, local, state, plan)
+            is WeightSyncPlan.Apply -> writePlan(uid, state, plan)
         }
     }
 
     private suspend fun writePlan(
         uid: UserId,
-        local: List<BodyWeightEntry>,
         state: WeightSyncStateEntity?,
         plan: WeightSyncPlan.Apply,
     ): WeightSyncResult {
-        plan.replaceLocal?.let { entries -> replaceWeights(entries) }
-        if (plan.addLocal.isNotEmpty()) weights.insertWeights(plan.addLocal.map { it.toEntity() })
-        val uploads = buildList {
-            if (plan.uploadAllLocal) addAll(local.map { it.toUpload() })
-            addAll(plan.uploads)
-        }
-        return if (cloud.writeOrFalse(uid.value, uploads)) {
-            if (plan.uploadAllLocal) {
-                syncDao.clearOps()
-            } else if (plan.uploads.isNotEmpty()) {
-                syncDao.deleteOps(plan.uploads.map { it.date })
+        val summary = when (plan) {
+            is WeightSyncPlan.UploadPhone -> {
+                uploadPhone(uid, plan)
+                null
             }
-            saveFinished(
-                uid = uid,
-                previous = state,
-                cursor = plan.cursor,
-                wrote = uploads.isNotEmpty(),
-                summary = plan.summary,
-                keepPreviousSummary = plan.summary == null,
-            )
-            WeightSyncResult.Completed
-        } else {
-            WeightSyncResult.Unavailable
+
+            is WeightSyncPlan.Merge -> {
+                merge(uid, plan)
+                plan.summary
+            }
         }
+        saveFinished(
+            uid = uid,
+            previous = state,
+            cursor = plan.cursor,
+            wrote = plan.uploads.isNotEmpty(),
+            summary = summary,
+        )
+        return WeightSyncResult.Completed
     }
 
-    private suspend fun replaceWeights(entries: List<BodyWeightEntry>) {
-        weights.deleteAllWeights()
-        if (entries.isNotEmpty()) weights.insertWeights(entries.map { it.toEntity() })
+    private suspend fun uploadPhone(uid: UserId, plan: WeightSyncPlan.UploadPhone) {
+        if (plan.uploads.isEmpty()) return
+        cloud.write(uid.value, plan.uploads)
+        syncDao.clearOps()
     }
 
-    private suspend fun localEntries(): List<BodyWeightEntry> =
-        weights.weightEntries().first().map { BodyWeightEntry(it.date, BodyWeight(it.weight)) }
+    private suspend fun merge(uid: UserId, plan: WeightSyncPlan.Merge) {
+        if (plan.addLocal.isNotEmpty()) weights.insertWeights(plan.addLocal.map { it.toEntity() })
+        if (plan.uploads.isEmpty()) return
+        cloud.write(uid.value, plan.uploads)
+        syncDao.deleteOps(plan.uploads.map { it.date })
+    }
+
+    private suspend fun localEntries(): List<BodyWeightEntry> = weights.weightEntries().first()
+        .map { BodyWeightEntry(it.date, BodyWeight(it.weight)) }
 
     private suspend fun pendingOps(): List<WeightSyncOp> =
         syncDao.observeOps().first().map { it.toOp() }
@@ -152,7 +158,6 @@ internal class WeightSyncEngine(
         cursor: Instant?,
         wrote: Boolean,
         summary: WeightImportSummary?,
-        keepPreviousSummary: Boolean,
     ) {
         val now = clock.instant()
         val cursorMillis = listOfNotNull(
@@ -161,11 +166,7 @@ internal class WeightSyncEngine(
             if (wrote || cursor == null) now else null,
         ).max().toEpochMilli()
         val pendingLeft = syncDao.observeOps().first().isNotEmpty()
-        val resolved = when {
-            summary != null -> summary
-            keepPreviousSummary -> previous.toSummary()
-            else -> null
-        }
+        val resolved = summary ?: previous?.toSummary()
         syncDao.upsertState(
             WeightSyncStateEntity(
                 lastSyncedUid = uid.value,
@@ -179,10 +180,10 @@ internal class WeightSyncEngine(
     }
 }
 
-private fun WeightSyncStateEntity?.toSummary(): WeightImportSummary? {
-    val count = this?.summaryCount
-    val earliest = this?.summaryEarliest
-    val latest = this?.summaryLatest
+private fun WeightSyncStateEntity.toSummary(): WeightImportSummary? {
+    val count = summaryCount
+    val earliest = summaryEarliest
+    val latest = summaryLatest
     return if (count == null || earliest == null || latest == null) {
         null
     } else if (count < 1) {
@@ -204,35 +205,3 @@ private fun WeightSyncOpEntity.toOp(): WeightSyncOp = when (kind) {
 }
 
 private fun BodyWeightEntry.toEntity(): WeightEntryEntity = WeightEntryEntity(date, weight.value)
-
-private fun BodyWeightEntry.toUpload(): WeightUpload = WeightUpload(
-    date = date,
-    weight = weight.value,
-    deleted = false,
-)
-
-private suspend fun WeightCloud.readOrNull(
-    full: Boolean,
-    uid: String,
-    cursor: Instant?,
-): List<RemoteWeight>? = try {
-    if (full || cursor == null) readAll(uid) else readUpdatedAfter(uid, cursor)
-} catch (cancelled: CancellationException) {
-    throw cancelled
-} catch (_: FirebaseException) {
-    null
-} catch (_: IOException) {
-    null
-}
-
-private suspend fun WeightCloud.writeOrFalse(uid: String, documents: List<WeightUpload>): Boolean =
-    try {
-        if (documents.isNotEmpty()) write(uid, documents)
-        true
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: FirebaseException) {
-        false
-    } catch (_: IOException) {
-        false
-    }

@@ -7,5 +7,6 @@ interface WeightCloud {
 
     suspend fun readUpdatedAfter(uid: String, cursor: Instant): List<RemoteWeight>
 
+    /** [documents] must not be empty. */
     suspend fun write(uid: String, documents: List<WeightUpload>)
 }

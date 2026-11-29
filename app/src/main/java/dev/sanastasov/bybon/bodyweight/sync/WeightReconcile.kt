@@ -29,14 +29,25 @@ sealed interface WeightSyncPlan {
         val conflict: WeightConflict,
     ) : WeightSyncPlan
 
-    data class Apply(
-        val replaceLocal: List<BodyWeightEntry>?,
+    sealed interface Apply : WeightSyncPlan {
+        val uploads: List<WeightUpload>
+        val cursor: Instant?
+    }
+
+    /** The cloud holds no live weights, so the phone is the source of truth. */
+    data class UploadPhone(
+        override val uploads: List<WeightUpload>,
+        override val cursor: Instant?,
+    ) : Apply
+
+    /** The cloud holds weights the phone is missing; pending ops go up as they are. */
+    data class Merge(
         val addLocal: List<BodyWeightEntry>,
-        val uploads: List<WeightUpload>,
-        val uploadAllLocal: Boolean,
-        val summary: WeightImportSummary?,
-        val cursor: Instant?,
-    ) : WeightSyncPlan
+        override val uploads: List<WeightUpload>,
+        override val cursor: Instant?,
+    ) : Apply {
+        val summary: WeightImportSummary? get() = addLocal.toImportSummary()
+    }
 }
 
 fun reconcileWeights(input: WeightSyncInput): WeightSyncPlan = when {
@@ -73,37 +84,17 @@ internal fun List<BodyWeightEntry>.toImportSummary(): WeightImportSummary? {
 
 private fun planChanges(input: WeightSyncInput): WeightSyncPlan.Apply {
     val live = liveEntries(input.remote)
-    val pendingDeletes = input.pending
-        .filterIsInstance<WeightSyncOp.Delete>()
-        .map { it.date }
-        .toSet()
+    val deletes = input.pending.filterIsInstance<WeightSyncOp.Delete>()
     val cursor = input.remote.maxOfOrNull { it.updatedAt }
-    val added = adds(input.local, input.remote, pendingDeletes)
-    return when {
-        input.fullSnapshot && live.isEmpty() -> WeightSyncPlan.Apply(
-            replaceLocal = null,
-            addLocal = emptyList(),
-            uploads = input.pending.filterIsInstance<WeightSyncOp.Delete>().toUploads(),
-            uploadAllLocal = input.local.isNotEmpty(),
-            summary = null,
+    return if (input.fullSnapshot && live.isEmpty()) {
+        WeightSyncPlan.UploadPhone(
+            uploads = input.local.map { it.toUpload() } + deletes.toUploads(),
             cursor = cursor,
         )
-
-        input.fullSnapshot && input.local.isEmpty() -> WeightSyncPlan.Apply(
-            replaceLocal = if (pendingDeletes.isEmpty()) added else null,
-            addLocal = if (pendingDeletes.isEmpty()) emptyList() else added,
+    } else {
+        WeightSyncPlan.Merge(
+            addLocal = adds(input.local, live, deletes.map { it.date }.toSet()),
             uploads = input.pending.toUploads(),
-            uploadAllLocal = false,
-            summary = added.toImportSummary(),
-            cursor = cursor,
-        )
-
-        else -> WeightSyncPlan.Apply(
-            replaceLocal = null,
-            addLocal = added,
-            uploads = input.pending.toUploads(),
-            uploadAllLocal = false,
-            summary = added.toImportSummary(),
             cursor = cursor,
         )
     }
@@ -126,12 +117,18 @@ private fun liveEntries(remote: List<RemoteWeight>): List<BodyWeightEntry> =
 
 private fun adds(
     local: List<BodyWeightEntry>,
-    remote: List<RemoteWeight>,
+    live: List<BodyWeightEntry>,
     pendingDeletes: Set<LocalDate>,
 ): List<BodyWeightEntry> {
     val localDates = local.map { it.date }.toSet()
-    return liveEntries(remote).filter { it.date !in localDates && it.date !in pendingDeletes }
+    return live.filter { it.date !in localDates && it.date !in pendingDeletes }
 }
+
+private fun BodyWeightEntry.toUpload(): WeightUpload = WeightUpload(
+    date = date,
+    weight = weight.value,
+    deleted = false,
+)
 
 private fun List<WeightSyncOp>.toUploads(): List<WeightUpload> = map { op ->
     when (op) {
