@@ -13,6 +13,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -22,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marcellogalhardo.retained.compose.retain
+import dev.sanastasov.bybon.bodyweight.sync.NotificationWeightConflictNotifier
+import dev.sanastasov.bybon.bodyweight.sync.detail
 import dev.sanastasov.bybon.main.MainModule
 import dev.sanastasov.bybon.ui.components.BybonTopAppBar
 import dev.sanastasov.bybon.ui.defaultScope
@@ -33,16 +36,22 @@ import java.util.*
 
 @Composable
 fun MainModule.AccountScreen(onNavigateBack: () -> Unit) {
+    val context = LocalContext.current
     val viewModel = retain {
         AccountViewModel(
             accountAuth,
             accountSignIn,
             bodyWeightRepository,
             weightSyncScheduler,
+            NotificationWeightConflictNotifier(context.applicationContext),
             it.defaultScope(),
         )
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val conflict = (uiState as? AccountUiState.SignedIn)?.conflict
+    LaunchedEffect(conflict) {
+        if (conflict != null) viewModel.onConflictShown()
+    }
     AccountScreenContent(
         uiState,
         viewModel::onAction,

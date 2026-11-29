@@ -3,11 +3,6 @@ package dev.sanastasov.bybon.account.ui
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import java.time.Instant
 
-fun WeightConflict.detail(): String = when (this) {
-    is WeightConflict.DifferentAccount -> "This phone has weights from another account."
-    WeightConflict.OverlappingDates -> "The backup and this phone have different weights."
-}
-
 sealed class AccountUiState {
     data class SignedOut(
         val message: String? = null,

@@ -9,8 +9,11 @@ import dev.sanastasov.bybon.bodyweight.FakeBodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
+import dev.sanastasov.bybon.bodyweight.sync.RecordingWeightConflictNotifier
 import dev.sanastasov.bybon.bodyweight.sync.RecordingWeightSyncScheduler
+import dev.sanastasov.bybon.bodyweight.sync.detail
 import dev.sanastasov.bybon.test.BackgroundFailures
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -184,16 +187,35 @@ class AccountViewModelTest {
     }
 
     @Test
-    fun `a stored conflict is shown without a choice`() = runTest {
+    fun `a stored conflict is shown without a choice and clears the notification`() = runTest {
         val weights = FakeBodyWeightRepository()
         val conflict = WeightConflict.OverlappingDates
         weights.backup.value = WeightBackupStatus(conflict = conflict)
-        val viewModel = viewModel(auth = signedInAuth(), weights = weights)
+        weights.nextSyncResult = WeightSyncResult.Conflict(conflict)
+        val notifier = RecordingWeightConflictNotifier()
+        val viewModel = viewModel(auth = signedInAuth(), weights = weights, notifier = notifier)
 
         val state = viewModel.uiState.signedIn { it.conflict != null }
+        yield()
 
         assert(state.conflict == conflict)
         assert(conflict.detail() == "The backup and this phone have different weights.")
+        assert(notifier.cancelCount == 0)
+        viewModel.onConflictShown()
+        assert(notifier.cancelCount == 1)
+        assert(notifier.shown.isEmpty())
+    }
+
+    @Test
+    fun `a finished sync clears the conflict notification`() = runTest {
+        val notifier = RecordingWeightConflictNotifier()
+        val viewModel = viewModel(auth = signedInAuth(), notifier = notifier)
+
+        viewModel.uiState.signedIn()
+        yield()
+
+        assert(notifier.cancelCount == 1)
+        assert(notifier.shown.isEmpty())
     }
 
     @Test
@@ -250,6 +272,7 @@ class AccountViewModelTest {
         signIn: FakeAccountSignIn = FakeAccountSignIn(auth),
         weights: FakeBodyWeightRepository = FakeBodyWeightRepository(),
         scheduler: RecordingWeightSyncScheduler = RecordingWeightSyncScheduler(),
+        notifier: RecordingWeightConflictNotifier = RecordingWeightConflictNotifier(),
         coroutineScope: CoroutineScope = backgroundScope,
-    ) = AccountViewModel(auth, signIn, weights, scheduler, coroutineScope)
+    ) = AccountViewModel(auth, signIn, weights, scheduler, notifier, coroutineScope)
 }

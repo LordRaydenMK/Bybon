@@ -18,11 +18,12 @@ class WeightSyncWorker(
 
     override suspend fun doWork(): Result {
         val module = (applicationContext as BybonApplication).mainModule
-        runWeightSync(
+        val result = runWeightSync(
             user = module.accountAuth.user().first(),
             signIn = inputData.getBoolean(KEY_SIGN_IN, false),
             repository = module.bodyWeightRepository,
         )
+        publishConflictNotice(result, NotificationWeightConflictNotifier(applicationContext))
         return Result.success()
     }
 

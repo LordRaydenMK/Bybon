@@ -3,7 +3,9 @@ package dev.sanastasov.bybon.bodyweight.sync
 import dev.sanastasov.bybon.account.domain.AccountUser
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.FakeBodyWeightRepository
+import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -40,7 +42,21 @@ class WeightSyncWorkTest {
         val result = runWeightSync(user = null, signIn = false, repository = repository)
 
         assert(result == null)
+        assert(result.toConflictNotice() == WeightConflictNotice.Keep)
         assert(repository.syncs.isEmpty())
+    }
+
+    @Test
+    fun `a worker conflict posts a notification and a finished sync clears it`() = runTest {
+        val conflict = WeightConflict.OverlappingDates
+        val notifier = RecordingWeightConflictNotifier()
+
+        publishConflictNotice(WeightSyncResult.Conflict(conflict), notifier)
+        publishConflictNotice(WeightSyncResult.Completed, notifier)
+        publishConflictNotice(WeightSyncResult.Unavailable, notifier)
+
+        assert(notifier.shown == listOf(conflict))
+        assert(notifier.cancelCount == 1)
     }
 
     @Test

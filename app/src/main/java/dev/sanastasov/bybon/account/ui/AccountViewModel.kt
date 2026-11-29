@@ -8,7 +8,9 @@ import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
+import dev.sanastasov.bybon.bodyweight.sync.WeightConflictNotifier
 import dev.sanastasov.bybon.bodyweight.sync.WeightSyncScheduler
 import dev.sanastasov.bybon.ui.stateInWhileInForeground
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +25,7 @@ class AccountViewModel(
     private val accountSignIn: AccountSignIn,
     private val repository: BodyWeightRepository,
     private val weightSyncScheduler: WeightSyncScheduler,
+    private val conflictNotifier: WeightConflictNotifier,
     private val coroutineScope: CoroutineScope,
 ) {
 
@@ -55,6 +58,10 @@ class AccountViewModel(
             val uid = accountAuth.user().first()?.uid ?: return@launch
             syncWeights(uid, WeightSyncStart.Incremental)
         }
+    }
+
+    fun onConflictShown() {
+        conflictNotifier.cancel()
     }
 
     fun onAction(action: AccountAction) {
@@ -91,7 +98,10 @@ class AccountViewModel(
     }
 
     private suspend fun syncWeights(uid: UserId, start: WeightSyncStart) {
-        repository.sync(WeightSyncCommand(uid, start))
+        when (repository.sync(WeightSyncCommand(uid, start))) {
+            WeightSyncResult.Completed -> conflictNotifier.cancel()
+            is WeightSyncResult.Conflict, WeightSyncResult.Unavailable -> Unit
+        }
     }
 
     private suspend fun endSession() {
