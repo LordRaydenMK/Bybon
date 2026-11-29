@@ -91,6 +91,12 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             signingConfig = signingConfigs.getByName("debug")
+            // E2E sets -PuseFirebaseEmulator=true. The archived debug APK leaves this false.
+            val useFirebaseEmulator = providers.gradleProperty("useFirebaseEmulator")
+                .orElse("false")
+                .get()
+                .toBoolean()
+            buildConfigField("boolean", "USE_FIREBASE_EMULATOR", useFirebaseEmulator.toString())
         }
         release {
             if (keystorePropertiesFile.exists()) {
@@ -107,6 +113,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testFixtures {
         enable = true

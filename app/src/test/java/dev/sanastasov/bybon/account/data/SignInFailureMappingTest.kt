@@ -7,6 +7,7 @@ import androidx.credentials.exceptions.GetCredentialUnknownException
 import androidx.credentials.exceptions.GetCredentialUnsupportedException
 import androidx.credentials.exceptions.NoCredentialException
 import dev.sanastasov.bybon.account.domain.SignInFailure
+import dev.sanastasov.bybon.account.ui.toSignInFailureOrRethrow
 import kotlin.test.assertFailsWith
 import org.junit.Test
 

@@ -11,7 +11,7 @@ appId: dev.sanastasov.bybon.debug
     timeout: 30000
 - tapOn: "Overflow menu"
 - tapOn: "Account"
-- assertVisible: "Sign in with Google"
+- assertVisible: "Sign in (emulator)"
 - back
 - assertVisible: "Full Body A"
 - tapOn: "Overflow menu"

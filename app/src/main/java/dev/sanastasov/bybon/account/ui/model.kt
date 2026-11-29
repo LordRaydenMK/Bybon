@@ -41,7 +41,9 @@ fun WeightConflict.detail(): String = when (this) {
 }
 
 sealed interface AccountAction {
-    data object OnSignInClicked : AccountAction
+    class OnSignInClicked(
+        val idToken: suspend () -> String,
+    ) : AccountAction
     data object OnSignOutClicked : AccountAction
     data object OnSignOutConfirmed : AccountAction
     data object OnSignOutDismissed : AccountAction

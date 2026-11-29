@@ -18,11 +18,11 @@ RUN firebase setup:emulators:firestore
 
 EXPOSE 4400 4500 8080 9099 9150
 
-ENV FIREBASE_PROJECT=demo-bybon
+ENV FIREBASE_PROJECT=bybon-stg
 
 HEALTHCHECK --interval=10s --timeout=5s --start-period=40s --retries=20 \
     CMD curl -sf http://127.0.0.1:4400/emulators | grep -q '"auth"' \
         && curl -sf http://127.0.0.1:4400/emulators | grep -q '"firestore"' \
         || exit 1
 
-CMD ["firebase", "emulators:start", "--project", "demo-bybon", "--only", "auth,firestore"]
+CMD ["firebase", "emulators:start", "--project", "bybon-stg", "--only", "auth,firestore"]

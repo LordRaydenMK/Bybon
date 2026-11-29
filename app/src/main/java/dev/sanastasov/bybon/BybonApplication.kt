@@ -6,6 +6,8 @@ import dev.sanastasov.bybon.account.AccountModule
 import dev.sanastasov.bybon.bodyweight.BodyWeightModule
 import dev.sanastasov.bybon.bodyweight.data.FirestoreWeightCloud
 import dev.sanastasov.bybon.data.DbModule
+import dev.sanastasov.bybon.firebase.FirebaseBackend
+import dev.sanastasov.bybon.firebase.firebaseBackend
 import dev.sanastasov.bybon.main.AppScope
 import dev.sanastasov.bybon.main.MainModule
 import dev.sanastasov.bybon.workout.WorkoutModule
@@ -13,15 +15,18 @@ import dev.sanastasov.bybon.workout.WorkoutModule
 class BybonApplication : Application() {
 
     private val appScope = AppScope()
+    private val backend: FirebaseBackend by lazy(LazyThreadSafetyMode.NONE) {
+        firebaseBackend(this)
+    }
 
     val mainModule: MainModule by lazy(LazyThreadSafetyMode.NONE) {
         val dbModule = DbModule.create(this)
-        val accountModule = AccountModule.create()
+        val accountModule = AccountModule.create(backend.auth, backend.signIn)
         MainModule.create(
             appScope,
             BodyWeightModule.create(
                 dbModule,
-                FirestoreWeightCloud(),
+                FirestoreWeightCloud(backend.firestore),
                 appScope,
             ),
             WorkoutModule.create(dbModule, this),

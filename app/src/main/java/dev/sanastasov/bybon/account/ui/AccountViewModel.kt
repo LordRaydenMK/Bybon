@@ -2,7 +2,7 @@ package dev.sanastasov.bybon.account.ui
 
 import androidx.credentials.exceptions.ClearCredentialException
 import dev.sanastasov.bybon.account.domain.AccountAuth
-import dev.sanastasov.bybon.account.domain.GoogleSignIn
+import dev.sanastasov.bybon.account.domain.AccountSignIn
 import dev.sanastasov.bybon.account.domain.SignInFailure
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 
 class AccountViewModel(
     private val accountAuth: AccountAuth,
-    private val googleSignIn: GoogleSignIn,
+    private val accountSignIn: AccountSignIn,
     private val repository: BodyWeightRepository,
     private val coroutineScope: CoroutineScope,
 ) {
@@ -62,7 +62,7 @@ class AccountViewModel(
 
     fun onAction(action: AccountAction) {
         when (action) {
-            AccountAction.OnSignInClicked -> signIn()
+            is AccountAction.OnSignInClicked -> signIn(action.idToken)
             AccountAction.OnSignOutClicked -> session.update { it.copy(confirmSignOut = true) }
             AccountAction.OnSignOutConfirmed -> signOut()
             AccountAction.OnSignOutDismissed -> session.update { it.copy(confirmSignOut = false) }
@@ -70,12 +70,12 @@ class AccountViewModel(
         }
     }
 
-    private fun signIn() {
+    private fun signIn(idToken: suspend () -> String) {
         if (session.value.signingIn) return
         session.update { it.copy(signingIn = true, message = null) }
         coroutineScope.launch {
             try {
-                accountAuth.signInWithIdToken(googleSignIn.idToken())
+                accountSignIn.signIn(idToken)
                 val uid = accountAuth.user().first()?.uid
                 if (uid != null) syncWeights(uid, WeightSyncStart.SignIn)
                 session.update { it.copy(signingIn = false, message = null) }
@@ -106,7 +106,7 @@ class AccountViewModel(
     private suspend fun endSession() {
         accountAuth.signOut()
         try {
-            googleSignIn.clearCredentialState()
+            accountSignIn.clearCredentialState()
         } catch (_: ClearCredentialException) {
             // Firebase session already ended.
         }
