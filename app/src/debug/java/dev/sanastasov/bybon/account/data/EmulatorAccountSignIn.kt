@@ -3,7 +3,6 @@ package dev.sanastasov.bybon.account.data
 import com.google.firebase.FirebaseException
 import com.google.firebase.auth.FirebaseAuth
 import dev.sanastasov.bybon.account.domain.AccountSignIn
-import dev.sanastasov.bybon.account.domain.AccountSignInHost
 import kotlinx.coroutines.tasks.await
 
 class EmulatorAccountSignIn(
@@ -12,7 +11,7 @@ class EmulatorAccountSignIn(
 
     override val buttonLabel: String = "Sign in (emulator)"
 
-    override suspend fun signIn(host: AccountSignInHost) {
+    override suspend fun signIn(idToken: suspend () -> String) {
         try {
             auth.signInWithEmailAndPassword(EMAIL, PASSWORD).await()
         } catch (e: FirebaseException) {

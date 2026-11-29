@@ -2,7 +2,6 @@ package dev.sanastasov.bybon.account.ui
 
 import dev.sanastasov.bybon.account.FakeAccountAuth
 import dev.sanastasov.bybon.account.FakeAccountSignIn
-import dev.sanastasov.bybon.account.domain.AccountSignInHost
 import dev.sanastasov.bybon.account.domain.AccountUser
 import dev.sanastasov.bybon.account.domain.SignInFailure
 import dev.sanastasov.bybon.account.domain.UserId
@@ -27,7 +26,7 @@ import org.junit.Test
 
 class AccountViewModelTest {
 
-    private val signInHost = object : AccountSignInHost {}
+    private val idToken: suspend () -> String = { "token" }
 
     @Test
     fun `signed out has no email`() = runTest {
@@ -43,7 +42,7 @@ class AccountViewModelTest {
         val viewModel = viewModel()
 
         viewModel.uiState.signedOut()
-        viewModel.onAction(AccountAction.OnSignInClicked(signInHost))
+        viewModel.onAction(AccountAction.OnSignInClicked(idToken))
 
         val state = viewModel.uiState.signedIn()
         assert(state.email == "token@example.com")
@@ -55,7 +54,7 @@ class AccountViewModelTest {
         val viewModel = viewModel(auth, FakeAccountSignIn(auth, SignInFailure.Canceled()))
 
         viewModel.uiState.signedOut()
-        viewModel.onAction(AccountAction.OnSignInClicked(signInHost))
+        viewModel.onAction(AccountAction.OnSignInClicked(idToken))
 
         val state = viewModel.uiState.signedOut { it.message != null }
         assert(state.message == "Sign-in canceled")
@@ -67,7 +66,7 @@ class AccountViewModelTest {
         val viewModel = viewModel(auth, FakeAccountSignIn(auth, SignInFailure.Failed()))
 
         viewModel.uiState.signedOut()
-        viewModel.onAction(AccountAction.OnSignInClicked(signInHost))
+        viewModel.onAction(AccountAction.OnSignInClicked(idToken))
 
         val state = viewModel.uiState.signedOut { it.message != null }
         assert(state.message == "Sign-in failed")
@@ -80,7 +79,7 @@ class AccountViewModelTest {
         val viewModel = viewModel(auth, FakeAccountSignIn(auth, SignInFailure.Failed(cause)))
 
         viewModel.uiState.signedOut()
-        viewModel.onAction(AccountAction.OnSignInClicked(signInHost))
+        viewModel.onAction(AccountAction.OnSignInClicked(idToken))
 
         val state = viewModel.uiState.signedOut { it.message != null }
         assert(state.message == "Sign-in failed")
@@ -98,7 +97,7 @@ class AccountViewModelTest {
 
         viewModel.uiState.signedOut()
         failures.expectFailure("Missing default_web_client_id") {
-            viewModel.onAction(AccountAction.OnSignInClicked(signInHost))
+            viewModel.onAction(AccountAction.OnSignInClicked(idToken))
         }
     }
 
@@ -114,7 +113,7 @@ class AccountViewModelTest {
 
         viewModel.uiState.signedOut()
         failures.expectFailure("FirebaseApp not initialized") {
-            viewModel.onAction(AccountAction.OnSignInClicked(signInHost))
+            viewModel.onAction(AccountAction.OnSignInClicked(idToken))
         }
     }
 
@@ -222,7 +221,7 @@ class AccountViewModelTest {
         val viewModel = viewModel(weights = weights)
 
         viewModel.uiState.signedOut()
-        viewModel.onAction(AccountAction.OnSignInClicked(signInHost))
+        viewModel.onAction(AccountAction.OnSignInClicked(idToken))
         viewModel.uiState.signedIn()
         yield()
 

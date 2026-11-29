@@ -14,13 +14,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marcellogalhardo.retained.compose.retain
-import dev.sanastasov.bybon.account.ActivitySignInHost
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
 import dev.sanastasov.bybon.domain.toDisplayDate
 import dev.sanastasov.bybon.main.MainModule
@@ -59,6 +60,9 @@ fun AccountScreenContent(
     signInLabel: String = "Sign in with Google",
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val idToken: suspend () -> String = { credentialManager.googleIdToken(context) }
     Scaffold(
         modifier.fillMaxSize(),
         topBar = { BybonTopAppBar("Account", onNavigateBack) },
@@ -78,9 +82,16 @@ fun AccountScreenContent(
                     false,
                     signInLabel,
                     onAction,
+                    idToken,
                 )
 
-                AccountUiState.SigningIn -> SignedOutContent(null, true, signInLabel, onAction)
+                AccountUiState.SigningIn -> SignedOutContent(
+                    null,
+                    true,
+                    signInLabel,
+                    onAction,
+                    idToken,
+                )
             }
         }
     }
@@ -119,10 +130,10 @@ private fun SignedOutContent(
     signingIn: Boolean,
     signInLabel: String,
     onAction: (AccountAction) -> Unit,
+    idToken: suspend () -> String,
 ) {
-    val signInHost = ActivitySignInHost(LocalContext.current)
     Button(
-        { onAction(AccountAction.OnSignInClicked(signInHost)) },
+        { onAction(AccountAction.OnSignInClicked(idToken)) },
         Modifier.fillMaxWidth(),
         enabled = !signingIn,
     ) {
