@@ -67,9 +67,14 @@ class WorkoutsRepositoryImpl internal constructor(
     @Volatile
     private var seededCommit: String? = null
 
-    override fun exercises(): Flow<List<ExerciseDefinition>> = flow {
+    override fun exercises(exerciseIds: Set<String>?): Flow<List<ExerciseDefinition>> = flow {
         ensureCatalog()
-        emitAll(exerciseDao.observeAll().map { entities -> entities.map { it.toDefinition() } })
+        val rows = if (exerciseIds == null) {
+            exerciseDao.observeAll()
+        } else {
+            exerciseDao.observeExercisesByIds(exerciseIds.toList())
+        }
+        emitAll(rows.map { entities -> entities.map { it.toDefinition() } })
     }.flowOn(defaultDispatcher)
 
     override fun workoutPlans(
