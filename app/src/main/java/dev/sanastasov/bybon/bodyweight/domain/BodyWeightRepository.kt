@@ -13,6 +13,20 @@ interface BodyWeightRepository {
 
     suspend fun deleteEntry(entry: BodyWeightEntry)
 
+    fun backupStatus(): Flow<WeightBackupStatus>
+
+    /**
+     * Pull, then upload when the phone and the backup agree.
+     * A conflict applies nothing.
+     * A known remote failure returns [WeightSyncResult.Unavailable]. Anything else throws.
+     *
+     * The sync itself runs for as long as the app lives: cancelling the caller only stops
+     * waiting for the result, it never leaves the backup half written.
+     */
+    suspend fun sync(command: WeightSyncCommand): WeightSyncResult
+
+    suspend fun dismissSummary()
+
     fun phases(): Flow<List<DietPhaseRecord>>
 
     suspend fun updatePhase(record: DietPhaseRecord)

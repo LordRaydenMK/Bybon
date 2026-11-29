@@ -20,19 +20,27 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marcellogalhardo.retained.compose.retain
-import dev.sanastasov.bybon.account.AccountModule
 import dev.sanastasov.bybon.account.data.CredentialManagerGoogleSignIn
+import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
+import dev.sanastasov.bybon.domain.toDisplayDate
+import dev.sanastasov.bybon.main.MainModule
 import dev.sanastasov.bybon.ui.components.BybonTopAppBar
+import dev.sanastasov.bybon.ui.defaultScope
 import dev.sanastasov.bybon.ui.theme.BybonTheme
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.*
 
 @Composable
-fun AccountModule.AccountScreen(onNavigateBack: () -> Unit) {
+fun MainModule.AccountScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
     val viewModel = retain {
         AccountViewModel(
             accountAuth,
             CredentialManagerGoogleSignIn(context),
-            it.coroutineScope,
+            bodyWeightRepository,
+            it.defaultScope(),
         )
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -57,40 +65,109 @@ fun AccountScreenContent(
                 .padding(horizontal = 16.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (uiState.signedIn) {
-                Text(uiState.email.orEmpty(), style = MaterialTheme.typography.bodyLarge)
-                OutlinedButton(
-                    { onAction(AccountAction.OnSignOutClicked) },
-                    Modifier.fillMaxWidth(),
-                ) {
-                    Text("Sign out")
-                }
-            } else {
-                Button(
-                    { onAction(AccountAction.OnSignInClicked) },
-                    Modifier.fillMaxWidth(),
-                    enabled = !uiState.signingIn,
-                ) {
-                    Text("Sign in with Google")
-                }
-                uiState.message?.let { message ->
-                    Text(message, style = MaterialTheme.typography.bodyMedium)
-                }
+            when (uiState) {
+                is AccountUiState.SignedIn -> SignedInContent(uiState, onAction)
+                is AccountUiState.SignedOut -> SignedOutContent(uiState.message, false, onAction)
+                AccountUiState.SigningIn -> SignedOutContent(null, true, onAction)
             }
         }
     }
-    if (uiState.confirmSignOut) {
-        AlertDialog(
-            onDismissRequest = { onAction(AccountAction.OnSignOutDismissed) },
-            title = { Text("Sign out?") },
-            confirmButton = {
-                TextButton({ onAction(AccountAction.OnSignOutConfirmed) }) { Text("Sign out") }
-            },
-            dismissButton = {
-                TextButton({ onAction(AccountAction.OnSignOutDismissed) }) { Text("Cancel") }
-            },
-        )
+    if (uiState is AccountUiState.SignedIn) {
+        if (uiState.confirmSignOut) {
+            AlertDialog(
+                onDismissRequest = { onAction(AccountAction.OnSignOutDismissed) },
+                title = { Text("Sign out?") },
+                confirmButton = {
+                    TextButton({ onAction(AccountAction.OnSignOutConfirmed) }) { Text("Sign out") }
+                },
+                dismissButton = {
+                    TextButton({ onAction(AccountAction.OnSignOutDismissed) }) { Text("Cancel") }
+                },
+            )
+        }
+        uiState.summary?.let { summary -> WeightImportDialog(summary, onAction) }
     }
+}
+
+@Composable
+private fun SignedInContent(uiState: AccountUiState.SignedIn, onAction: (AccountAction) -> Unit) {
+    BackupStatus(uiState.backup)
+    uiState.conflict?.let { conflict ->
+        Text(conflict.detail(), style = MaterialTheme.typography.bodyMedium)
+    }
+    Text(uiState.email, style = MaterialTheme.typography.bodyLarge)
+    OutlinedButton({ onAction(AccountAction.OnSignOutClicked) }, Modifier.fillMaxWidth()) {
+        Text("Sign out")
+    }
+}
+
+@Composable
+private fun SignedOutContent(
+    message: String?,
+    signingIn: Boolean,
+    onAction: (AccountAction) -> Unit,
+) {
+    Button(
+        { onAction(AccountAction.OnSignInClicked) },
+        Modifier.fillMaxWidth(),
+        enabled = !signingIn,
+    ) {
+        Text("Sign in with Google")
+    }
+    message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+}
+
+@Composable
+private fun BackupStatus(backup: BackupUi) {
+    when (backup) {
+        BackupUi.NeverBackedUp -> Unit
+
+        BackupUi.Pending -> PendingBackupText()
+
+        is BackupUi.UpToDate -> LastBackupText(backup.lastBackup)
+
+        is BackupUi.PendingSince -> {
+            PendingBackupText()
+            LastBackupText(backup.lastBackup)
+        }
+    }
+}
+
+@Composable
+private fun PendingBackupText() {
+    Text("Backup pending", style = MaterialTheme.typography.bodyMedium)
+}
+
+@Composable
+private fun LastBackupText(lastBackup: Instant) {
+    Text(
+        "Last backup ${formatLastBackup(lastBackup)}",
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
+@Composable
+private fun WeightImportDialog(summary: WeightImportSummary, onAction: (AccountAction) -> Unit) {
+    val noun = if (summary.count == 1) "weight" else "weights"
+    AlertDialog(
+        onDismissRequest = { onAction(AccountAction.DismissImportSummary) },
+        title = { Text("Weights imported") },
+        text = {
+            Text(
+                "Imported ${summary.count} $noun, from " +
+                    "${summary.span.earliest.toDisplayDate()} to ${summary.span.latest.toDisplayDate()}.",
+            )
+        },
+        confirmButton = {
+            TextButton({ onAction(AccountAction.DismissImportSummary) }) { Text("OK") }
+        },
+    )
+}
+
+private fun formatLastBackup(instant: Instant): String {
+    val formatter = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.US)
+        .withZone(ZoneId.systemDefault())
+    return formatter.format(instant)
 }
 
 @Preview
@@ -98,7 +175,7 @@ fun AccountScreenContent(
 private fun AccountScreenSignedOutPreview() {
     BybonTheme {
         AccountScreenContent(
-            AccountUiState(),
+            AccountUiState.SignedOut(),
             {},
             {},
         )
@@ -110,7 +187,7 @@ private fun AccountScreenSignedOutPreview() {
 private fun AccountScreenSignedInPreview() {
     BybonTheme {
         AccountScreenContent(
-            AccountUiState(email = "stolea@gmail.com"),
+            AccountUiState.SignedIn("stolea@gmail.com", BackupUi.NeverBackedUp),
             {},
             {},
         )
