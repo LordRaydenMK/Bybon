@@ -28,6 +28,8 @@ jobs:
     permissions:
       contents: read
       packages: read
+    env:
+      ORG_GRADLE_PROJECT_useFirebaseEmulator: true
 
     services:
       firebase-emulator:

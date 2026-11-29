@@ -2,7 +2,6 @@ package dev.sanastasov.bybon
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import dev.sanastasov.bybon.account.AccountModule
 import dev.sanastasov.bybon.bodyweight.BodyWeightModule
 import dev.sanastasov.bybon.bodyweight.data.FirestoreWeightCloud
@@ -18,17 +17,17 @@ class BybonApplication : Application() {
     private val appScope = AppScope()
     private var backend: FirebaseBackend? = null
 
-    fun connectFirebase(context: Context, launchIntent: Intent?) {
+    fun connectFirebase(context: Context) {
         val current = backend
         if (current == null) {
-            backend = firebaseBackend(context, launchIntent)
+            backend = firebaseBackend(context)
         } else {
             current.bind(context)
         }
     }
 
     val mainModule: MainModule by lazy(LazyThreadSafetyMode.NONE) {
-        val firebase = backend ?: firebaseBackend(this, null).also { backend = it }
+        val firebase = backend ?: firebaseBackend(this).also { backend = it }
         val dbModule = DbModule.create(this)
         val accountModule = AccountModule.create(firebase.auth, firebase.signIn)
         MainModule.create(
