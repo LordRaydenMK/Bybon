@@ -4,6 +4,7 @@ import dev.sanastasov.bybon.bodyweight.data.BodyWeightRepositoryImpl
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
 import dev.sanastasov.bybon.data.DbModule
+import kotlinx.coroutines.CoroutineScope
 
 interface BodyWeightModule : DbModule {
 
@@ -11,15 +12,18 @@ interface BodyWeightModule : DbModule {
 
     companion object {
 
-        fun create(dbModule: DbModule, cloud: WeightCloud): BodyWeightModule =
-            object : BodyWeightModule, DbModule by dbModule {
-                override val bodyWeightRepository: BodyWeightRepository =
-                    BodyWeightRepositoryImpl(
-                        dbModule.bybonDb.weightEntryDao(),
-                        dbModule.bybonDb.dietPhaseDao(),
-                        dbModule.bybonDb.weightSyncDao(),
-                        cloud,
-                    )
-            }
+        fun create(
+            dbModule: DbModule,
+            cloud: WeightCloud,
+            syncScope: CoroutineScope,
+        ): BodyWeightModule = object : BodyWeightModule, DbModule by dbModule {
+            override val bodyWeightRepository: BodyWeightRepository = BodyWeightRepositoryImpl(
+                dbModule.bybonDb.weightEntryDao(),
+                dbModule.bybonDb.dietPhaseDao(),
+                dbModule.bybonDb.weightSyncDao(),
+                cloud,
+                syncScope,
+            )
+        }
     }
 }

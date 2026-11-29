@@ -16,9 +16,19 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -110,6 +120,29 @@ class BodyWeightSyncTest {
         assert(repository.entries().first().single().weight.value == 6500)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `a canceled caller still finishes the sync`() = runTest {
+        val syncDao = FakeWeightSyncDao()
+        val cloud = FakeWeightCloud()
+        val readGate = CompletableDeferred<Unit>()
+        cloud.readGate = readGate
+        val repository = repository(syncDao, cloud)
+        repository.insert(entry(jan1, 6500))
+
+        val caller = launch {
+            repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
+        }
+        runCurrent()
+        caller.cancelAndJoin()
+        readGate.complete(Unit)
+        advanceUntilIdle()
+
+        assert(cloud.writes.single().single().date == jan1)
+        assert(syncDao.observeOps().first().isEmpty())
+        assert(syncDao.observeState().first()?.lastSyncedUid == "uid")
+    }
+
     @Test
     fun `dismiss summary clears the stored summary`() = runTest {
         val syncDao = FakeWeightSyncDao()
@@ -128,13 +161,15 @@ class BodyWeightSyncTest {
         assert(repository.backupStatus().first().summary == null)
     }
 
-    private fun repository(syncDao: WeightSyncDao, cloud: WeightCloud) = BodyWeightRepositoryImpl(
-        FakeWeightDao(),
-        EmptyDietPhaseDao(),
-        syncDao,
-        cloud,
-        Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC),
-    )
+    private fun TestScope.repository(syncDao: WeightSyncDao, cloud: WeightCloud) =
+        BodyWeightRepositoryImpl(
+            FakeWeightDao(),
+            EmptyDietPhaseDao(),
+            syncDao,
+            cloud,
+            CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
+            Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC),
+        )
 
     private fun entry(date: LocalDate, weight: Int) = BodyWeightEntry(date, BodyWeight(weight))
 
@@ -159,11 +194,13 @@ private class FakeWeightCloud : WeightCloud {
     var all: List<RemoteWeight> = emptyList()
     var updated: List<RemoteWeight> = emptyList()
     var fail: Boolean = false
+    var readGate: CompletableDeferred<Unit>? = null
     val writes = mutableListOf<List<WeightUpload>>()
     var reads = 0
     var updatedReads = 0
 
     override suspend fun readAll(uid: String): List<RemoteWeight> {
+        readGate?.await()
         if (fail) throw IOException("offline")
         reads += 1
         return all

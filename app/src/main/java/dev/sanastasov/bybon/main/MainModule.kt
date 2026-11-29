@@ -13,9 +13,9 @@ interface MainModule :
     val appScope: AppScope
 
     companion object {
-        private val scope = AppScope()
 
         fun create(
+            scope: AppScope,
             bodyWeightModule: BodyWeightModule,
             workoutModule: WorkoutModule,
             accountModule: AccountModule,
