@@ -75,7 +75,9 @@ jobs:
         with:
           filters: |
             firebase:
-              - 'firebase/**'
+              - 'firebase/firebase.json'
+              - 'firebase/firestore.rules'
+              - 'firebase-emulator/**'
 
       - name: Resolve image
         id: image
@@ -113,8 +115,10 @@ jobs:
         if: steps.image.outputs.push == 'true'
         uses: docker/build-push-action@v7
         with:
-          context: firebase
-          file: firebase/Dockerfile
+          context: firebase-emulator
+          file: firebase-emulator/Dockerfile
+          build-contexts: |
+            rules=firebase
           push: true
           tags: ${{ steps.image.outputs.tags }}
           cache-from: type=gha

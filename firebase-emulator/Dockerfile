@@ -9,7 +9,9 @@ RUN apt-get update \
 RUN npm install -g firebase-tools@14.27.0
 
 WORKDIR /firebase
-COPY firebase.json firestore.rules .firebaserc ./
+# firebase.json and firestore.rules are the deploy config, passed as the "rules" build context.
+COPY --from=rules firebase.json firestore.rules ./
+COPY .firebaserc ./
 
 # Download emulator JARs at build time so CI startup does not hit the network.
 RUN firebase setup:emulators:firestore
