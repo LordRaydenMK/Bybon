@@ -1,0 +1,117 @@
+appId: dev.sanastasov.bybon.debug
+---
+- runScript: ../scripts/reset-firebase-emulator.js
+- launchApp:
+    clearState: true
+    arguments:
+      useFirebaseEmulator: "true"
+- extendedWaitUntil:
+    visible: "Weight Tracking"
+    timeout: 30000
+- tapOn: "Weight Tracking"
+- tapOn: "Log Weight"
+- tapOn: "Body weight"
+- inputText: "80.0"
+- hideKeyboard
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Saved in db"
+    timeout: 5000
+- tapOn: "<"
+- tapOn: "Body weight"
+- eraseText: 20
+- inputText: "80.5"
+- hideKeyboard
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Saved in db"
+    timeout: 5000
+- tapOn: "<"
+- tapOn: "Body weight"
+- eraseText: 20
+- inputText: "81.0"
+- hideKeyboard
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Saved in db"
+    timeout: 5000
+- tapOn: "<"
+- tapOn: "Body weight"
+- eraseText: 20
+- inputText: "81.5"
+- hideKeyboard
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Saved in db"
+    timeout: 5000
+- back
+- tapOn: "Overflow menu"
+- tapOn: "Account"
+- tapOn: "Sign in (emulator)"
+- extendedWaitUntil:
+    visible: "maestro@bybon.test"
+    timeout: 20000
+- assertVisible: "Last backup"
+- assertNotVisible: "Weights imported"
+- assertNotVisible: "Backup pending"
+- back
+- tapOn: "Weight Tracking"
+- tapOn: "Log Weight"
+- tapOn: "<"
+- tapOn: "<"
+- tapOn: "<"
+- tapOn: "<"
+- tapOn: "Body weight"
+- eraseText: 20
+- inputText: "82.0"
+- hideKeyboard
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Saved in db"
+    timeout: 5000
+- back
+- tapOn: "Log Weight"
+- tapOn: "Delete"
+- extendedWaitUntil:
+    notVisible: "Delete"
+    timeout: 5000
+- back
+- tapOn: "Overflow menu"
+- tapOn: "Account"
+- extendedWaitUntil:
+    notVisible: "Backup pending"
+    timeout: 20000
+- assertVisible: "Last backup"
+- assertNotVisible: "Weights imported"
+- launchApp:
+    clearState: true
+    arguments:
+      useFirebaseEmulator: "true"
+- extendedWaitUntil:
+    visible: "Weight Tracking"
+    timeout: 30000
+- tapOn: "Overflow menu"
+- tapOn: "Account"
+- tapOn: "Sign in (emulator)"
+- extendedWaitUntil:
+    visible: "Imported 4 weights"
+    timeout: 20000
+- tapOn: "OK"
+- back
+- tapOn: "Weight Tracking"
+- tapOn: "Log Weight"
+- assertVisible: "Today"
+- assertNotVisible: "Delete"
+- tapOn: "<"
+- assertNotVisible: "Today"
+- assertVisible: "80.5"
+- assertVisible: "Delete"
+- tapOn: "<"
+- assertVisible: "81.0"
+- assertVisible: "Delete"
+- tapOn: "<"
+- assertVisible: "81.5"
+- assertVisible: "Delete"
+- tapOn: "<"
+- assertVisible: "82.0"
+- assertVisible: "Delete"

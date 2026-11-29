@@ -18,6 +18,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        (application as BybonApplication).connectFirebase(this, intent)
         enableEdgeToEdge()
         openSessionRequest = OpenSessionRequest.from(intent, openSessionNonce)
         val module = mainModule

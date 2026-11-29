@@ -2,7 +2,7 @@ package dev.sanastasov.bybon.account.ui
 
 import androidx.credentials.exceptions.ClearCredentialException
 import dev.sanastasov.bybon.account.domain.AccountAuth
-import dev.sanastasov.bybon.account.domain.GoogleSignIn
+import dev.sanastasov.bybon.account.domain.AccountSignIn
 import dev.sanastasov.bybon.account.domain.SignInFailure
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 
 class AccountViewModel(
     private val accountAuth: AccountAuth,
-    private val googleSignIn: GoogleSignIn,
+    private val accountSignIn: AccountSignIn,
     private val repository: BodyWeightRepository,
     private val coroutineScope: CoroutineScope,
 ) {
@@ -75,7 +75,7 @@ class AccountViewModel(
         session.update { it.copy(signingIn = true, message = null) }
         coroutineScope.launch {
             try {
-                accountAuth.signInWithIdToken(googleSignIn.idToken())
+                accountSignIn.signIn()
                 val uid = accountAuth.user().first()?.uid
                 if (uid != null) syncWeights(uid, WeightSyncStart.SignIn)
                 session.update { it.copy(signingIn = false, message = null) }
@@ -106,7 +106,7 @@ class AccountViewModel(
     private suspend fun endSession() {
         accountAuth.signOut()
         try {
-            googleSignIn.clearCredentialState()
+            accountSignIn.clearCredentialState()
         } catch (_: ClearCredentialException) {
             // Firebase session already ended.
         }

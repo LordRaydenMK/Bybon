@@ -1,7 +1,7 @@
 package dev.sanastasov.bybon.account.ui
 
 import dev.sanastasov.bybon.account.FakeAccountAuth
-import dev.sanastasov.bybon.account.FakeGoogleSignIn
+import dev.sanastasov.bybon.account.FakeAccountSignIn
 import dev.sanastasov.bybon.account.domain.AccountUser
 import dev.sanastasov.bybon.account.domain.SignInFailure
 import dev.sanastasov.bybon.account.domain.UserId
@@ -48,7 +48,8 @@ class AccountViewModelTest {
 
     @Test
     fun `canceling sign-in stays signed out and shows a short message`() = runTest {
-        val viewModel = viewModel(googleSignIn = FakeGoogleSignIn.canceled())
+        val auth = FakeAccountAuth()
+        val viewModel = viewModel(auth, FakeAccountSignIn(auth, SignInFailure.Canceled()))
 
         viewModel.uiState.signedOut()
         viewModel.onAction(AccountAction.OnSignInClicked)
@@ -59,7 +60,8 @@ class AccountViewModelTest {
 
     @Test
     fun `failed sign-in stays signed out and shows a short message`() = runTest {
-        val viewModel = viewModel(googleSignIn = FakeGoogleSignIn.failed())
+        val auth = FakeAccountAuth()
+        val viewModel = viewModel(auth, FakeAccountSignIn(auth, SignInFailure.Failed()))
 
         viewModel.uiState.signedOut()
         viewModel.onAction(AccountAction.OnSignInClicked)
@@ -71,9 +73,8 @@ class AccountViewModelTest {
     @Test
     fun `failed firebase sign-in stays signed out and shows a short message`() = runTest {
         val cause = IllegalStateException("auth rejected")
-        val viewModel = viewModel(
-            FakeAccountAuth(signInError = SignInFailure.Failed(cause)),
-        )
+        val auth = FakeAccountAuth()
+        val viewModel = viewModel(auth, FakeAccountSignIn(auth, SignInFailure.Failed(cause)))
 
         viewModel.uiState.signedOut()
         viewModel.onAction(AccountAction.OnSignInClicked)
@@ -85,10 +86,10 @@ class AccountViewModelTest {
     @Test
     fun `misconfigured google sign-in crashes instead of showing failed`() = runTest {
         val failures = BackgroundFailures(this)
+        val auth = FakeAccountAuth()
         val viewModel = viewModel(
-            googleSignIn = FakeGoogleSignIn(
-                Result.failure(IllegalStateException("Missing default_web_client_id")),
-            ),
+            auth,
+            FakeAccountSignIn(auth, IllegalStateException("Missing default_web_client_id")),
             coroutineScope = failures.scope,
         )
 
@@ -101,8 +102,10 @@ class AccountViewModelTest {
     @Test
     fun `misconfigured firebase sign-in crashes instead of showing failed`() = runTest {
         val failures = BackgroundFailures(this)
+        val auth = FakeAccountAuth()
         val viewModel = viewModel(
-            FakeAccountAuth(signInError = IllegalStateException("FirebaseApp not initialized")),
+            auth,
+            FakeAccountSignIn(auth, IllegalStateException("FirebaseApp not initialized")),
             coroutineScope = failures.scope,
         )
 
@@ -128,8 +131,8 @@ class AccountViewModelTest {
     @Test
     fun `confirming sign-out returns to signed out`() = runTest {
         val auth = FakeAccountAuth(AccountUser(UserId("uid"), "stolea@gmail.com"))
-        val googleSignIn = FakeGoogleSignIn()
-        val viewModel = viewModel(auth, googleSignIn)
+        val signIn = FakeAccountSignIn(auth)
+        val viewModel = viewModel(auth, signIn)
 
         viewModel.uiState.signedIn()
         viewModel.onAction(AccountAction.OnSignOutClicked)
@@ -139,7 +142,7 @@ class AccountViewModelTest {
         val signedOut = viewModel.uiState.signedOut()
         assert(signedOut.message == null)
         assert(auth.signedOut)
-        assert(googleSignIn.cleared)
+        assert(signIn.cleared)
     }
 
     @Test
@@ -259,8 +262,8 @@ class AccountViewModelTest {
 
     private fun kotlinx.coroutines.test.TestScope.viewModel(
         auth: FakeAccountAuth = FakeAccountAuth(),
-        googleSignIn: FakeGoogleSignIn = FakeGoogleSignIn(),
+        signIn: FakeAccountSignIn = FakeAccountSignIn(auth),
         weights: FakeBodyWeightRepository = FakeBodyWeightRepository(),
         coroutineScope: CoroutineScope = backgroundScope,
-    ) = AccountViewModel(auth, googleSignIn, weights, coroutineScope)
+    ) = AccountViewModel(auth, signIn, weights, coroutineScope)
 }
