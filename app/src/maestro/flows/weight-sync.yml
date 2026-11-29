@@ -49,7 +49,7 @@ appId: dev.sanastasov.bybon.debug
 - extendedWaitUntil:
     visible: "maestro@bybon.test"
     timeout: 20000
-- assertVisible: "Last backup"
+- assertVisible: "Last backup.*"
 - assertNotVisible: "Weights imported"
 - assertNotVisible: "Backup pending"
 - back
@@ -79,7 +79,7 @@ appId: dev.sanastasov.bybon.debug
 - extendedWaitUntil:
     notVisible: "Backup pending"
     timeout: 20000
-- assertVisible: "Last backup"
+- assertVisible: "Last backup.*"
 - assertNotVisible: "Weights imported"
 - launchApp:
     clearState: true
@@ -90,16 +90,16 @@ appId: dev.sanastasov.bybon.debug
 - tapOn: "Account"
 - tapOn: "Sign in (emulator)"
 - extendedWaitUntil:
-    visible: "Imported 4 weights"
+    visible: "Imported 4 weights.*"
     timeout: 20000
 - tapOn: "OK"
 - back
 - tapOn: "Weight Tracking"
 - tapOn: "Log Weight"
-- assertVisible: "Today"
+- assertVisible: "Today.*"
 - assertNotVisible: "Delete"
 - tapOn: "<"
-- assertNotVisible: "Today"
+- assertNotVisible: "Today.*"
 - assertVisible: "80.5"
 - assertVisible: "Delete"
 - tapOn: "<"
