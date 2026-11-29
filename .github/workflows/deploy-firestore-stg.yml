@@ -3,9 +3,6 @@ name: Deploy Firestore rules (stg)
 on:
   push:
     branches: [ main ]
-    paths:
-      - 'firebase/**'
-      - '.github/workflows/deploy-firestore-stg.yml'
   workflow_dispatch:
 
 concurrency:
@@ -40,12 +37,9 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           project_id: bybon-stg
 
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
+      - name: Install Firebase CLI
+        run: curl -sL https://firebase.tools | analytics=false bash
 
       - name: Deploy Firestore rules
         working-directory: firebase
-        # Keep firebase-tools in sync with firebase-emulator/Dockerfile.
-        run: npx --yes firebase-tools@14.27.0 deploy --only firestore:rules --project stg --non-interactive
+        run: firebase deploy --only firestore:rules --project stg --non-interactive
