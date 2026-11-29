@@ -25,6 +25,7 @@ import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
 import dev.sanastasov.bybon.domain.toDisplayDate
 import dev.sanastasov.bybon.main.MainModule
 import dev.sanastasov.bybon.ui.components.BybonTopAppBar
+import dev.sanastasov.bybon.ui.defaultScope
 import dev.sanastasov.bybon.ui.theme.BybonTheme
 import java.time.Instant
 import java.time.ZoneId
@@ -39,7 +40,7 @@ fun MainModule.AccountScreen(onNavigateBack: () -> Unit) {
             accountAuth,
             CredentialManagerGoogleSignIn(context),
             bodyWeightRepository,
-            it.coroutineScope,
+            it.defaultScope(),
         )
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
