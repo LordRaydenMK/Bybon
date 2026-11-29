@@ -1,6 +1,5 @@
 package dev.sanastasov.bybon.firebase
 
-import android.content.Context
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dev.sanastasov.bybon.account.data.EmulatorAccountSignIn
@@ -21,8 +20,6 @@ class EmulatorFirebaseBackend : FirebaseBackend {
     }
 
     override val signIn: AccountSignIn = EmulatorAccountSignIn(auth)
-
-    override fun bind(context: Context) = Unit
 
     private companion object {
         const val HOST = "10.0.2.2"

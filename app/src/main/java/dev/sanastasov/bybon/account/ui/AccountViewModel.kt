@@ -3,6 +3,7 @@ package dev.sanastasov.bybon.account.ui
 import androidx.credentials.exceptions.ClearCredentialException
 import dev.sanastasov.bybon.account.domain.AccountAuth
 import dev.sanastasov.bybon.account.domain.AccountSignIn
+import dev.sanastasov.bybon.account.domain.AccountSignInHost
 import dev.sanastasov.bybon.account.domain.SignInFailure
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
@@ -62,7 +63,7 @@ class AccountViewModel(
 
     fun onAction(action: AccountAction) {
         when (action) {
-            AccountAction.OnSignInClicked -> signIn()
+            is AccountAction.OnSignInClicked -> signIn(action.host)
             AccountAction.OnSignOutClicked -> session.update { it.copy(confirmSignOut = true) }
             AccountAction.OnSignOutConfirmed -> signOut()
             AccountAction.OnSignOutDismissed -> session.update { it.copy(confirmSignOut = false) }
@@ -70,12 +71,12 @@ class AccountViewModel(
         }
     }
 
-    private fun signIn() {
+    private fun signIn(host: AccountSignInHost) {
         if (session.value.signingIn) return
         session.update { it.copy(signingIn = true, message = null) }
         coroutineScope.launch {
             try {
-                accountSignIn.signIn()
+                accountSignIn.signIn(host)
                 val uid = accountAuth.user().first()?.uid
                 if (uid != null) syncWeights(uid, WeightSyncStart.SignIn)
                 session.update { it.copy(signingIn = false, message = null) }

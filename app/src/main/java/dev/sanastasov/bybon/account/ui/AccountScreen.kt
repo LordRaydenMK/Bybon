@@ -15,10 +15,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marcellogalhardo.retained.compose.retain
+import dev.sanastasov.bybon.account.ActivitySignInHost
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
 import dev.sanastasov.bybon.domain.toDisplayDate
 import dev.sanastasov.bybon.main.MainModule
@@ -118,8 +120,9 @@ private fun SignedOutContent(
     signInLabel: String,
     onAction: (AccountAction) -> Unit,
 ) {
+    val signInHost = ActivitySignInHost(LocalContext.current)
     Button(
-        { onAction(AccountAction.OnSignInClicked) },
+        { onAction(AccountAction.OnSignInClicked(signInHost)) },
         Modifier.fillMaxWidth(),
         enabled = !signingIn,
     ) {

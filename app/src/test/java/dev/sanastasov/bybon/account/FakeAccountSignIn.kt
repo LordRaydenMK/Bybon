@@ -2,6 +2,7 @@ package dev.sanastasov.bybon.account
 
 import dev.sanastasov.bybon.account.domain.AccountAuth
 import dev.sanastasov.bybon.account.domain.AccountSignIn
+import dev.sanastasov.bybon.account.domain.AccountSignInHost
 
 class FakeAccountSignIn(
     private val accountAuth: AccountAuth,
@@ -14,7 +15,7 @@ class FakeAccountSignIn(
 
     override val buttonLabel: String = "Sign in with Google"
 
-    override suspend fun signIn() {
+    override suspend fun signIn(host: AccountSignInHost) {
         signInError?.let { throw it }
         accountAuth.signInWithIdToken(idToken)
     }

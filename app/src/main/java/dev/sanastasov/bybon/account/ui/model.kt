@@ -1,5 +1,6 @@
 package dev.sanastasov.bybon.account.ui
 
+import dev.sanastasov.bybon.account.domain.AccountSignInHost
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
 import java.time.Instant
@@ -41,7 +42,9 @@ fun WeightConflict.detail(): String = when (this) {
 }
 
 sealed interface AccountAction {
-    data object OnSignInClicked : AccountAction
+    data class OnSignInClicked(
+        val host: AccountSignInHost,
+    ) : AccountAction
     data object OnSignOutClicked : AccountAction
     data object OnSignOutConfirmed : AccountAction
     data object OnSignOutDismissed : AccountAction

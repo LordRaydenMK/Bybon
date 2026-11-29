@@ -1,3 +1,5 @@
 package dev.sanastasov.bybon.firebase
 
-fun firebaseBackend(): FirebaseBackend = DefaultFirebaseBackend()
+import android.content.Context
+
+fun firebaseBackend(context: Context): FirebaseBackend = DefaultFirebaseBackend(context)

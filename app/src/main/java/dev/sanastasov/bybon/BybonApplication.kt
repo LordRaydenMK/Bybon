@@ -15,10 +15,8 @@ import dev.sanastasov.bybon.workout.WorkoutModule
 class BybonApplication : Application() {
 
     private val appScope = AppScope()
-    private val backend: FirebaseBackend by lazy(LazyThreadSafetyMode.NONE) { firebaseBackend() }
-
-    fun bindFirebase(context: Context) {
-        backend.bind(context)
+    private val backend: FirebaseBackend by lazy(LazyThreadSafetyMode.NONE) {
+        firebaseBackend(this)
     }
 
     val mainModule: MainModule by lazy(LazyThreadSafetyMode.NONE) {
