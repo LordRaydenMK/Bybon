@@ -10,8 +10,9 @@ CMDLINE_TOOLS_VERSION="15859902"
 CMDLINE_TOOLS_ZIP="commandlinetools-linux-${CMDLINE_TOOLS_VERSION}_latest.zip"
 CMDLINE_TOOLS_URL="https://dl.google.com/android/repository/${CMDLINE_TOOLS_ZIP}"
 
-# SDK packages required by app/build.gradle.kts (compileSdk/targetSdk 37) and CI.
-PLATFORM_PKG="platforms;android-37.0"
+# Matches app/build.gradle.kts:
+#   compileSdk { version = release(37) { minorApiLevel = 1 } }
+PLATFORM_PKG="platforms;android-37.1"
 BUILD_TOOLS_PKG="build-tools;37.0.0"
 PLATFORM_TOOLS_PKG="platform-tools"
 
