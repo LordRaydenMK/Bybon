@@ -4,18 +4,35 @@ import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
 import java.time.Instant
 
-data class AccountUiState(
-    val email: String? = null,
-    val message: String? = null,
-    val confirmSignOut: Boolean = false,
-    val signingIn: Boolean = false,
-    val backupPending: Boolean = false,
-    val lastBackup: Instant? = null,
-    val summary: WeightImportSummary? = null,
-    val conflict: WeightConflict? = null,
-) {
-    val signedIn: Boolean
-        get() = email != null
+sealed class AccountUiState {
+    data class SignedOut(
+        val message: String? = null,
+    ) : AccountUiState()
+
+    data object SigningIn : AccountUiState()
+
+    data class SignedIn(
+        val email: String,
+        val backup: BackupUi,
+        val confirmSignOut: Boolean = false,
+        val conflict: WeightConflict? = null,
+        val summary: WeightImportSummary? = null,
+    ) : AccountUiState()
+}
+
+/** Pending means local weights are waiting to be written to the backup. */
+sealed class BackupUi {
+    data object NeverBackedUp : BackupUi()
+
+    data object Pending : BackupUi()
+
+    data class UpToDate(
+        val lastBackup: Instant,
+    ) : BackupUi()
+
+    data class PendingSince(
+        val lastBackup: Instant,
+    ) : BackupUi()
 }
 
 fun WeightConflict.detail(): String = when (this) {

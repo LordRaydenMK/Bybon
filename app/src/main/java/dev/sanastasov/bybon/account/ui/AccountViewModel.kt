@@ -6,6 +6,7 @@ import dev.sanastasov.bybon.account.domain.GoogleSignIn
 import dev.sanastasov.bybon.account.domain.SignInFailure
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
+import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
@@ -34,19 +35,22 @@ class AccountViewModel(
         repository.backupStatus(),
         conflict,
     ) { user, sessionUi, backupStatus, weightConflict ->
-        AccountUiState(
-            email = user?.email,
-            message = sessionUi.message,
-            confirmSignOut = sessionUi.confirmSignOut,
-            signingIn = sessionUi.signingIn,
-            backupPending = backupStatus.pending,
-            lastBackup = backupStatus.lastSuccess,
-            summary = backupStatus.summary,
-            conflict = weightConflict,
-        )
+        when {
+            user != null -> AccountUiState.SignedIn(
+                email = user.email,
+                backup = backupStatus.toBackupUi(),
+                confirmSignOut = sessionUi.confirmSignOut,
+                conflict = weightConflict,
+                summary = backupStatus.summary,
+            )
+
+            sessionUi.signingIn -> AccountUiState.SigningIn
+
+            else -> AccountUiState.SignedOut(sessionUi.message)
+        }
     }.stateInWhileInForeground(
         coroutineScope,
-        AccountUiState(),
+        AccountUiState.SignedOut(),
     )
 
     init {
@@ -115,4 +119,14 @@ class AccountViewModel(
         val confirmSignOut: Boolean = false,
         val signingIn: Boolean = false,
     )
+}
+
+private fun WeightBackupStatus.toBackupUi(): BackupUi {
+    val last = lastSuccess
+    return when {
+        last == null && pending -> BackupUi.Pending
+        last == null -> BackupUi.NeverBackedUp
+        pending -> BackupUi.PendingSince(last)
+        else -> BackupUi.UpToDate(last)
+    }
 }
