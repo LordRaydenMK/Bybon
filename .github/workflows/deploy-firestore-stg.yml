@@ -1,8 +1,10 @@
 name: Deploy Firestore rules (stg)
 
 on:
-  push:
-    branches: [ main ]
+  workflow_call:
+    secrets:
+      FIREBASE_SERVICE_ACCOUNT:
+        required: true
   workflow_dispatch:
 
 concurrency:

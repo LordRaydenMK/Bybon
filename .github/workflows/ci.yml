@@ -198,3 +198,16 @@ jobs:
         with:
           name: maestro-test-results
           path: ~/.maestro/tests/*/
+
+  deploy-rules:
+    name: Deploy Firestore rules (stg)
+    needs:
+      - build
+      - e2e-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/deploy-firestore-stg.yml
+    secrets:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
