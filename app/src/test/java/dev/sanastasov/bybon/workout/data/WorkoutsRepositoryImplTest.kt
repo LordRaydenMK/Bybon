@@ -45,6 +45,28 @@ class WorkoutsRepositoryImplTest {
     }
 
     @Test
+    fun `exercises returns the requested exercise`() = runTest {
+        val repository = repository()
+        val bench = catalogAfterBuiltInPlans().single { it.id == "bench-press" }
+
+        assert(repository.exercises(setOf(bench.id)).first() == listOf(bench))
+    }
+
+    @Test
+    fun `exercises returns every exercise matching any requested id`() = runTest {
+        val repository = repository()
+        val catalog = catalogAfterBuiltInPlans()
+        val ids = setOf(catalog.first().id, catalog.last().id)
+
+        assert(repository.exercises(ids).first() == catalog.filter { it.id in ids })
+    }
+
+    @Test
+    fun `exercises returns nothing for an empty id set`() = runTest {
+        assert(repository().exercises(emptySet()).first().isEmpty())
+    }
+
+    @Test
     fun `seeds built-in plan exercises before the rest of the catalog`() = runTest {
         val stored = repository().exercises().first().map { it.id }
         val planExerciseIds = listOf(fullBodyA, fullBodyB, upperBodyA)

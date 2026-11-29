@@ -21,7 +21,7 @@ interface WorkoutPlanRepository {
 
 interface WorkoutSessionRepository {
 
-    fun exercises(): Flow<List<ExerciseDefinition>>
+    fun exercises(exerciseIds: Set<String>? = null): Flow<List<ExerciseDefinition>>
 
     suspend fun updateWorkout(session: WorkoutSession)
 

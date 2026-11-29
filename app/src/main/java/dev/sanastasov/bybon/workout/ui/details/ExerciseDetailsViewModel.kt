@@ -18,10 +18,10 @@ class ExerciseDetailsViewModel(
 
     val uiState: StateFlow<ExerciseDetailsUiState> =
         combine(
-            repository.exercises(),
+            repository.exercises(setOf(exerciseId)),
             repository.workoutSessions(state = WorkoutState.Kind.Completed),
         ) { exercises, sessions ->
-            val exercise = checkNotNull(exercises.firstOrNull { it.id == exerciseId }) {
+            val exercise = checkNotNull(exercises.singleOrNull()) {
                 "Exercise $exerciseId is not in the repository"
             }
             val currentTime = now()

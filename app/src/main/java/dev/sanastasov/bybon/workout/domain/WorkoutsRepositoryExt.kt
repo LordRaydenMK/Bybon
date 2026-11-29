@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 
 suspend fun WorkoutsRepository.requireExercise(exerciseId: String): ExerciseDefinition {
-    val exercise = exercises().first().firstOrNull { it.id == exerciseId }
+    val exercise = exercises(setOf(exerciseId)).first().singleOrNull()
     return checkNotNull(exercise) { "Exercise $exerciseId is not in the repository" }
 }
 

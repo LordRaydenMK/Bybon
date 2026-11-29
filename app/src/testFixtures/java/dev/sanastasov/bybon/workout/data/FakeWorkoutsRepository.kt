@@ -32,7 +32,12 @@ class FakeWorkoutsRepository(
     private val sessions = MutableStateFlow(initialSessions)
     private val bodyWeights = MutableStateFlow(initialBodyWeights)
 
-    override fun exercises(): Flow<List<ExerciseDefinition>> = exercises
+    override fun exercises(exerciseIds: Set<String>?): Flow<List<ExerciseDefinition>> =
+        if (exerciseIds == null) {
+            exercises
+        } else {
+            exercises.map { list -> list.filter { it.id in exerciseIds } }
+        }
 
     override fun workoutPlans(
         filter: WorkoutPlansFilter,
