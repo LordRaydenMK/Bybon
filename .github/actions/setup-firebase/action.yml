@@ -1,0 +1,82 @@
+name: Setup Firebase
+description: Authenticate to Google Cloud and install the Firebase CLI
+
+inputs:
+  credentials_json:
+    description: Service account JSON key. Store it as a single-line secret.
+    required: true
+  project_id:
+    description: Google Cloud project id used for authentication
+    required: true
+  version:
+    description: Firebase CLI version (for example 15.37.0). Empty uses the latest npm release.
+    required: false
+    default: ''
+
+outputs:
+  version:
+    description: Resolved Firebase CLI version
+    value: ${{ steps.version.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check Firebase credentials
+      env:
+        FIREBASE_SERVICE_ACCOUNT: ${{ inputs.credentials_json }}
+        FIREBASE_PROJECT_ID: ${{ inputs.project_id }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [[ -z "${FIREBASE_SERVICE_ACCOUNT}" ]]; then
+          echo "::error::Add FIREBASE_SERVICE_ACCOUNT to this environment. Use a single-line JSON key for a service account with Firebase Rules Admin on ${FIREBASE_PROJECT_ID}."
+          exit 1
+        fi
+
+    - name: Authenticate to Google Cloud
+      uses: google-github-actions/auth@v3
+      with:
+        credentials_json: ${{ inputs.credentials_json }}
+        project_id: ${{ inputs.project_id }}
+
+    - name: Resolve Firebase CLI version
+      id: version
+      env:
+        REQUESTED_VERSION: ${{ inputs.version }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [[ -n "${REQUESTED_VERSION}" ]]; then
+          version="${REQUESTED_VERSION}"
+        else
+          version="$(curl -fsSL https://registry.npmjs.org/firebase-tools/latest | grep -o '"version":"[^"]*"' | sed 's/"version":"//; s/"//')"
+        fi
+        if [[ -z "${version}" ]]; then
+          echo "Failed to resolve the Firebase CLI version" >&2
+          exit 1
+        fi
+        echo "Resolved Firebase CLI ${version}"
+        echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+    - name: Cache Firebase CLI
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.firebase/bin
+          ~/.cache/firebase
+        key: firebase-cli-${{ steps.version.outputs.version }}-${{ runner.os }}
+
+    - name: Install Firebase CLI
+      if: steps.cache.outputs.cache-hit != 'true'
+      env:
+        FIREBASE_VERSION: ${{ steps.version.outputs.version }}
+      shell: bash
+      run: bash "${GITHUB_ACTION_PATH}/install.sh"
+
+    - name: Add Firebase CLI to PATH
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "${HOME}/.firebase/bin" >> "${GITHUB_PATH}"
+        "${HOME}/.firebase/bin/firebase" --version
