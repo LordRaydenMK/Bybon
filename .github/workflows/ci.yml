@@ -75,7 +75,6 @@ jobs:
         with:
           filters: |
             firebase:
-              - 'firebase/firebase.json'
               - 'firebase/firestore.rules'
               - 'firebase-emulator/**'
 
