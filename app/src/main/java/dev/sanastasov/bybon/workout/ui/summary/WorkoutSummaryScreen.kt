@@ -37,7 +37,6 @@ import dev.sanastasov.bybon.ui.defaultScope
 import dev.sanastasov.bybon.workout.WorkoutModule
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.WorkoutSessionId
-import dev.sanastasov.bybon.workout.ui.details.EstimatedOneRmHighlight
 import dev.sanastasov.bybon.workout.ui.details.ExerciseOneRmPointUi
 import dev.sanastasov.bybon.workout.ui.details.ExerciseOneRmTrendCard
 import dev.sanastasov.bybon.workout.ui.details.PersonalRecordUi
@@ -193,9 +192,7 @@ private fun SummaryList(
                     ExerciseOneRmTrendCard(
                         exercise.oneRmTrend,
                         exercise.personalRecord?.oneRm,
-                        highlightedTopSet = exercise.topSet?.let { set ->
-                            EstimatedOneRmHighlight.of(set.oneRm, set.weightKg, set.reps)
-                        },
+                        highlightedRecord = exercise.recordHighlight,
                         historyWindow = exercise.historyWindow,
                     )
                 }
@@ -301,7 +298,7 @@ internal val PreviewSummaryUiState = WorkoutSummaryUiState.Content(
                 ),
             ),
             volumeLoadLabel = "682.5 kg",
-            personalRecord = PersonalRecordUi(Weight.kilograms(26.25f), "13 Aug 2026", "17.5", 15),
+            personalRecord = PersonalRecordUi(Weight.kilograms(28.67f), "13 Aug 2026", "20", 13),
             previous = WorkoutSummaryPreviousUi(
                 workoutLabel = "Previous workout: 6 Nov 2026 · 4 days ago",
                 topSetOneRm = Weight.kilograms(25.67f),
