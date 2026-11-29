@@ -18,7 +18,7 @@ interface WorkoutPlanRepository {
     suspend fun duplicatePlan(planId: WorkoutPlanId): WorkoutPlan
 }
 
-interface WorkoutsRepository : WorkoutPlanRepository {
+interface WorkoutSessionRepository {
 
     fun exercises(): Flow<List<ExerciseDefinition>>
 
@@ -41,6 +41,10 @@ interface WorkoutsRepository : WorkoutPlanRepository {
         exercises: List<ExerciseDefinition>,
     ): ImportHistoryResult
 }
+
+interface WorkoutsRepository :
+    WorkoutPlanRepository,
+    WorkoutSessionRepository
 
 data class ImportHistoryResult(
     val plans: List<WorkoutPlan>,
