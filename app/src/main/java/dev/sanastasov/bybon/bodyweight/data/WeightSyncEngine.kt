@@ -122,6 +122,8 @@ internal class WeightSyncEngine(
                 merge(uid, plan)
                 plan.summary
             }
+
+            is WeightSyncPlan.UpToDate -> null
         }
         saveFinished(
             uid = uid,
@@ -134,7 +136,6 @@ internal class WeightSyncEngine(
     }
 
     private suspend fun uploadPhone(uid: UserId, plan: WeightSyncPlan.UploadPhone) {
-        if (plan.uploads.isEmpty()) return
         cloud.write(uid.value, plan.uploads)
         syncDao.clearOps()
     }

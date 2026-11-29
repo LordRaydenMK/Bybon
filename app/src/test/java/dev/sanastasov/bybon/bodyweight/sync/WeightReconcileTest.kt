@@ -44,6 +44,27 @@ class WeightReconcileTest {
     }
 
     @Test
+    fun `an empty phone and an empty cloud has nothing to move`() {
+        val plan = reconcileWeights(input())
+
+        assert(plan == WeightSyncPlan.UpToDate(cursor = null))
+    }
+
+    @Test
+    fun `an incremental pull without changes only keeps the cursor`() {
+        val plan = reconcileWeights(
+            input(
+                local = listOf(entry(jan1, 6500)),
+                remote = listOf(remote(jan1, 6500, updatedAt = 7)),
+                fullSnapshot = false,
+                lastSyncedUid = UserId("uid"),
+            ),
+        )
+
+        assert(plan == WeightSyncPlan.UpToDate(cursor = Instant.ofEpochMilli(7)))
+    }
+
+    @Test
     fun `an empty cloud uploads the phone together with the pending tombstones`() {
         val plan = reconcileWeights(
             input(

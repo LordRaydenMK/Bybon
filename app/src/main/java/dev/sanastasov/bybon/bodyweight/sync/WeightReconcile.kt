@@ -34,11 +34,22 @@ sealed interface WeightSyncPlan {
         val cursor: Instant?
     }
 
+    /** Nothing to move in either direction; only the sync cursor moves on. */
+    data class UpToDate(
+        override val cursor: Instant?,
+    ) : Apply {
+        override val uploads: List<WeightUpload> = emptyList()
+    }
+
     /** The cloud holds no live weights, so the phone is the source of truth. */
     data class UploadPhone(
         override val uploads: List<WeightUpload>,
         override val cursor: Instant?,
-    ) : Apply
+    ) : Apply {
+        init {
+            require(uploads.isNotEmpty()) { "UploadPhone requires at least one weight" }
+        }
+    }
 
     /** The cloud holds weights the phone is missing; pending ops go up as they are. */
     data class Merge(
@@ -47,6 +58,12 @@ sealed interface WeightSyncPlan {
         override val cursor: Instant?,
     ) : Apply {
         val summary: WeightImportSummary? get() = addLocal.toImportSummary()
+
+        init {
+            require(addLocal.isNotEmpty() || uploads.isNotEmpty()) {
+                "Both addLocal and upload can NOT be empty"
+            }
+        }
     }
 }
 
@@ -86,17 +103,20 @@ private fun planChanges(input: WeightSyncInput): WeightSyncPlan.Apply {
     val live = liveEntries(input.remote)
     val deletes = input.pending.filterIsInstance<WeightSyncOp.Delete>()
     val cursor = input.remote.maxOfOrNull { it.updatedAt }
-    return if (input.fullSnapshot && live.isEmpty()) {
-        WeightSyncPlan.UploadPhone(
-            uploads = input.local.map { it.toUpload() } + deletes.toUploads(),
-            cursor = cursor,
-        )
+    if (input.fullSnapshot && live.isEmpty()) {
+        val uploads = input.local.map { it.toUpload() } + deletes.toUploads()
+        return if (uploads.isEmpty()) {
+            WeightSyncPlan.UpToDate(cursor)
+        } else {
+            WeightSyncPlan.UploadPhone(uploads = uploads, cursor = cursor)
+        }
+    }
+    val addLocal = adds(input.local, live, deletes.map { it.date }.toSet())
+    val uploads = input.pending.toUploads()
+    return if (addLocal.isEmpty() && uploads.isEmpty()) {
+        WeightSyncPlan.UpToDate(cursor)
     } else {
-        WeightSyncPlan.Merge(
-            addLocal = adds(input.local, live, deletes.map { it.date }.toSet()),
-            uploads = input.pending.toUploads(),
-            cursor = cursor,
-        )
+        WeightSyncPlan.Merge(addLocal = addLocal, uploads = uploads, cursor = cursor)
     }
 }
 
