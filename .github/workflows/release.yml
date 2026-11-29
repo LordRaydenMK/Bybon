@@ -138,3 +138,33 @@ jobs:
           gh release upload \
             "${{ github.event.release.tag_name }}" \
             app/build/outputs/apk/release/*.apk
+
+  deploy-rules:
+    name: Deploy rules to production
+    needs:
+      - build
+      - e2e-test
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: prd
+    concurrency:
+      group: deploy-firestore-prd
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Firebase
+        uses: ./.github/actions/setup-firebase
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          project_id: bybon-f343b
+
+      - name: Deploy Firestore rules
+        working-directory: firebase
+        run: firebase deploy --only firestore:rules --project prd --non-interactive
