@@ -1,0 +1,44 @@
+name: Deploy Firestore rules (prd)
+
+on:
+  release:
+    types: [ created ]
+
+concurrency:
+  group: deploy-firestore-prd
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy rules to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: prd
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check production deploy credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Add FIREBASE_SERVICE_ACCOUNT to the prd environment. Use a single-line JSON key for a service account with Firebase Rules Admin on bybon-f343b."
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          project_id: bybon-f343b
+
+      - name: Install Firebase CLI
+        run: curl -sL https://firebase.tools | analytics=false bash
+
+      - name: Deploy Firestore rules
+        working-directory: firebase
+        run: firebase deploy --only firestore:rules --project prd --non-interactive
