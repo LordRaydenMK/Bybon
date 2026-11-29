@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "bybon-stg"
+    "default": "bybon-stg",
+    "stg": "bybon-stg",
+    "prd": "bybon-f343b"
   }
 }
