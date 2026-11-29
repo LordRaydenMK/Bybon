@@ -33,8 +33,8 @@ class EditPlanViewModel(
     private val _effects = Channel<EditPlanEffect>(Channel.BUFFERED)
     val effects: Flow<EditPlanEffect> = _effects.receiveAsFlow()
 
-    val uiState: StateFlow<WorkoutPlan?> = repository.workoutPlans()
-        .map { plans -> plans.firstOrNull { it.id == planId } }
+    val uiState: StateFlow<WorkoutPlan?> = repository.workoutPlans(planId = planId)
+        .map { plans -> plans.firstOrNull() }
         .stateInWhileInForeground(coroutineScope, null)
 
     fun onAction(action: EditPlanAction) {
@@ -74,7 +74,7 @@ class EditPlanViewModel(
 
                 EditPlanAction.OnAddExercise -> {
                     val plan = checkNotNull(
-                        repository.workoutPlans().first().firstOrNull { it.id == planId },
+                        repository.workoutPlans(planId = planId).first().firstOrNull(),
                     ) { "Plan $planId is not in the repository" }
                     _effects.trySend(
                         EditPlanEffect.OpenExerciseLibrary(plan.sets.map { it.exercise.id }),

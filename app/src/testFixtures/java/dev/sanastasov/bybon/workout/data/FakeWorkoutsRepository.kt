@@ -14,7 +14,7 @@ import dev.sanastasov.bybon.workout.domain.WorkoutsRepository
 import dev.sanastasov.bybon.workout.domain.duplicate
 import dev.sanastasov.bybon.workout.domain.sevenDayBodyWeightAverage
 import java.time.LocalDate
-import java.util.UUID
+import java.util.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -34,12 +34,16 @@ class FakeWorkoutsRepository(
 
     override fun exercises(): Flow<List<ExerciseDefinition>> = exercises
 
-    override fun workoutPlans(filter: WorkoutPlansFilter): Flow<List<WorkoutPlan>> =
+    override fun workoutPlans(
+        filter: WorkoutPlansFilter,
+        planId: WorkoutPlanId?,
+    ): Flow<List<WorkoutPlan>> =
         plans.map { allPlans ->
-            when (filter) {
+            val visible = when (filter) {
                 WorkoutPlansFilter.UnarchivedPlans -> allPlans.filter { !it.isArchived }
                 WorkoutPlansFilter.AllPlans -> allPlans
             }
+            if (planId == null) visible else visible.filter { it.id == planId }
         }
 
     override suspend fun reorderPlans(planIds: List<WorkoutPlanId>) {

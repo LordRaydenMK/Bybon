@@ -51,6 +51,12 @@ class WorkoutPlanPersistenceTest {
             repository.workoutPlans(WorkoutPlansFilter.AllPlans).first() ==
                 listOf(fullBodyA, fullBodyB, upperBodyA),
         )
+        assert(repository.workoutPlans(planId = fullBodyB.id).first() == listOf(fullBodyB))
+        assert(
+            repository.workoutPlans(WorkoutPlansFilter.AllPlans, upperBodyA.id).first() ==
+                listOf(upperBodyA),
+        )
+        assert(repository.workoutPlans(planId = upperBodyA.id).first().isEmpty())
 
         repository.updatePlan(fullBodyA.id) { it.addWorkSet("bench-press") }
         repository.archivePlan(fullBodyA.id, archived = true)

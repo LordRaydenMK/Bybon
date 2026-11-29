@@ -13,11 +13,23 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface WorkoutPlanDao {
 
-    @Query("SELECT * FROM workout_plan ORDER BY position")
-    fun observePlans(): Flow<List<WorkoutPlanEntity>>
+    @Query(
+        """
+        SELECT * FROM workout_plan
+        WHERE (:planId IS NULL OR id = :planId)
+        ORDER BY position
+        """,
+    )
+    fun observePlans(planId: String? = null): Flow<List<WorkoutPlanEntity>>
 
-    @Query("SELECT * FROM workout_plan_exercise ORDER BY rowid")
-    fun observePlanExercises(): Flow<List<WorkoutPlanExerciseEntity>>
+    @Query(
+        """
+        SELECT * FROM workout_plan_exercise
+        WHERE (:planId IS NULL OR plan_id = :planId)
+        ORDER BY rowid
+        """,
+    )
+    fun observePlanExercises(planId: String? = null): Flow<List<WorkoutPlanExerciseEntity>>
 
     @Query("SELECT id FROM workout_plan")
     suspend fun ids(): List<String>

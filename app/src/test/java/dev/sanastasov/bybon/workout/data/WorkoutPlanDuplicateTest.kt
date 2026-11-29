@@ -23,6 +23,19 @@ import org.junit.Test
 class WorkoutPlanDuplicateTest {
 
     @Test
+    fun `workoutPlans filters a single plan at the query`() = runTest {
+        val repository = repository()
+
+        assert(repository.workoutPlans(planId = fullBodyB.id).first() == listOf(fullBodyB))
+        assert(
+            repository.workoutPlans(WorkoutPlansFilter.AllPlans, upperBodyA.id).first() ==
+                listOf(upperBodyA),
+        )
+        assert(repository.workoutPlans(planId = upperBodyA.id).first().isEmpty())
+        assert(repository.workoutPlans(planId = WorkoutPlanId("missing")).first().isEmpty())
+    }
+
+    @Test
     fun `duplicatePlan inserts a copy with the same exercises after the source`() = runTest {
         val repository = repository()
         val edited = fullBodyA.copy(

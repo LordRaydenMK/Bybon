@@ -7,6 +7,7 @@ interface WorkoutPlanRepository {
 
     fun workoutPlans(
         filter: WorkoutPlansFilter = WorkoutPlansFilter.UnarchivedPlans,
+        planId: WorkoutPlanId? = null,
     ): Flow<List<WorkoutPlan>>
 
     suspend fun archivePlan(planId: WorkoutPlanId, archived: Boolean)

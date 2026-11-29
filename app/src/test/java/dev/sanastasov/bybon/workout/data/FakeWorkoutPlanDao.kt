@@ -10,10 +10,15 @@ class FakeWorkoutPlanDao : WorkoutPlanDao {
     private val exercises = MutableStateFlow<List<WorkoutPlanExerciseEntity>>(emptyList())
     private var nextExerciseId = 1L
 
-    override fun observePlans(): Flow<List<WorkoutPlanEntity>> =
-        plans.map { list -> list.sortedBy { it.position } }
+    override fun observePlans(planId: String?): Flow<List<WorkoutPlanEntity>> = plans.map { list ->
+        list.filter { entity -> planId == null || entity.id == planId }
+            .sortedBy { it.position }
+    }
 
-    override fun observePlanExercises(): Flow<List<WorkoutPlanExerciseEntity>> = exercises
+    override fun observePlanExercises(planId: String?): Flow<List<WorkoutPlanExerciseEntity>> =
+        exercises.map { list ->
+            if (planId == null) list else list.filter { it.planId == planId }
+        }
 
     override suspend fun ids(): List<String> = plans.value.map { it.id }
 

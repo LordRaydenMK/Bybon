@@ -26,7 +26,7 @@ import dev.sanastasov.bybon.workout.domain.upperBodyA
 import dev.sanastasov.bybon.workout.domain.withPreviousBodyWeights
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.util.UUID
+import java.util.*
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -72,12 +72,16 @@ class WorkoutsRepositoryImpl internal constructor(
         emitAll(exerciseDao.observeAll().map { entities -> entities.map { it.toDefinition() } })
     }.flowOn(defaultDispatcher)
 
-    override fun workoutPlans(filter: WorkoutPlansFilter): Flow<List<WorkoutPlan>> = flow {
+    override fun workoutPlans(
+        filter: WorkoutPlansFilter,
+        planId: WorkoutPlanId?,
+    ): Flow<List<WorkoutPlan>> = flow {
         ensureCatalog()
+        val id = planId?.id
         emitAll(
             combine(
-                workoutPlanDao.observePlans(),
-                workoutPlanDao.observePlanExercises(),
+                workoutPlanDao.observePlans(id),
+                workoutPlanDao.observePlanExercises(id),
                 exerciseDao.observeAll(),
             ) { plans, lines, exercises ->
                 val mapped = plans.toDomainPlans(lines, exercises)

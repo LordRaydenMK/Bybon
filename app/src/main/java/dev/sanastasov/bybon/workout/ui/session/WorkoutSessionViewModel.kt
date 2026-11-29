@@ -364,7 +364,7 @@ private class ActiveSession(
             session.planId == planId && session.state !is WorkoutState.Completed
         }
         if (existing != null) return existing
-        val plan = repository.workoutPlans().first().first { it.id == planId }
+        val plan = repository.workoutPlans(planId = planId).first().first()
         val now = LocalDateTime.now()
         return plan.toWorkoutSession(
             previousHistory = sessions,

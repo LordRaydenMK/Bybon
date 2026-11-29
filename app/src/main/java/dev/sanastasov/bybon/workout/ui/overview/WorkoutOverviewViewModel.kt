@@ -136,7 +136,7 @@ class WorkoutOverviewViewModel(
         session: WorkoutSession,
         history: List<WorkoutSession>,
     ): Boolean {
-        val plan = repository.workoutPlans().first().first { it.id == planId }
+        val plan = repository.workoutPlans(planId = planId).first().first()
         val fresh = plan.toOverviewSession(previousHistory = history)
         return session.exercises != fresh.exercises || session.note != fresh.note
     }
@@ -146,11 +146,11 @@ class WorkoutOverviewViewModel(
     }
 
     private fun repositorySnapshots(): Flow<OverviewRepositorySnapshot> = combine(
-        repository.workoutPlans(),
+        repository.workoutPlans(planId = planId),
         repository.workoutSessions(state = WorkoutState.Kind.Completed),
         repository.workoutSessions(planId, WorkoutState.Kind.Draft),
     ) { plans, completed, drafts ->
-        val plan = plans.firstOrNull { it.id == planId }
+        val plan = plans.firstOrNull()
             ?: error("Plan ${planId.id} does not exist")
         OverviewRepositorySnapshot(plan, completed, drafts.firstOrNull())
     }
