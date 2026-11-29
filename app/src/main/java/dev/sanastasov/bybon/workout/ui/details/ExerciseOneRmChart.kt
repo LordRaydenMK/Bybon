@@ -36,11 +36,11 @@ import ir.ehsannarmani.compose_charts.models.StrokeStyle
 internal fun ExerciseOneRmTrendCard(
     points: List<ExerciseOneRmPointUi>,
     personalRecordOneRm: Weight?,
-    highlightedTopSet: EstimatedOneRmHighlight? = null,
+    highlightedRecord: PersonalRecordHighlight? = null,
     historyWindow: ExerciseHistoryWindow = ExerciseHistoryWindow.LastThreeMonths,
     modifier: Modifier = Modifier,
 ) {
-    val highlight = highlightedTopSet?.label()
+    val highlight = highlightedRecord?.label()
     Column(modifier.fillMaxWidth()) {
         if (highlight == null) {
             Text(

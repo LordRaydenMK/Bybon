@@ -23,6 +23,7 @@ import dev.sanastasov.bybon.workout.domain.volumeLoad
 import dev.sanastasov.bybon.workout.domain.withPreviousFrom
 import dev.sanastasov.bybon.workout.domain.workoutSessionSummary
 import dev.sanastasov.bybon.workout.ui.details.ExerciseOneRmPointUi
+import dev.sanastasov.bybon.workout.ui.details.PersonalRecordHighlight
 import dev.sanastasov.bybon.workout.ui.details.PersonalRecordUi
 import dev.sanastasov.bybon.workout.ui.details.toOneRmTrend
 import dev.sanastasov.bybon.workout.ui.details.toPersonalRecordUi
@@ -93,6 +94,11 @@ data class WorkoutSummaryExerciseUi(
         )
 
     val topSetOneRm: Weight? get() = topSet?.oneRm
+
+    val recordHighlight: PersonalRecordHighlight?
+        get() = personalRecord?.let {
+            PersonalRecordHighlight(it.oneRm, it.weightKg, it.reps)
+        }
 
     val averageOneRm: Weight? get() = workSets.mapNotNull { it.oneRm }.averageWeight()
 

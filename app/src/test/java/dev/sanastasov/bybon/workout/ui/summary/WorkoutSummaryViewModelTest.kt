@@ -571,7 +571,10 @@ class WorkoutSummaryViewModelTest {
             assert(bench.historyWindow == ExerciseHistoryWindow.LastTwelveSessions)
             assert(bench.oneRmTrend == expectedPerformance.recentSessions.toOneRmTrend())
             assert(bench.oneRmTrend.map { it.dateLabel } == listOf("1 Jun", "10 Aug", "1 Oct"))
+            assert(bench.recordHighlight?.label() == "PR 101.25 kg · 90 kg x 5")
+            assert(bench.topSetOneRm == oneRm(80f, 8))
             assert(pullUp.personalRecord == null)
+            assert(pullUp.recordHighlight == null)
             assert(pullUp.oneRmTrend.isEmpty())
         }
     }
