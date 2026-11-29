@@ -15,26 +15,20 @@ import dev.sanastasov.bybon.workout.WorkoutModule
 class BybonApplication : Application() {
 
     private val appScope = AppScope()
-    private var backend: FirebaseBackend? = null
+    private val backend: FirebaseBackend by lazy(LazyThreadSafetyMode.NONE) { firebaseBackend() }
 
-    fun connectFirebase(context: Context) {
-        val current = backend
-        if (current == null) {
-            backend = firebaseBackend(context)
-        } else {
-            current.bind(context)
-        }
+    fun bindFirebase(context: Context) {
+        backend.bind(context)
     }
 
     val mainModule: MainModule by lazy(LazyThreadSafetyMode.NONE) {
-        val firebase = backend ?: firebaseBackend(this).also { backend = it }
         val dbModule = DbModule.create(this)
-        val accountModule = AccountModule.create(firebase.auth, firebase.signIn)
+        val accountModule = AccountModule.create(backend.auth, backend.signIn)
         MainModule.create(
             appScope,
             BodyWeightModule.create(
                 dbModule,
-                FirestoreWeightCloud(firebase.firestore),
+                FirestoreWeightCloud(backend.firestore),
                 appScope,
             ),
             WorkoutModule.create(dbModule, this),

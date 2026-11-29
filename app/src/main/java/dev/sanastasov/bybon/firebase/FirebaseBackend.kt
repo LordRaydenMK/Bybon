@@ -10,5 +10,9 @@ interface FirebaseBackend {
     val firestore: FirebaseFirestore
     val signIn: AccountSignIn
 
+    /**
+     * Points Google sign-in at the current Activity. Credential Manager shows its sheet from
+     * that context, and a configuration change replaces the Activity.
+     */
     fun bind(context: Context)
 }
