@@ -28,18 +28,12 @@ sealed class WeightConflict {
 }
 
 /**
- * Completed: this call finished. [Completed.entries] is how many weights moved.
+ * Completed: this call finished.
  * Conflict: nothing was applied. The phone and the backup stay as they are.
  * Unavailable: the remote read or write did not finish. Pending ops stay.
  */
 sealed interface WeightSyncResult {
-    data class Completed(
-        val entries: Int,
-    ) : WeightSyncResult {
-        init {
-            require(entries >= 0) { "Synced entry count cannot be negative" }
-        }
-    }
+    data object Completed : WeightSyncResult
 
     data class Conflict(
         val conflict: WeightConflict,
@@ -68,7 +62,7 @@ fun WeightSyncIssue.detail(): String = when (this) {
 }
 
 fun WeightSyncResult.toSyncIssue(): WeightSyncIssue? = when (this) {
-    is WeightSyncResult.Completed -> null
+    WeightSyncResult.Completed -> null
     is WeightSyncResult.Conflict -> WeightSyncIssue.Conflict(conflict)
     WeightSyncResult.Unavailable -> WeightSyncIssue.Failed
 }
@@ -96,8 +90,6 @@ data class WeightBackupStatus(
     val pending: Boolean = false,
     val lastSuccess: Instant? = null,
     val summary: WeightImportSummary? = null,
-    /** Entries moved by the last sync that left nothing pending. */
-    val syncedEntries: Int? = null,
     /** Latest conflict or failure. Memory only. A later success clears it. */
     val syncIssue: WeightSyncIssue? = null,
 )

@@ -38,7 +38,7 @@ import dev.sanastasov.bybon.workout.data.WorkoutSetEntity
         WeightSyncOpEntity::class,
         WeightSyncStateEntity::class,
     ],
-    version = 10,
+    version = 9,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -46,7 +46,6 @@ import dev.sanastasov.bybon.workout.data.WorkoutSetEntity
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 8, to = 9),
-        AutoMigration(from = 9, to = 10),
     ],
 )
 @ColumnTypeConverters(LocalDateConverter::class, LocalDateTimeConverter::class)

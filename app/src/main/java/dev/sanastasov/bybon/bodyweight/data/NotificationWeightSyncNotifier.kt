@@ -16,9 +16,11 @@ class NotificationWeightSyncNotifier(
     private val context: Context,
 ) : WeightSyncNotifier {
 
+    private val notificationManager: NotificationManager =
+        context.getSystemService() ?: error("Failed to get NotificationManager")
+
     override fun show(issue: WeightSyncIssue) {
-        val manager = context.getSystemService<NotificationManager>() ?: return
-        manager.createNotificationChannel(
+        notificationManager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
                 context.getString(R.string.weight_sync_notification_channel_name),
@@ -39,11 +41,11 @@ class NotificationWeightSyncNotifier(
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .build()
-        manager.notify(NOTIFICATION_ID, notification)
+        notificationManager.notify(NOTIFICATION_ID, notification)
     }
 
     override fun cancel() {
-        context.getSystemService<NotificationManager>()?.cancel(NOTIFICATION_ID)
+        notificationManager.cancel(NOTIFICATION_ID)
     }
 
     private fun WeightSyncIssue.title(): String = when (this) {

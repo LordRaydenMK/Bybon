@@ -5,6 +5,8 @@ import dev.sanastasov.bybon.account.FakeAccountSignIn
 import dev.sanastasov.bybon.account.domain.AccountUser
 import dev.sanastasov.bybon.account.domain.SignInFailure
 import dev.sanastasov.bybon.account.domain.UserId
+import dev.sanastasov.bybon.bodyweight.BodyWeight
+import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.bodyweight.FakeBodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.RecordingWeightSyncNotifier
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
@@ -180,23 +182,27 @@ class AccountViewModelTest {
 
         val state = viewModel.uiState.signedIn()
 
-        assert(state.backup == BackupUi.UpToDate(Instant.ofEpochMilli(99)))
+        assert(state.backup == BackupUi.UpToDate(Instant.ofEpochMilli(99), weightCount = 0))
     }
 
     @Test
-    fun `a finished sync shows how many entries moved`() = runTest {
-        val weights = FakeBodyWeightRepository()
-        weights.backup.value = WeightBackupStatus(
-            lastSuccess = Instant.ofEpochMilli(99),
-            syncedEntries = 4,
+    fun `an up to date backup shows the weight count`() = runTest {
+        val weights = FakeBodyWeightRepository(
+            listOf(
+                BodyWeightEntry(LocalDate.of(2026, 1, 1), BodyWeight(6500)),
+                BodyWeightEntry(LocalDate.of(2026, 1, 2), BodyWeight(6550)),
+                BodyWeightEntry(LocalDate.of(2026, 1, 3), BodyWeight(6600)),
+                BodyWeightEntry(LocalDate.of(2026, 1, 4), BodyWeight(6650)),
+            ),
         )
+        weights.backup.value = WeightBackupStatus(lastSuccess = Instant.ofEpochMilli(99))
         val viewModel = viewModel(auth = signedInAuth(), weights = weights)
 
         val state = viewModel.uiState.signedIn()
 
-        assert(state.backup == BackupUi.UpToDate(Instant.ofEpochMilli(99), syncedEntries = 4))
-        assert(syncedEntriesLabel(4) == "Synced 4 entries")
-        assert(syncedEntriesLabel(1) == "Synced 1 entry")
+        assert(state.backup == BackupUi.UpToDate(Instant.ofEpochMilli(99), weightCount = 4))
+        assert(weightCountLabel(4) == "4 weights")
+        assert(weightCountLabel(1) == "1 weight")
     }
 
     @Test
@@ -215,13 +221,26 @@ class AccountViewModelTest {
     }
 
     @Test
-    fun `opening the account clears the sync notification`() = runTest {
+    fun `showing account while signed in clears the sync notification`() = runTest {
         val notifier = RecordingWeightSyncNotifier()
         val viewModel = viewModel(auth = signedInAuth(), notifier = notifier)
 
         viewModel.onAccountShown()
+        yield()
 
         assert(notifier.cancelCount == 1)
+    }
+
+    @Test
+    fun `showing account while signed out leaves the sync notification`() = runTest {
+        val notifier = RecordingWeightSyncNotifier()
+        val viewModel = viewModel(notifier = notifier)
+
+        viewModel.uiState.signedOut()
+        viewModel.onAccountShown()
+        yield()
+
+        assert(notifier.cancelCount == 0)
     }
 
     @Test

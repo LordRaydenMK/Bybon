@@ -13,7 +13,7 @@ class WeightSyncNoticeTest {
 
         publishWeightSyncNotice(WeightSyncResult.Conflict(conflict), notifier)
         publishWeightSyncNotice(WeightSyncResult.Unavailable, notifier)
-        publishWeightSyncNotice(WeightSyncResult.Completed(3), notifier)
+        publishWeightSyncNotice(WeightSyncResult.Completed, notifier)
 
         assert(notifier.shown == listOf(WeightSyncIssue.Conflict(conflict), WeightSyncIssue.Failed))
         assert(notifier.cancelCount == 1)

@@ -37,7 +37,7 @@ class WeightSyncWorker(
 }
 
 internal fun WeightSyncResult.toWorkResult(): Result = when (this) {
-    is WeightSyncResult.Completed,
+    WeightSyncResult.Completed,
     is WeightSyncResult.Conflict,
     -> Result.success()
 

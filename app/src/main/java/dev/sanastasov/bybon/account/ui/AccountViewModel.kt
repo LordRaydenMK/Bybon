@@ -32,11 +32,12 @@ class AccountViewModel(
         accountAuth.user(),
         session,
         repository.backupStatus(),
-    ) { user, sessionUi, backupStatus ->
+        repository.entries(),
+    ) { user, sessionUi, backupStatus, weights ->
         when {
             user != null -> AccountUiState.SignedIn(
                 email = user.email,
-                backup = backupStatus.toBackupUi(),
+                backup = backupStatus.toBackupUi(weights.size),
                 confirmSignOut = sessionUi.confirmSignOut,
                 syncIssue = backupStatus.syncIssue,
                 summary = backupStatus.summary,
@@ -52,7 +53,9 @@ class AccountViewModel(
     )
 
     fun onAccountShown() {
-        weightSyncNotifier.cancel()
+        coroutineScope.launch {
+            if (accountAuth.user().first() != null) weightSyncNotifier.cancel()
+        }
     }
 
     fun onAction(action: AccountAction) {
@@ -112,12 +115,12 @@ class AccountViewModel(
     )
 }
 
-private fun WeightBackupStatus.toBackupUi(): BackupUi {
+private fun WeightBackupStatus.toBackupUi(weightCount: Int): BackupUi {
     val last = lastSuccess
     return when {
         last == null && pending -> BackupUi.Pending
         last == null -> BackupUi.NeverBackedUp
-        pending -> BackupUi.PendingSince(last, syncedEntries)
-        else -> BackupUi.UpToDate(last, syncedEntries)
+        pending -> BackupUi.PendingSince(last)
+        else -> BackupUi.UpToDate(last, weightCount)
     }
 }

@@ -86,14 +86,14 @@ class AccountScreenTest {
     }
 
     @Test
-    fun syncedEntries() {
+    fun backedUpWeights() {
         paparazzi.bybonSnapshot {
             AccountScreenContent(
                 AccountUiState.SignedIn(
                     email = "john.doe@example.com",
                     backup = BackupUi.UpToDate(
                         lastBackup = Instant.parse("2026-02-01T09:30:00Z"),
-                        syncedEntries = 4,
+                        weightCount = 4,
                     ),
                 ),
                 {},

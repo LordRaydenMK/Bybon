@@ -48,9 +48,7 @@ fun MainModule.AccountScreen(onNavigateBack: () -> Unit) {
         )
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(uiState) {
-        if (uiState is AccountUiState.SignedIn) viewModel.onAccountShown()
-    }
+    LaunchedEffect(Unit) { viewModel.onAccountShown() }
     AccountScreenContent(
         uiState,
         viewModel::onAction,
@@ -156,11 +154,14 @@ private fun BackupStatus(backup: BackupUi) {
 
         BackupUi.Pending -> PendingBackupText()
 
-        is BackupUi.UpToDate -> LastBackupText(backup.lastBackup, backup.syncedEntries)
+        is BackupUi.UpToDate -> {
+            LastBackupText(backup.lastBackup)
+            Text(weightCountLabel(backup.weightCount), style = MaterialTheme.typography.bodyMedium)
+        }
 
         is BackupUi.PendingSince -> {
             PendingBackupText()
-            LastBackupText(backup.lastBackup, backup.syncedEntries)
+            LastBackupText(backup.lastBackup)
         }
     }
 }
@@ -171,14 +172,11 @@ private fun PendingBackupText() {
 }
 
 @Composable
-private fun LastBackupText(lastBackup: Instant, syncedEntries: Int?) {
+private fun LastBackupText(lastBackup: Instant) {
     Text(
         "Last backup ${formatLastBackup(lastBackup)}",
         style = MaterialTheme.typography.bodyMedium,
     )
-    syncedEntries?.let { count ->
-        Text(syncedEntriesLabel(count), style = MaterialTheme.typography.bodyMedium)
-    }
 }
 
 @Composable

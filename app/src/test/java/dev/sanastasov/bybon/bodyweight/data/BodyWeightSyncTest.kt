@@ -69,20 +69,19 @@ class BodyWeightSyncTest {
 
         val result = repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
 
-        assert(result == WeightSyncResult.Completed(1))
+        assert(result == WeightSyncResult.Completed)
         assert(cloud.writes.single().single().date == jan1)
         assert(!cloud.writes.single().single().deleted)
         assert(syncDao.observeOps().first().isEmpty())
         assert(syncDao.observeState().first()?.lastSyncedUid == "uid")
-        assert(syncDao.observeState().first()?.syncedEntries == 1)
         val status = repository.backupStatus().first()
         assert(status.lastSuccess == Instant.ofEpochMilli(1_000))
-        assert(status.syncedEntries == 1)
         assert(status.syncIssue == null)
+        assert(repository.entries().first().size == 1)
     }
 
     @Test
-    fun `a merge counts downloads and uploads`() = runTest {
+    fun `a merge keeps the phone weight and adds the cloud weight`() = runTest {
         val cloud = FakeWeightCloud()
         val repository = repository(FakeWeightSyncDao(), cloud)
         repository.insert(entry(jan1, 6500))
@@ -103,22 +102,22 @@ class BodyWeightSyncTest {
 
         val result = repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
 
-        assert(result == WeightSyncResult.Completed(2))
-        assert(repository.backupStatus().first().syncedEntries == 2)
+        assert(result == WeightSyncResult.Completed)
         assert(repository.backupStatus().first().summary?.count == 1)
         assert(repository.entries().first().map { it.date }.toSet() == setOf(jan1, feb1))
     }
 
     @Test
-    fun `an up to date sync records zero entries`() = runTest {
+    fun `an up to date sync finishes`() = runTest {
         val syncDao = FakeWeightSyncDao()
         syncDao.upsertState(state(cursorMillis = 10, lastSyncedUid = "uid"))
         val repository = repository(syncDao, FakeWeightCloud())
 
         val result = repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.Incremental))
 
-        assert(result == WeightSyncResult.Completed(0))
-        assert(repository.backupStatus().first().syncedEntries == 0)
+        assert(result == WeightSyncResult.Completed)
+        assert(repository.entries().first().isEmpty())
+        assert(repository.backupStatus().first().lastSuccess == Instant.ofEpochMilli(1_000))
     }
 
     @Test
@@ -191,9 +190,9 @@ class BodyWeightSyncTest {
         cloud.fail = false
         val result = repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
 
-        assert(result == WeightSyncResult.Completed(1))
+        assert(result == WeightSyncResult.Completed)
         assert(repository.backupStatus().first().syncIssue == null)
-        assert(repository.backupStatus().first().syncedEntries == 1)
+        assert(repository.entries().first().size == 1)
     }
 
     @Test
@@ -271,17 +270,16 @@ class BodyWeightSyncTest {
 
         val result = repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
 
-        assert(result == WeightSyncResult.Completed(1))
+        assert(result == WeightSyncResult.Completed)
         assert(syncDao.observeOps().first().single().weight == 6600)
         assert(repository.backupStatus().first().pending)
         assert(repository.backupStatus().first().lastSuccess == null)
-        assert(repository.backupStatus().first().syncedEntries == null)
     }
 
     @Test
     fun `unavailable retries and a finished sync does not`() {
         assert(WeightSyncResult.Unavailable.toWorkResult() == Result.retry())
-        assert(WeightSyncResult.Completed(4).toWorkResult() == Result.success())
+        assert(WeightSyncResult.Completed.toWorkResult() == Result.success())
         assert(
             WeightSyncResult.Conflict(WeightConflict.OverlappingDates).toWorkResult() ==
                 Result.success(),

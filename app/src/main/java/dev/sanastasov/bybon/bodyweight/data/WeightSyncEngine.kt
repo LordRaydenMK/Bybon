@@ -46,7 +46,6 @@ internal class WeightSyncEngine(
             pending = ops.isNotEmpty(),
             lastSuccess = state?.lastSuccessMillis?.let(Instant::ofEpochMilli),
             summary = state?.toSummary(),
-            syncedEntries = state?.syncedEntries,
             syncIssue = issue,
         )
     }
@@ -144,16 +143,14 @@ internal class WeightSyncEngine(
 
             is WeightSyncPlan.UpToDate -> null
         }
-        val entries = plan.syncedEntries()
         saveFinished(
             uid = uid,
             previous = state,
             cursor = plan.cursor,
             wrote = plan.uploads.isNotEmpty(),
             summary = summary,
-            entries = entries,
         )
-        return WeightSyncResult.Completed(entries)
+        return WeightSyncResult.Completed
     }
 
     private suspend fun uploadPhone(uid: UserId, plan: WeightSyncPlan.UploadPhone) {
@@ -175,7 +172,6 @@ internal class WeightSyncEngine(
         cursor: Instant?,
         wrote: Boolean,
         summary: WeightImportSummary?,
-        entries: Int,
     ) {
         val now = clock.instant()
         val cursorMillis = listOfNotNull(
@@ -193,16 +189,9 @@ internal class WeightSyncEngine(
                 summaryCount = resolved?.count,
                 summaryEarliest = resolved?.span?.earliest,
                 summaryLatest = resolved?.span?.latest,
-                syncedEntries = if (pendingLeft) previous?.syncedEntries else entries,
             ),
         )
     }
-}
-
-private fun WeightSyncPlan.Apply.syncedEntries(): Int = when (this) {
-    is WeightSyncPlan.UpToDate -> 0
-    is WeightSyncPlan.UploadPhone -> uploads.size
-    is WeightSyncPlan.Merge -> addLocal.size + uploads.size
 }
 
 private fun WeightSyncStateEntity.toSummary(): WeightImportSummary? {

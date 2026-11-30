@@ -13,5 +13,4 @@ data class WeightSyncStateEntity(
     val summaryCount: Int?,
     val summaryEarliest: LocalDate?,
     val summaryLatest: LocalDate?,
-    val syncedEntries: Int? = null,
 )

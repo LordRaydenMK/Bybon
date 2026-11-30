@@ -28,18 +28,17 @@ sealed class BackupUi {
 
     data class UpToDate(
         val lastBackup: Instant,
-        val syncedEntries: Int? = null,
+        val weightCount: Int,
     ) : BackupUi()
 
     data class PendingSince(
         val lastBackup: Instant,
-        val syncedEntries: Int? = null,
     ) : BackupUi()
 }
 
-internal fun syncedEntriesLabel(count: Int): String {
-    val noun = if (count == 1) "entry" else "entries"
-    return "Synced $count $noun"
+internal fun weightCountLabel(count: Int): String {
+    val noun = if (count == 1) "weight" else "weights"
+    return "$count $noun"
 }
 
 sealed interface AccountAction {
