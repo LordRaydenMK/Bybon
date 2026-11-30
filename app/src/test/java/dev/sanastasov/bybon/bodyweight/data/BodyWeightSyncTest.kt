@@ -50,12 +50,6 @@ class BodyWeightSyncTest {
         assert(repository.entries().first().single().weight.value == 6500)
         assert(syncDao.observeState().first()?.lastSyncedUid == "old")
         assert(repository.backupStatus().first().pending)
-        assert(
-            repository.backupStatus().first().conflict == WeightConflict.DifferentAccount(
-                signedIn = UserId("uid"),
-                previous = UserId("old"),
-            ),
-        )
     }
 
     @Test
@@ -95,7 +89,6 @@ class BodyWeightSyncTest {
         assert(cloud.writes.isEmpty())
         assert(repository.entries().first().single().weight.value == 6500)
         assert(repository.backupStatus().first().summary == null)
-        assert(repository.backupStatus().first().conflict == WeightConflict.OverlappingDates)
     }
 
     @Test
@@ -167,38 +160,6 @@ class BodyWeightSyncTest {
     }
 
     @Test
-    fun `a later success clears a stored conflict`() = runTest {
-        val cloud = FakeWeightCloud()
-        val repository = repository(FakeWeightSyncDao(), cloud)
-        repository.insert(entry(jan1, 6500))
-        cloud.all = listOf(remote(jan1, 6600))
-
-        repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
-        assert(repository.backupStatus().first().conflict == WeightConflict.OverlappingDates)
-
-        cloud.all = emptyList()
-        val result = repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
-
-        assert(result == WeightSyncResult.Completed)
-        assert(repository.backupStatus().first().conflict == null)
-    }
-
-    @Test
-    fun `clearConflict removes the stored conflict and keeps the pending op`() = runTest {
-        val syncDao = FakeWeightSyncDao()
-        val cloud = FakeWeightCloud()
-        val repository = repository(syncDao, cloud)
-        repository.insert(entry(jan1, 6500))
-        cloud.all = listOf(remote(jan1, 6600))
-        repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
-
-        repository.clearConflict()
-
-        assert(repository.backupStatus().first().conflict == null)
-        assert(syncDao.observeOps().first().single().weight == 6500)
-    }
-
-    @Test
     fun `an op written during upload stays pending`() = runTest {
         val syncDao = FakeWeightSyncDao()
         val cloud = FakeWeightCloud()
@@ -241,13 +202,6 @@ class BodyWeightSyncTest {
             NoWeightSyncScheduler,
             Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC),
         )
-
-    private fun remote(date: LocalDate, weight: Int) = RemoteWeight(
-        date = date,
-        weight = BodyWeight(weight),
-        deleted = false,
-        updatedAt = Instant.ofEpochMilli(5),
-    )
 
     private fun entry(date: LocalDate, weight: Int) = BodyWeightEntry(date, BodyWeight(weight))
 

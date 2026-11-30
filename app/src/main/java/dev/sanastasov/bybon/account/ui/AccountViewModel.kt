@@ -35,7 +35,6 @@ class AccountViewModel(
                 email = user.email,
                 backup = backupStatus.toBackupUi(),
                 confirmSignOut = sessionUi.confirmSignOut,
-                conflict = backupStatus.conflict,
                 summary = backupStatus.summary,
             )
 
@@ -89,7 +88,6 @@ class AccountViewModel(
         } catch (_: ClearCredentialException) {
             // Firebase session already ended.
         }
-        repository.clearConflict()
         session.value = SessionUi()
     }
 

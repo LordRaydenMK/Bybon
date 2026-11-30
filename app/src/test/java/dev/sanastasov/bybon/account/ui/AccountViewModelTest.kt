@@ -7,7 +7,6 @@ import dev.sanastasov.bybon.account.domain.SignInFailure
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.FakeBodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
-import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightDateSpan
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
@@ -133,9 +132,7 @@ class AccountViewModelTest {
     fun `confirming sign-out returns to signed out`() = runTest {
         val auth = FakeAccountAuth(AccountUser(UserId("uid"), "stolea@gmail.com"))
         val signIn = FakeAccountSignIn(auth)
-        val weights = FakeBodyWeightRepository()
-        weights.backup.value = WeightBackupStatus(conflict = WeightConflict.OverlappingDates)
-        val viewModel = viewModel(auth, signIn, weights)
+        val viewModel = viewModel(auth, signIn)
 
         viewModel.uiState.signedIn()
         viewModel.onAction(AccountAction.OnSignOutClicked)
@@ -146,7 +143,6 @@ class AccountViewModelTest {
         assert(signedOut.message == null)
         assert(auth.signedOut)
         assert(signIn.cleared)
-        assert(weights.backup.value.conflict == null)
     }
 
     @Test
@@ -186,19 +182,6 @@ class AccountViewModelTest {
         val state = viewModel.uiState.signedIn()
 
         assert(state.backup == BackupUi.Pending)
-    }
-
-    @Test
-    fun `a conflict is shown without a choice`() = runTest {
-        val weights = FakeBodyWeightRepository()
-        val conflict = WeightConflict.OverlappingDates
-        weights.backup.value = WeightBackupStatus(conflict = conflict)
-        val viewModel = viewModel(auth = signedInAuth(), weights = weights)
-
-        val state = viewModel.uiState.signedIn { it.conflict != null }
-
-        assert(state.conflict == conflict)
-        assert(conflict.detail() == "The backup and this phone have different weights.")
     }
 
     @Test

@@ -45,10 +45,6 @@ class FakeBodyWeightRepository(
         backup.update { it.copy(summary = null) }
     }
 
-    override suspend fun clearConflict() {
-        backup.update { it.copy(conflict = null) }
-    }
-
     override fun phases(): Flow<List<DietPhaseRecord>> = records.map { all ->
         all.sortedByDescending { it.id }
     }

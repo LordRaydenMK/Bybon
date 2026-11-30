@@ -5,7 +5,6 @@ import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
-import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightDateSpan
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
@@ -42,7 +41,6 @@ internal class WeightSyncEngine(
             pending = ops.isNotEmpty(),
             lastSuccess = state?.lastSuccessMillis?.let(Instant::ofEpochMilli),
             summary = state?.toSummary(),
-            conflict = state?.toConflict(),
         )
     }
 
@@ -64,19 +62,6 @@ internal class WeightSyncEngine(
                     summaryCount = null,
                     summaryEarliest = null,
                     summaryLatest = null,
-                ),
-            )
-        }
-    }
-
-    suspend fun clearConflict() {
-        gate.withLock {
-            val current = syncDao.observeState().first() ?: return@withLock
-            syncDao.upsertState(
-                current.copy(
-                    conflictKind = null,
-                    conflictSignedInUid = null,
-                    conflictPreviousUid = null,
                 ),
             )
         }
@@ -119,11 +104,7 @@ internal class WeightSyncEngine(
             ),
         )
         return when (plan) {
-            is WeightSyncPlan.Conflict -> {
-                syncDao.saveConflict(state, plan.conflict)
-                WeightSyncResult.Conflict(plan.conflict)
-            }
-
+            is WeightSyncPlan.Conflict -> WeightSyncResult.Conflict(plan.conflict)
             is WeightSyncPlan.Apply -> writePlan(uid, state, plan, pending)
         }
     }
@@ -200,22 +181,6 @@ internal class WeightSyncEngine(
     }
 }
 
-private fun WeightSyncStateEntity.toConflict(): WeightConflict? = when (conflictKind) {
-    CONFLICT_DIFFERENT_ACCOUNT -> {
-        val signedIn = conflictSignedInUid ?: return null
-        val previous = conflictPreviousUid ?: return null
-        if (signedIn == previous) {
-            null
-        } else {
-            WeightConflict.DifferentAccount(UserId(signedIn), UserId(previous))
-        }
-    }
-
-    CONFLICT_OVERLAPPING_DATES -> WeightConflict.OverlappingDates
-
-    else -> null
-}
-
 private fun WeightSyncStateEntity.toSummary(): WeightImportSummary? {
     val count = summaryCount
     val earliest = summaryEarliest
@@ -261,36 +226,3 @@ private suspend fun WeightSyncDao.deleteSnapshot(pending: List<WeightSyncOp>) {
         }
     }
 }
-
-private suspend fun WeightSyncDao.saveConflict(
-    state: WeightSyncStateEntity?,
-    conflict: WeightConflict,
-) {
-    val (kind, signedIn, previous) = when (conflict) {
-        is WeightConflict.DifferentAccount -> Triple(
-            CONFLICT_DIFFERENT_ACCOUNT,
-            conflict.signedIn.value,
-            conflict.previous.value,
-        )
-
-        WeightConflict.OverlappingDates -> Triple(CONFLICT_OVERLAPPING_DATES, null, null)
-    }
-    val current = state ?: WeightSyncStateEntity(
-        lastSyncedUid = null,
-        cursorMillis = null,
-        lastSuccessMillis = null,
-        summaryCount = null,
-        summaryEarliest = null,
-        summaryLatest = null,
-    )
-    upsertState(
-        current.copy(
-            conflictKind = kind,
-            conflictSignedInUid = signedIn,
-            conflictPreviousUid = previous,
-        ),
-    )
-}
-
-private const val CONFLICT_DIFFERENT_ACCOUNT = "different_account"
-private const val CONFLICT_OVERLAPPING_DATES = "overlapping_dates"

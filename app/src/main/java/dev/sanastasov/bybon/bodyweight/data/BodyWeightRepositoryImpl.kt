@@ -71,10 +71,6 @@ class BodyWeightRepositoryImpl(
         syncEngine.dismissSummary()
     }
 
-    override suspend fun clearConflict() {
-        syncEngine.clearConflict()
-    }
-
     override fun phases(): Flow<List<DietPhaseRecord>> = dietPhaseDao.phases().map { entities ->
         entities.map { it.toRecord() }
     }

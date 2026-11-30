@@ -13,7 +13,4 @@ data class WeightSyncStateEntity(
     val summaryCount: Int?,
     val summaryEarliest: LocalDate?,
     val summaryLatest: LocalDate?,
-    val conflictKind: String? = null,
-    val conflictSignedInUid: String? = null,
-    val conflictPreviousUid: String? = null,
 )
