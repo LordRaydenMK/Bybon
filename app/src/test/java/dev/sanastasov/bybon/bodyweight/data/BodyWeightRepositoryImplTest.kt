@@ -2,19 +2,18 @@ package dev.sanastasov.bybon.bodyweight.data
 
 import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.bodyweight.sync.RemoteWeight
 import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
 import dev.sanastasov.bybon.bodyweight.sync.WeightUpload
 import dev.sanastasov.bybon.workout.data.FakeWeightDao
 import java.time.Instant
 import java.time.LocalDate
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -37,6 +36,7 @@ class BodyWeightRepositoryImplTest {
         assert(op.kind == WeightSyncOpEntity.UPSERT)
         assert(op.weight == 6550)
         assert(repository.backupStatus().first().pending)
+        assert(scheduler.starts == listOf(WeightSyncStart.Incremental, WeightSyncStart.Incremental))
     }
 
     @Test
@@ -53,7 +53,10 @@ class BodyWeightRepositoryImplTest {
         assert(op.date == entry.date)
         assert(op.kind == WeightSyncOpEntity.DELETE)
         assert(op.weight == null)
+        assert(scheduler.starts == listOf(WeightSyncStart.Incremental, WeightSyncStart.Incremental))
     }
+
+    private val scheduler = RecordingWeightSyncScheduler()
 
     private fun TestScope.repository(syncDao: WeightSyncDao = FakeWeightSyncDao()) =
         BodyWeightRepositoryImpl(
@@ -61,8 +64,16 @@ class BodyWeightRepositoryImplTest {
             FakeDietPhaseDao(),
             syncDao,
             UnusedWeightCloud,
-            CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
+            scheduler,
         )
+}
+
+private class RecordingWeightSyncScheduler : WeightSyncScheduler {
+    val starts = mutableListOf<WeightSyncStart>()
+
+    override fun request(start: WeightSyncStart) {
+        starts += start
+    }
 }
 
 private class FakeDietPhaseDao : DietPhaseDao {

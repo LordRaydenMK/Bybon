@@ -1,0 +1,33 @@
+package dev.sanastasov.bybon.bodyweight.data
+
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
+
+class WorkManagerWeightSyncScheduler(
+    private val workManager: WorkManager,
+    private val isSignedIn: () -> Boolean,
+) : WeightSyncScheduler {
+
+    override fun request(start: WeightSyncStart) {
+        if (!isSignedIn()) return
+        val request = OneTimeWorkRequestBuilder<WeightSyncWorker>()
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build(),
+            )
+            .setInputData(workDataOf(WEIGHT_SYNC_START to start.name))
+            .build()
+        workManager.enqueueUniqueWork(
+            WEIGHT_SYNC_WORK,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            request,
+        )
+    }
+}

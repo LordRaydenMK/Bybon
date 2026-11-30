@@ -4,18 +4,14 @@ import androidx.credentials.exceptions.ClearCredentialException
 import dev.sanastasov.bybon.account.domain.AccountAuth
 import dev.sanastasov.bybon.account.domain.AccountSignIn
 import dev.sanastasov.bybon.account.domain.SignInFailure
-import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
-import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.ui.stateInWhileInForeground
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -23,24 +19,23 @@ class AccountViewModel(
     private val accountAuth: AccountAuth,
     private val accountSignIn: AccountSignIn,
     private val repository: BodyWeightRepository,
+    private val weightSyncScheduler: WeightSyncScheduler,
     private val coroutineScope: CoroutineScope,
 ) {
 
     private val session = MutableStateFlow(SessionUi())
-    private val conflict = MutableStateFlow<WeightConflict?>(null)
 
     val uiState = combine(
         accountAuth.user(),
         session,
         repository.backupStatus(),
-        conflict,
-    ) { user, sessionUi, backupStatus, weightConflict ->
+    ) { user, sessionUi, backupStatus ->
         when {
             user != null -> AccountUiState.SignedIn(
                 email = user.email,
                 backup = backupStatus.toBackupUi(),
                 confirmSignOut = sessionUi.confirmSignOut,
-                conflict = weightConflict,
+                conflict = backupStatus.conflict,
                 summary = backupStatus.summary,
             )
 
@@ -52,13 +47,6 @@ class AccountViewModel(
         coroutineScope,
         AccountUiState.SignedOut(),
     )
-
-    init {
-        coroutineScope.launch {
-            val uid = accountAuth.user().first()?.uid ?: return@launch
-            syncWeights(uid, WeightSyncStart.Incremental)
-        }
-    }
 
     fun onAction(action: AccountAction) {
         when (action) {
@@ -76,8 +64,7 @@ class AccountViewModel(
         coroutineScope.launch {
             try {
                 accountSignIn.signIn(idToken)
-                val uid = accountAuth.user().first()?.uid
-                if (uid != null) syncWeights(uid, WeightSyncStart.SignIn)
+                weightSyncScheduler.request(WeightSyncStart.SignIn)
                 session.update { it.copy(signingIn = false, message = null) }
             } catch (_: SignInFailure.Canceled) {
                 session.update { it.copy(signingIn = false, message = "Sign-in canceled") }
@@ -95,14 +82,6 @@ class AccountViewModel(
         coroutineScope.launch { repository.dismissSummary() }
     }
 
-    private suspend fun syncWeights(uid: UserId, start: WeightSyncStart) {
-        when (val result = repository.sync(WeightSyncCommand(uid, start))) {
-            is WeightSyncResult.Conflict -> conflict.value = result.conflict
-            WeightSyncResult.Completed -> conflict.value = null
-            WeightSyncResult.Unavailable -> Unit
-        }
-    }
-
     private suspend fun endSession() {
         accountAuth.signOut()
         try {
@@ -110,7 +89,7 @@ class AccountViewModel(
         } catch (_: ClearCredentialException) {
             // Firebase session already ended.
         }
-        conflict.value = null
+        repository.clearConflict()
         session.value = SessionUi()
     }
 

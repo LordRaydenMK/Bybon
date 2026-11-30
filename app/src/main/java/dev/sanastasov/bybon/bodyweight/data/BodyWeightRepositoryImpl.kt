@@ -9,13 +9,13 @@ import dev.sanastasov.bybon.bodyweight.domain.DietPhaseRecord
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.bodyweight.domain.durationWeeksOrNull
 import dev.sanastasov.bybon.bodyweight.domain.kind
 import dev.sanastasov.bybon.bodyweight.domain.requireValid
 import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
 import java.time.Clock
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -24,7 +24,7 @@ class BodyWeightRepositoryImpl(
     private val dietPhaseDao: DietPhaseDao,
     private val weightSyncDao: WeightSyncDao,
     cloud: WeightCloud,
-    private val syncScope: CoroutineScope,
+    private val weightSyncScheduler: WeightSyncScheduler,
     clock: Clock = Clock.systemUTC(),
 ) : BodyWeightRepository {
 
@@ -47,6 +47,7 @@ class BodyWeightRepositoryImpl(
                 weight = entry.weight.value,
             ),
         )
+        weightSyncScheduler.request(WeightSyncStart.Incremental)
     }
 
     override suspend fun deleteEntry(entry: BodyWeightEntry) {
@@ -58,15 +59,20 @@ class BodyWeightRepositoryImpl(
                 weight = null,
             ),
         )
+        weightSyncScheduler.request(WeightSyncStart.Incremental)
     }
 
     override fun backupStatus(): Flow<WeightBackupStatus> = syncEngine.status()
 
     override suspend fun sync(command: WeightSyncCommand): WeightSyncResult =
-        syncScope.async { syncEngine.sync(command) }.await()
+        syncEngine.sync(command)
 
     override suspend fun dismissSummary() {
         syncEngine.dismissSummary()
+    }
+
+    override suspend fun clearConflict() {
+        syncEngine.clearConflict()
     }
 
     override fun phases(): Flow<List<DietPhaseRecord>> = dietPhaseDao.phases().map { entities ->

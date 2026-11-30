@@ -6,6 +6,7 @@ import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.bodyweight.sync.RemoteWeight
 import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
@@ -17,15 +18,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -52,6 +50,12 @@ class BodyWeightSyncTest {
         assert(repository.entries().first().single().weight.value == 6500)
         assert(syncDao.observeState().first()?.lastSyncedUid == "old")
         assert(repository.backupStatus().first().pending)
+        assert(
+            repository.backupStatus().first().conflict == WeightConflict.DifferentAccount(
+                signedIn = UserId("uid"),
+                previous = UserId("old"),
+            ),
+        )
     }
 
     @Test
@@ -91,6 +95,7 @@ class BodyWeightSyncTest {
         assert(cloud.writes.isEmpty())
         assert(repository.entries().first().single().weight.value == 6500)
         assert(repository.backupStatus().first().summary == null)
+        assert(repository.backupStatus().first().conflict == WeightConflict.OverlappingDates)
     }
 
     @Test
@@ -122,7 +127,7 @@ class BodyWeightSyncTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `a canceled caller still finishes the sync`() = runTest {
+    fun `a canceled caller leaves the pending op`() = runTest {
         val syncDao = FakeWeightSyncDao()
         val cloud = FakeWeightCloud()
         val readGate = CompletableDeferred<Unit>()
@@ -138,9 +143,9 @@ class BodyWeightSyncTest {
         readGate.complete(Unit)
         advanceUntilIdle()
 
-        assert(cloud.writes.single().single().date == jan1)
-        assert(syncDao.observeOps().first().isEmpty())
-        assert(syncDao.observeState().first()?.lastSyncedUid == "uid")
+        assert(cloud.writes.isEmpty())
+        assert(syncDao.observeOps().first().single().weight == 6500)
+        assert(syncDao.observeState().first()?.lastSyncedUid == null)
     }
 
     @Test
@@ -161,15 +166,88 @@ class BodyWeightSyncTest {
         assert(repository.backupStatus().first().summary == null)
     }
 
+    @Test
+    fun `a later success clears a stored conflict`() = runTest {
+        val cloud = FakeWeightCloud()
+        val repository = repository(FakeWeightSyncDao(), cloud)
+        repository.insert(entry(jan1, 6500))
+        cloud.all = listOf(remote(jan1, 6600))
+
+        repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
+        assert(repository.backupStatus().first().conflict == WeightConflict.OverlappingDates)
+
+        cloud.all = emptyList()
+        val result = repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
+
+        assert(result == WeightSyncResult.Completed)
+        assert(repository.backupStatus().first().conflict == null)
+    }
+
+    @Test
+    fun `clearConflict removes the stored conflict and keeps the pending op`() = runTest {
+        val syncDao = FakeWeightSyncDao()
+        val cloud = FakeWeightCloud()
+        val repository = repository(syncDao, cloud)
+        repository.insert(entry(jan1, 6500))
+        cloud.all = listOf(remote(jan1, 6600))
+        repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
+
+        repository.clearConflict()
+
+        assert(repository.backupStatus().first().conflict == null)
+        assert(syncDao.observeOps().first().single().weight == 6500)
+    }
+
+    @Test
+    fun `an op written during upload stays pending`() = runTest {
+        val syncDao = FakeWeightSyncDao()
+        val cloud = FakeWeightCloud()
+        val repository = repository(syncDao, cloud)
+        repository.insert(entry(jan1, 6500))
+        cloud.duringWrite = {
+            syncDao.upsertOp(
+                WeightSyncOpEntity(
+                    date = jan1,
+                    kind = WeightSyncOpEntity.UPSERT,
+                    weight = 6600,
+                ),
+            )
+        }
+
+        val result = repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
+
+        assert(result == WeightSyncResult.Completed)
+        assert(syncDao.observeOps().first().single().weight == 6600)
+        assert(repository.backupStatus().first().pending)
+        assert(repository.backupStatus().first().lastSuccess == null)
+    }
+
+    @Test
+    fun `unavailable retries and a finished sync does not`() {
+        assert(WeightSyncResult.Unavailable.toWorkOutcome() == WeightSyncWorkOutcome.Retry)
+        assert(WeightSyncResult.Completed.toWorkOutcome() == WeightSyncWorkOutcome.Done)
+        assert(
+            WeightSyncResult.Conflict(WeightConflict.OverlappingDates).toWorkOutcome() ==
+                WeightSyncWorkOutcome.Done,
+        )
+    }
+
     private fun TestScope.repository(syncDao: WeightSyncDao, cloud: WeightCloud) =
         BodyWeightRepositoryImpl(
             FakeWeightDao(),
             EmptyDietPhaseDao(),
             syncDao,
             cloud,
-            CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
+            NoWeightSyncScheduler,
             Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC),
         )
+
+    private fun remote(date: LocalDate, weight: Int) = RemoteWeight(
+        date = date,
+        weight = BodyWeight(weight),
+        deleted = false,
+        updatedAt = Instant.ofEpochMilli(5),
+    )
 
     private fun entry(date: LocalDate, weight: Int) = BodyWeightEntry(date, BodyWeight(weight))
 
@@ -195,6 +273,7 @@ private class FakeWeightCloud : WeightCloud {
     var updated: List<RemoteWeight> = emptyList()
     var fail: Boolean = false
     var readGate: CompletableDeferred<Unit>? = null
+    var duringWrite: (suspend () -> Unit)? = null
     val writes = mutableListOf<List<WeightUpload>>()
     var reads = 0
     var updatedReads = 0
@@ -214,6 +293,11 @@ private class FakeWeightCloud : WeightCloud {
 
     override suspend fun write(uid: String, documents: List<WeightUpload>) {
         if (fail) throw IOException("offline")
+        duringWrite?.invoke()
         writes += documents
     }
+}
+
+private object NoWeightSyncScheduler : WeightSyncScheduler {
+    override fun request(start: WeightSyncStart) = Unit
 }

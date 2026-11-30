@@ -10,8 +10,7 @@ import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightDateSpan
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.test.BackgroundFailures
 import java.time.Instant
@@ -134,7 +133,9 @@ class AccountViewModelTest {
     fun `confirming sign-out returns to signed out`() = runTest {
         val auth = FakeAccountAuth(AccountUser(UserId("uid"), "stolea@gmail.com"))
         val signIn = FakeAccountSignIn(auth)
-        val viewModel = viewModel(auth, signIn)
+        val weights = FakeBodyWeightRepository()
+        weights.backup.value = WeightBackupStatus(conflict = WeightConflict.OverlappingDates)
+        val viewModel = viewModel(auth, signIn, weights)
 
         viewModel.uiState.signedIn()
         viewModel.onAction(AccountAction.OnSignOutClicked)
@@ -145,6 +146,7 @@ class AccountViewModelTest {
         assert(signedOut.message == null)
         assert(auth.signedOut)
         assert(signIn.cleared)
+        assert(weights.backup.value.conflict == null)
     }
 
     @Test
@@ -190,7 +192,7 @@ class AccountViewModelTest {
     fun `a conflict is shown without a choice`() = runTest {
         val weights = FakeBodyWeightRepository()
         val conflict = WeightConflict.OverlappingDates
-        weights.nextSyncResult = WeightSyncResult.Conflict(conflict)
+        weights.backup.value = WeightBackupStatus(conflict = conflict)
         val viewModel = viewModel(auth = signedInAuth(), weights = weights)
 
         val state = viewModel.uiState.signedIn { it.conflict != null }
@@ -200,37 +202,27 @@ class AccountViewModelTest {
     }
 
     @Test
-    fun `opening account while signed in syncs without a full sign-in read`() = runTest {
-        val weights = FakeBodyWeightRepository()
-        val viewModel = viewModel(auth = signedInAuth(), weights = weights)
+    fun `opening account while signed in does not request a sync`() = runTest {
+        val scheduler = RecordingWeightSyncScheduler()
+        val viewModel = viewModel(auth = signedInAuth(), scheduler = scheduler)
 
         viewModel.uiState.signedIn()
         yield()
 
-        assert(
-            weights.syncs.single() == WeightSyncCommand(
-                UserId("uid"),
-                WeightSyncStart.Incremental,
-            ),
-        )
+        assert(scheduler.starts.isEmpty())
     }
 
     @Test
-    fun `sign-in starts a full sync for that uid`() = runTest {
-        val weights = FakeBodyWeightRepository()
-        val viewModel = viewModel(weights = weights)
+    fun `sign-in requests a full sync`() = runTest {
+        val scheduler = RecordingWeightSyncScheduler()
+        val viewModel = viewModel(scheduler = scheduler)
 
         viewModel.uiState.signedOut()
         viewModel.onAction(AccountAction.OnSignInClicked(idToken))
         viewModel.uiState.signedIn()
         yield()
 
-        assert(
-            weights.syncs.single() == WeightSyncCommand(
-                UserId("token"),
-                WeightSyncStart.SignIn,
-            ),
-        )
+        assert(scheduler.starts.single() == WeightSyncStart.SignIn)
     }
 
     @Test
@@ -266,6 +258,15 @@ class AccountViewModelTest {
         auth: FakeAccountAuth = FakeAccountAuth(),
         signIn: FakeAccountSignIn = FakeAccountSignIn(auth),
         weights: FakeBodyWeightRepository = FakeBodyWeightRepository(),
+        scheduler: WeightSyncScheduler = RecordingWeightSyncScheduler(),
         coroutineScope: CoroutineScope = backgroundScope,
-    ) = AccountViewModel(auth, signIn, weights, coroutineScope)
+    ) = AccountViewModel(auth, signIn, weights, scheduler, coroutineScope)
+}
+
+private class RecordingWeightSyncScheduler : WeightSyncScheduler {
+    val starts = mutableListOf<WeightSyncStart>()
+
+    override fun request(start: WeightSyncStart) {
+        starts += start
+    }
 }

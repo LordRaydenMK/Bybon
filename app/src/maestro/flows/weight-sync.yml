@@ -49,7 +49,9 @@ appId: dev.sanastasov.bybon.debug
 - extendedWaitUntil:
     visible: "maestro@bybon.test"
     timeout: 20000
-- assertVisible: "Last backup.*"
+- extendedWaitUntil:
+    visible: "Last backup.*"
+    timeout: 20000
 - assertNotVisible: "Weights imported"
 - assertNotVisible: "Backup pending"
 - back
