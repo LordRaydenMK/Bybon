@@ -2,8 +2,6 @@ appId: dev.sanastasov.bybon.debug
 ---
 - launchApp:
     clearState: true
-    permissions:
-      notifications: allow
 - assertVisible: "Bybon"
 - assertVisible: "Workout Plans"
 - assertVisible: "History"

@@ -3,8 +3,6 @@ appId: dev.sanastasov.bybon.debug
 - runScript: ../scripts/reset-firebase-emulator.js
 - launchApp:
     clearState: true
-    permissions:
-      notifications: allow
 - extendedWaitUntil:
     visible: "Weight Tracking"
     timeout: 30000
@@ -87,8 +85,6 @@ appId: dev.sanastasov.bybon.debug
 - assertNotVisible: "Weights imported"
 - launchApp:
     clearState: true
-    permissions:
-      notifications: allow
 - extendedWaitUntil:
     visible: "Weight Tracking"
     timeout: 30000
