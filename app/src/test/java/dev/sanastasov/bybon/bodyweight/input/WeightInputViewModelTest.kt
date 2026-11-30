@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalCoroutinesApi::class)
-
 package dev.sanastasov.bybon.bodyweight.input
 
 import dev.sanastasov.bybon.account.FakeAccountAuth
@@ -11,11 +9,9 @@ import dev.sanastasov.bybon.bodyweight.FakeBodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import java.time.LocalDate
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Test
 
 class WeightInputViewModelTest {
@@ -29,6 +25,7 @@ class WeightInputViewModelTest {
         val viewModel = viewModel(weights, signedInAuth(), scheduler)
 
         viewModel.onAction(WeightInputAction.OnSaveWeight(date, "65.0"))
+        yield()
 
         assert(weights.entries().first().single().date == date)
         assert(scheduler.requests.single() == (UserId("uid") to WeightSyncStart.Incremental))
@@ -43,6 +40,7 @@ class WeightInputViewModelTest {
         val viewModel = viewModel(weights, signedInAuth(), scheduler)
 
         viewModel.onAction(WeightInputAction.DeleteWeightEntry(entry))
+        yield()
 
         assert(weights.entries().first().isEmpty())
         assert(scheduler.requests.single() == (UserId("uid") to WeightSyncStart.Incremental))
@@ -55,6 +53,7 @@ class WeightInputViewModelTest {
         val viewModel = viewModel(weights, FakeAccountAuth(), scheduler)
 
         viewModel.onAction(WeightInputAction.OnSaveWeight(date, "65.0"))
+        yield()
 
         assert(weights.entries().first().single().date == date)
         assert(scheduler.requests.isEmpty())
@@ -64,12 +63,7 @@ class WeightInputViewModelTest {
         weights: FakeBodyWeightRepository,
         auth: FakeAccountAuth,
         scheduler: RecordingWeightSyncScheduler,
-    ) = WeightInputViewModel(
-        weights,
-        auth,
-        scheduler,
-        CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
-    )
+    ) = WeightInputViewModel(weights, auth, scheduler, backgroundScope)
 
     private fun signedInAuth(): FakeAccountAuth =
         FakeAccountAuth(AccountUser(UserId("uid"), "stolea@gmail.com"))

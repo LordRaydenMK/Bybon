@@ -1,5 +1,6 @@
 package dev.sanastasov.bybon.bodyweight.dashboard
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -176,6 +177,8 @@ private fun weeklyAverageLine(
     strokeAnimationSpec = tween(if (skipAnimation) 0 else 700),
     gradientAnimationSpec = tween(if (skipAnimation) 0 else 700),
     gradientAnimationDelay = if (skipAnimation) 0 else 150,
+    strokeProgress = Animatable(if (skipAnimation) 1f else 0f),
+    gradientProgress = Animatable(if (skipAnimation) 1f else 0f),
     dotProperties = DotProperties(
         enabled = true,
         radius = 4.dp,
