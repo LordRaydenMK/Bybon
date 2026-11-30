@@ -23,9 +23,6 @@ interface BodyWeightRepository {
      */
     suspend fun sync(command: WeightSyncCommand): WeightSyncResult
 
-    /** Drops the in-memory sync failure or conflict. The database is unchanged. */
-    suspend fun clearSyncIssue()
-
     suspend fun dismissSummary()
 
     fun phases(): Flow<List<DietPhaseRecord>>

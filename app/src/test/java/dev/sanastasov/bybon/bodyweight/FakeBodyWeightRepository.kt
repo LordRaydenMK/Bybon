@@ -41,13 +41,6 @@ class FakeBodyWeightRepository(
         return nextSyncResult
     }
 
-    var syncIssueCleared = false
-
-    override suspend fun clearSyncIssue() {
-        syncIssueCleared = true
-        backup.update { it.copy(syncIssue = null) }
-    }
-
     override suspend fun dismissSummary() {
         backup.update { it.copy(summary = null) }
     }

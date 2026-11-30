@@ -195,22 +195,6 @@ class BodyWeightSyncTest {
         assert(repository.entries().first().size == 1)
     }
 
-    @Test
-    fun `clearing a failure forgets it without writing the row`() = runTest {
-        val syncDao = FakeWeightSyncDao()
-        val cloud = FakeWeightCloud()
-        cloud.fail = true
-        val repository = repository(syncDao, cloud)
-        repository.insert(entry(jan1, 6500))
-        repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
-        val before = syncDao.observeState().first()
-
-        repository.clearSyncIssue()
-
-        assert(repository.backupStatus().first().syncIssue == null)
-        assert(syncDao.observeState().first() == before)
-    }
-
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `a canceled caller leaves the pending op`() = runTest {

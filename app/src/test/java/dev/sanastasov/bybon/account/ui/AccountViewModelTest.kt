@@ -153,7 +153,6 @@ class AccountViewModelTest {
         assert(auth.signedOut)
         assert(signIn.cleared)
         assert(scheduler.cancelled)
-        assert(weights.syncIssueCleared)
         assert(notifier.cancelCount == 1)
     }
 

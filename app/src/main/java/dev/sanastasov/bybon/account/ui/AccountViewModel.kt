@@ -97,7 +97,6 @@ class AccountViewModel(
 
     private suspend fun endSession() {
         weightSyncScheduler.cancel()
-        repository.clearSyncIssue()
         weightSyncNotifier.cancel()
         accountAuth.signOut()
         try {

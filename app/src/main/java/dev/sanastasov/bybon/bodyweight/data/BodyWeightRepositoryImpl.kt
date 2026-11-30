@@ -62,10 +62,6 @@ class BodyWeightRepositoryImpl(
     override suspend fun sync(command: WeightSyncCommand): WeightSyncResult =
         syncEngine.sync(command)
 
-    override suspend fun clearSyncIssue() {
-        syncEngine.clearSyncIssue()
-    }
-
     override suspend fun dismissSummary() {
         syncEngine.dismissSummary()
     }

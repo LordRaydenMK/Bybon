@@ -62,10 +62,6 @@ internal class WeightSyncEngine(
         result
     }
 
-    suspend fun clearSyncIssue() {
-        gate.withLock { syncIssue.value = null }
-    }
-
     suspend fun dismissSummary() {
         gate.withLock {
             val current = syncDao.observeState().first() ?: return@withLock
