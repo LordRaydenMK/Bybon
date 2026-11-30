@@ -14,8 +14,6 @@ import dev.sanastasov.bybon.bodyweight.domain.kind
 import dev.sanastasov.bybon.bodyweight.domain.requireValid
 import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
 import java.time.Clock
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -24,7 +22,6 @@ class BodyWeightRepositoryImpl(
     private val dietPhaseDao: DietPhaseDao,
     private val weightSyncDao: WeightSyncDao,
     cloud: WeightCloud,
-    private val syncScope: CoroutineScope,
     clock: Clock = Clock.systemUTC(),
 ) : BodyWeightRepository {
 
@@ -63,7 +60,7 @@ class BodyWeightRepositoryImpl(
     override fun backupStatus(): Flow<WeightBackupStatus> = syncEngine.status()
 
     override suspend fun sync(command: WeightSyncCommand): WeightSyncResult =
-        syncScope.async { syncEngine.sync(command) }.await()
+        syncEngine.sync(command)
 
     override suspend fun dismissSummary() {
         syncEngine.dismissSummary()

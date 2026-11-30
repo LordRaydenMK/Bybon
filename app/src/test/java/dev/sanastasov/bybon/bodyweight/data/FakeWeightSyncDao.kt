@@ -15,12 +15,16 @@ class FakeWeightSyncDao : WeightSyncDao {
         ops.update { current -> current.filterNot { it.date == op.date } + op }
     }
 
-    override suspend fun clearOps() {
-        ops.value = emptyList()
+    override suspend fun deleteMatching(date: LocalDate, kind: String, weight: Int) {
+        ops.update { current ->
+            current.filterNot { it.date == date && it.kind == kind && it.weight == weight }
+        }
     }
 
-    override suspend fun deleteOps(dates: List<LocalDate>) {
-        ops.update { current -> current.filterNot { it.date in dates } }
+    override suspend fun deleteMatchingWithoutWeight(date: LocalDate, kind: String) {
+        ops.update { current ->
+            current.filterNot { it.date == date && it.kind == kind && it.weight == null }
+        }
     }
 
     override fun observeState(): Flow<WeightSyncStateEntity?> = state

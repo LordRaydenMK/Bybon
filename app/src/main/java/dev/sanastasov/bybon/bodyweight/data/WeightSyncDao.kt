@@ -16,11 +16,11 @@ interface WeightSyncDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertOp(op: WeightSyncOpEntity)
 
-    @Query("DELETE FROM weight_sync_op")
-    suspend fun clearOps()
+    @Query("DELETE FROM weight_sync_op WHERE date = :date AND kind = :kind AND weight = :weight")
+    suspend fun deleteMatching(date: LocalDate, kind: String, weight: Int)
 
-    @Query("DELETE FROM weight_sync_op WHERE date IN (:dates)")
-    suspend fun deleteOps(dates: List<LocalDate>)
+    @Query("DELETE FROM weight_sync_op WHERE date = :date AND kind = :kind AND weight IS NULL")
+    suspend fun deleteMatchingWithoutWeight(date: LocalDate, kind: String)
 
     @Query("SELECT * FROM weight_sync_state WHERE id = 0")
     fun observeState(): Flow<WeightSyncStateEntity?>

@@ -1,5 +1,6 @@
 package dev.sanastasov.bybon.workout.ui.details
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -252,6 +253,8 @@ private fun oneRmTrendLine(
     strokeAnimationSpec = tween(if (skipAnimation) 0 else 700),
     gradientAnimationSpec = tween(if (skipAnimation) 0 else 700),
     gradientAnimationDelay = if (skipAnimation) 0 else 150,
+    strokeProgress = Animatable(if (skipAnimation) 1f else 0f),
+    gradientProgress = Animatable(if (skipAnimation) 1f else 0f),
     dotProperties = DotProperties(
         enabled = true,
         radius = 4.dp,
@@ -280,6 +283,8 @@ private fun secondaryTrendLine(
     strokeAnimationSpec = tween(if (skipAnimation) 0 else 700),
     gradientAnimationSpec = tween(0),
     gradientAnimationDelay = 0,
+    strokeProgress = Animatable(if (skipAnimation) 1f else 0f),
+    gradientProgress = Animatable(if (skipAnimation) 1f else 0f),
     dotProperties = DotProperties(enabled = false),
     popupProperties = PopupProperties(enabled = false),
 )

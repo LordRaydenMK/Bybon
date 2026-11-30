@@ -8,14 +8,10 @@ import dev.sanastasov.bybon.bodyweight.sync.WeightUpload
 import dev.sanastasov.bybon.workout.data.FakeWeightDao
 import java.time.Instant
 import java.time.LocalDate
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -55,14 +51,12 @@ class BodyWeightRepositoryImplTest {
         assert(op.weight == null)
     }
 
-    private fun TestScope.repository(syncDao: WeightSyncDao = FakeWeightSyncDao()) =
-        BodyWeightRepositoryImpl(
-            FakeWeightDao(),
-            FakeDietPhaseDao(),
-            syncDao,
-            UnusedWeightCloud,
-            CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
-        )
+    private fun repository(syncDao: WeightSyncDao = FakeWeightSyncDao()) = BodyWeightRepositoryImpl(
+        FakeWeightDao(),
+        FakeDietPhaseDao(),
+        syncDao,
+        UnusedWeightCloud,
+    )
 }
 
 private class FakeDietPhaseDao : DietPhaseDao {

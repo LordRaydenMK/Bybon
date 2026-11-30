@@ -80,8 +80,9 @@ internal class WeightSyncEngine(
         } else {
             cloud.readUpdatedAfter(command.uid.value, cursor)
         }
-        val local = localEntries()
-        return applyPlan(command.uid, local, state, remote, full)
+        val local = weights.bodyWeightEntries()
+        val pending = pendingOps()
+        return applyPlan(command.uid, local, state, remote, full, pending)
     }
 
     private suspend fun applyPlan(
@@ -90,12 +91,13 @@ internal class WeightSyncEngine(
         state: WeightSyncStateEntity?,
         remote: List<RemoteWeight>,
         full: Boolean,
+        pending: List<WeightSyncOp>,
     ): WeightSyncResult {
         val plan = reconcileWeights(
             WeightSyncInput(
                 local = local,
                 remote = remote,
-                pending = pendingOps(),
+                pending = pending,
                 fullSnapshot = full,
                 signedInUid = uid,
                 lastSyncedUid = state?.lastSyncedUid?.let(::UserId),
@@ -103,7 +105,7 @@ internal class WeightSyncEngine(
         )
         return when (plan) {
             is WeightSyncPlan.Conflict -> WeightSyncResult.Conflict(plan.conflict)
-            is WeightSyncPlan.Apply -> writePlan(uid, state, plan)
+            is WeightSyncPlan.Apply -> writePlan(uid, state, plan, pending)
         }
     }
 
@@ -111,15 +113,18 @@ internal class WeightSyncEngine(
         uid: UserId,
         state: WeightSyncStateEntity?,
         plan: WeightSyncPlan.Apply,
+        pending: List<WeightSyncOp>,
     ): WeightSyncResult {
         val summary = when (plan) {
             is WeightSyncPlan.UploadPhone -> {
                 uploadPhone(uid, plan)
+                syncDao.deleteSnapshot(pending)
                 null
             }
 
             is WeightSyncPlan.Merge -> {
                 merge(uid, plan)
+                if (plan.uploads.isNotEmpty()) syncDao.deleteSnapshot(pending)
                 plan.summary
             }
 
@@ -137,18 +142,13 @@ internal class WeightSyncEngine(
 
     private suspend fun uploadPhone(uid: UserId, plan: WeightSyncPlan.UploadPhone) {
         cloud.write(uid.value, plan.uploads)
-        syncDao.clearOps()
     }
 
     private suspend fun merge(uid: UserId, plan: WeightSyncPlan.Merge) {
         if (plan.addLocal.isNotEmpty()) weights.insertWeights(plan.addLocal.map { it.toEntity() })
         if (plan.uploads.isEmpty()) return
         cloud.write(uid.value, plan.uploads)
-        syncDao.deleteOps(plan.uploads.map { it.date })
     }
-
-    private suspend fun localEntries(): List<BodyWeightEntry> = weights.weightEntries().first()
-        .map { BodyWeightEntry(it.date, BodyWeight(it.weight)) }
 
     private suspend fun pendingOps(): List<WeightSyncOp> =
         syncDao.observeOps().first().map { it.toOp() }
@@ -206,3 +206,23 @@ private fun WeightSyncOpEntity.toOp(): WeightSyncOp = when (kind) {
 }
 
 private fun BodyWeightEntry.toEntity(): WeightEntryEntity = WeightEntryEntity(date, weight.value)
+
+private suspend fun WeightDao.bodyWeightEntries(): List<BodyWeightEntry> = weightEntries().first()
+    .map { BodyWeightEntry(it.date, BodyWeight(it.weight)) }
+
+private suspend fun WeightSyncDao.deleteSnapshot(pending: List<WeightSyncOp>) {
+    pending.forEach { op ->
+        when (op) {
+            is WeightSyncOp.Delete -> deleteMatchingWithoutWeight(
+                op.date,
+                WeightSyncOpEntity.DELETE,
+            )
+
+            is WeightSyncOp.Upsert -> deleteMatching(
+                op.date,
+                WeightSyncOpEntity.UPSERT,
+                op.weight.value,
+            )
+        }
+    }
+}
