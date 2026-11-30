@@ -13,7 +13,7 @@ import dev.sanastasov.bybon.bodyweight.domain.durationWeeksOrNull
 import dev.sanastasov.bybon.bodyweight.domain.kind
 import dev.sanastasov.bybon.bodyweight.domain.requireValid
 import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
-import java.time.Clock
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -22,14 +22,14 @@ class BodyWeightRepositoryImpl(
     private val dietPhaseDao: DietPhaseDao,
     private val weightSyncDao: WeightSyncDao,
     cloud: WeightCloud,
-    clock: Clock = Clock.systemUTC(),
+    now: () -> Instant = Instant::now,
 ) : BodyWeightRepository {
 
     private val syncEngine = WeightSyncEngine(
         weights = weightEntryDao,
         syncDao = weightSyncDao,
         cloud = cloud,
-        clock = clock,
+        now = now,
     )
 
     override fun entries(): Flow<List<BodyWeightEntry>> = weightEntryDao.weightEntries()
