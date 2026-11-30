@@ -16,8 +16,8 @@ import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
 import dev.sanastasov.bybon.bodyweight.sync.WeightSyncInput
 import dev.sanastasov.bybon.bodyweight.sync.WeightSyncPlan
 import dev.sanastasov.bybon.bodyweight.sync.reconcileWeights
+import dev.sanastasov.bybon.time.InstantProvider
 import java.io.IOException
-import java.time.Clock
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -29,7 +29,7 @@ internal class WeightSyncEngine(
     private val weights: WeightDao,
     private val syncDao: WeightSyncDao,
     private val cloud: WeightCloud,
-    private val clock: Clock,
+    private val instantProvider: InstantProvider,
 ) {
     private val gate = Mutex()
 
@@ -160,11 +160,11 @@ internal class WeightSyncEngine(
         wrote: Boolean,
         summary: WeightImportSummary?,
     ) {
-        val now = clock.instant()
+        val instant = instantProvider.now()
         val cursorMillis = listOfNotNull(
             previous?.cursorMillis?.let(Instant::ofEpochMilli),
             cursor,
-            if (wrote || cursor == null) now else null,
+            if (wrote || cursor == null) instant else null,
         ).max().toEpochMilli()
         val pendingLeft = syncDao.observeOps().first().isNotEmpty()
         val resolved = summary ?: previous?.toSummary()
@@ -172,7 +172,7 @@ internal class WeightSyncEngine(
             WeightSyncStateEntity(
                 lastSyncedUid = uid.value,
                 cursorMillis = cursorMillis,
-                lastSuccessMillis = if (pendingLeft) previous?.lastSuccessMillis else now.toEpochMilli(),
+                lastSuccessMillis = if (pendingLeft) previous?.lastSuccessMillis else instant.toEpochMilli(),
                 summaryCount = resolved?.count,
                 summaryEarliest = resolved?.span?.earliest,
                 summaryLatest = resolved?.span?.latest,

@@ -13,10 +13,8 @@ import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
 import dev.sanastasov.bybon.bodyweight.sync.WeightUpload
 import dev.sanastasov.bybon.workout.data.FakeWeightDao
 import java.io.IOException
-import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -199,7 +197,7 @@ class BodyWeightSyncTest {
             EmptyDietPhaseDao(),
             syncDao,
             cloud,
-            Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC),
+            instantProvider = { Instant.ofEpochMilli(1_000) },
         )
 
     private fun entry(date: LocalDate, weight: Int) = BodyWeightEntry(date, BodyWeight(weight))
