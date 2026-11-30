@@ -1,6 +1,5 @@
 package dev.sanastasov.bybon.bodyweight.data
 
-import dev.sanastasov.bybon.account.domain.AccountAuth
 import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
@@ -10,15 +9,12 @@ import dev.sanastasov.bybon.bodyweight.domain.DietPhaseRecord
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.bodyweight.domain.durationWeeksOrNull
 import dev.sanastasov.bybon.bodyweight.domain.kind
 import dev.sanastasov.bybon.bodyweight.domain.requireValid
 import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class BodyWeightRepositoryImpl(
@@ -26,8 +22,6 @@ class BodyWeightRepositoryImpl(
     private val dietPhaseDao: DietPhaseDao,
     private val weightSyncDao: WeightSyncDao,
     cloud: WeightCloud,
-    private val accountAuth: AccountAuth,
-    private val weightSyncScheduler: WeightSyncScheduler,
     clock: Clock = Clock.systemUTC(),
 ) : BodyWeightRepository {
 
@@ -50,7 +44,6 @@ class BodyWeightRepositoryImpl(
                 weight = entry.weight.value,
             ),
         )
-        requestIncremental()
     }
 
     override suspend fun deleteEntry(entry: BodyWeightEntry) {
@@ -62,7 +55,6 @@ class BodyWeightRepositoryImpl(
                 weight = null,
             ),
         )
-        requestIncremental()
     }
 
     override fun backupStatus(): Flow<WeightBackupStatus> = syncEngine.status()
@@ -80,11 +72,6 @@ class BodyWeightRepositoryImpl(
 
     override suspend fun updatePhase(record: DietPhaseRecord) {
         dietPhaseDao.upsert(record.toEntity())
-    }
-
-    private suspend fun requestIncremental() {
-        if (accountAuth.user().first() == null) return
-        weightSyncScheduler.request(WeightSyncStart.Incremental)
     }
 }
 

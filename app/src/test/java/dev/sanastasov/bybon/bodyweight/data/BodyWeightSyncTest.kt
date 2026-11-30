@@ -1,14 +1,12 @@
 package dev.sanastasov.bybon.bodyweight.data
 
 import androidx.work.ListenableWorker.Result
-import dev.sanastasov.bybon.account.FakeAccountAuth
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.bodyweight.sync.RemoteWeight
 import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
@@ -201,8 +199,6 @@ class BodyWeightSyncTest {
             EmptyDietPhaseDao(),
             syncDao,
             cloud,
-            FakeAccountAuth(),
-            NoWeightSyncScheduler,
             Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC),
         )
 
@@ -253,10 +249,4 @@ private class FakeWeightCloud : WeightCloud {
         duringWrite?.invoke()
         writes += documents
     }
-}
-
-private object NoWeightSyncScheduler : WeightSyncScheduler {
-    override fun request(start: WeightSyncStart) = Unit
-
-    override fun cancel() = Unit
 }

@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marcellogalhardo.retained.compose.retain
 import dev.sanastasov.bybon.bodyweight.BodyWeight
-import dev.sanastasov.bybon.bodyweight.BodyWeightModule
+import dev.sanastasov.bybon.main.MainModule
 import dev.sanastasov.bybon.ui.collectEffectWithLifecycle
 import dev.sanastasov.bybon.ui.components.BybonTopAppBar
 import dev.sanastasov.bybon.ui.defaultScope
@@ -46,9 +46,14 @@ private val OneHundredGrams = BodyWeight(10)
 private val FiftyGrams = BodyWeight(5)
 
 @Composable
-fun BodyWeightModule.WeightInputScreen(onNavigateBack: () -> Unit) {
+fun MainModule.WeightInputScreen(onNavigateBack: () -> Unit) {
     val viewModel = retain {
-        WeightInputViewModel(bodyWeightRepository, it.defaultScope())
+        WeightInputViewModel(
+            bodyWeightRepository,
+            accountAuth,
+            weightSyncScheduler,
+            it.defaultScope(),
+        )
     }
     viewModel.effects.collectEffectWithLifecycle { effect ->
         when (effect) {

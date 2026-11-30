@@ -1,9 +1,12 @@
 package dev.sanastasov.bybon.bodyweight.input
 
 import androidx.compose.runtime.mutableStateOf
+import dev.sanastasov.bybon.account.domain.AccountAuth
 import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.ui.stateInWhileInForeground
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -19,6 +23,8 @@ import kotlinx.coroutines.launch
 
 class WeightInputViewModel(
     val repository: BodyWeightRepository,
+    private val accountAuth: AccountAuth,
+    private val weightSyncScheduler: WeightSyncScheduler,
     val coroutineScope: CoroutineScope,
 ) {
 
@@ -86,12 +92,19 @@ class WeightInputViewModel(
                     BodyWeight.parseFromString(weight.weight),
                 ),
             )
+            requestSync()
         }
     }
 
     private fun deleteEntry(entry: BodyWeightEntry) {
         coroutineScope.launch {
             repository.deleteEntry(entry)
+            requestSync()
         }
+    }
+
+    private suspend fun requestSync() {
+        val uid = accountAuth.user().first()?.uid ?: return
+        weightSyncScheduler.request(uid, WeightSyncStart.Incremental)
     }
 }

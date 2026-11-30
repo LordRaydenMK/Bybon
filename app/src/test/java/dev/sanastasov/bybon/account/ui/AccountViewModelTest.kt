@@ -194,7 +194,7 @@ class AccountViewModelTest {
         viewModel.uiState.signedIn()
         yield()
 
-        assert(scheduler.starts.isEmpty())
+        assert(scheduler.requests.isEmpty())
     }
 
     @Test
@@ -207,7 +207,7 @@ class AccountViewModelTest {
         viewModel.uiState.signedIn()
         yield()
 
-        assert(scheduler.starts.single() == WeightSyncStart.SignIn)
+        assert(scheduler.requests.single() == (UserId("token") to WeightSyncStart.SignIn))
     }
 
     @Test
@@ -249,11 +249,11 @@ class AccountViewModelTest {
 }
 
 private class RecordingWeightSyncScheduler : WeightSyncScheduler {
-    val starts = mutableListOf<WeightSyncStart>()
+    val requests = mutableListOf<Pair<UserId, WeightSyncStart>>()
     var cancelled = false
 
-    override fun request(start: WeightSyncStart) {
-        starts += start
+    override fun request(uid: UserId, start: WeightSyncStart) {
+        requests += uid to start
     }
 
     override fun cancel() {

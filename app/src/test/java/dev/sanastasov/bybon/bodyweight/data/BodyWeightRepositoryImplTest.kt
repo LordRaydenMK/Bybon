@@ -1,12 +1,7 @@
 package dev.sanastasov.bybon.bodyweight.data
 
-import dev.sanastasov.bybon.account.FakeAccountAuth
-import dev.sanastasov.bybon.account.domain.AccountUser
-import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.bodyweight.sync.RemoteWeight
 import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
 import dev.sanastasov.bybon.bodyweight.sync.WeightUpload
@@ -17,7 +12,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -39,7 +33,6 @@ class BodyWeightRepositoryImplTest {
         assert(op.kind == WeightSyncOpEntity.UPSERT)
         assert(op.weight == 6550)
         assert(repository.backupStatus().first().pending)
-        assert(scheduler.starts == listOf(WeightSyncStart.Incremental, WeightSyncStart.Incremental))
     }
 
     @Test
@@ -56,50 +49,14 @@ class BodyWeightRepositoryImplTest {
         assert(op.date == entry.date)
         assert(op.kind == WeightSyncOpEntity.DELETE)
         assert(op.weight == null)
-        assert(scheduler.starts == listOf(WeightSyncStart.Incremental, WeightSyncStart.Incremental))
     }
 
-    @Test
-    fun `a signed-out save keeps the op and does not request a sync`() = runTest {
-        val scheduler = RecordingWeightSyncScheduler()
-        val syncDao = FakeWeightSyncDao()
-        val repository = BodyWeightRepositoryImpl(
-            FakeWeightDao(),
-            FakeDietPhaseDao(),
-            syncDao,
-            UnusedWeightCloud,
-            FakeAccountAuth(),
-            scheduler,
-        )
-
-        repository.insert(BodyWeightEntry(LocalDate.of(2026, 11, 8), BodyWeight(6500)))
-
-        assert(scheduler.starts.isEmpty())
-        assert(syncDao.observeOps().first().single().kind == WeightSyncOpEntity.UPSERT)
-    }
-
-    private val scheduler = RecordingWeightSyncScheduler()
-    private val auth = FakeAccountAuth(AccountUser(UserId("uid"), "stolea@gmail.com"))
-
-    private fun TestScope.repository(syncDao: WeightSyncDao = FakeWeightSyncDao()) =
-        BodyWeightRepositoryImpl(
-            FakeWeightDao(),
-            FakeDietPhaseDao(),
-            syncDao,
-            UnusedWeightCloud,
-            auth,
-            scheduler,
-        )
-}
-
-private class RecordingWeightSyncScheduler : WeightSyncScheduler {
-    val starts = mutableListOf<WeightSyncStart>()
-
-    override fun request(start: WeightSyncStart) {
-        starts += start
-    }
-
-    override fun cancel() = Unit
+    private fun repository(syncDao: WeightSyncDao = FakeWeightSyncDao()) = BodyWeightRepositoryImpl(
+        FakeWeightDao(),
+        FakeDietPhaseDao(),
+        syncDao,
+        UnusedWeightCloud,
+    )
 }
 
 private class FakeDietPhaseDao : DietPhaseDao {

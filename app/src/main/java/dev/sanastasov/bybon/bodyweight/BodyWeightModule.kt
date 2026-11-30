@@ -1,6 +1,5 @@
 package dev.sanastasov.bybon.bodyweight
 
-import dev.sanastasov.bybon.account.domain.AccountAuth
 import dev.sanastasov.bybon.bodyweight.data.BodyWeightRepositoryImpl
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
@@ -18,7 +17,6 @@ interface BodyWeightModule : DbModule {
         fun create(
             dbModule: DbModule,
             cloud: WeightCloud,
-            accountAuth: AccountAuth,
             weightSyncScheduler: WeightSyncScheduler,
         ): BodyWeightModule = object : BodyWeightModule, DbModule by dbModule {
             override val weightSyncScheduler: WeightSyncScheduler = weightSyncScheduler
@@ -27,8 +25,6 @@ interface BodyWeightModule : DbModule {
                 dbModule.bybonDb.dietPhaseDao(),
                 dbModule.bybonDb.weightSyncDao(),
                 cloud,
-                accountAuth,
-                weightSyncScheduler,
             )
         }
     }

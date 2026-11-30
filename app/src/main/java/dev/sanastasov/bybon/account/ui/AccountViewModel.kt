@@ -12,6 +12,7 @@ import dev.sanastasov.bybon.ui.stateInWhileInForeground
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -63,7 +64,10 @@ class AccountViewModel(
         coroutineScope.launch {
             try {
                 accountSignIn.signIn(idToken)
-                weightSyncScheduler.request(WeightSyncStart.SignIn)
+                val uid = requireNotNull(accountAuth.user().first()?.uid) {
+                    "Signed-in user is missing"
+                }
+                weightSyncScheduler.request(uid, WeightSyncStart.SignIn)
                 session.update { it.copy(signingIn = false, message = null) }
             } catch (_: SignInFailure.Canceled) {
                 session.update { it.copy(signingIn = false, message = "Sign-in canceled") }

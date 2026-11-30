@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.work.WorkManager
 import dev.sanastasov.bybon.account.AccountModule
+import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.BodyWeightModule
 import dev.sanastasov.bybon.bodyweight.data.FirestoreWeightCloud
 import dev.sanastasov.bybon.bodyweight.data.WorkManagerWeightSyncScheduler
@@ -31,7 +32,6 @@ class BybonApplication : Application() {
             BodyWeightModule.create(
                 dbModule,
                 FirestoreWeightCloud(backend.firestore),
-                accountModule.accountAuth,
                 weightSyncScheduler,
             ),
             WorkoutModule.create(dbModule, this),
@@ -41,8 +41,9 @@ class BybonApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        if (backend.auth.currentUser != null) {
-            mainModule.weightSyncScheduler.request(WeightSyncStart.Incremental)
+        val uid = backend.auth.currentUser?.uid
+        if (uid != null) {
+            mainModule.weightSyncScheduler.request(UserId(uid), WeightSyncStart.Incremental)
         }
     }
 }

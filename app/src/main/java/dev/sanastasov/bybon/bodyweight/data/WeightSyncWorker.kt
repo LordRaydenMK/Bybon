@@ -4,14 +4,15 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker.Result
 import androidx.work.WorkerParameters
+import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.mainModule
-import kotlinx.coroutines.flow.first
 
 internal const val WEIGHT_SYNC_WORK = "weight-sync"
 internal const val WEIGHT_SYNC_START = "start"
+internal const val WEIGHT_SYNC_UID = "uid"
 
 class WeightSyncWorker(
     context: Context,
@@ -22,10 +23,12 @@ class WeightSyncWorker(
         val start = requireNotNull(inputData.getString(WEIGHT_SYNC_START)?.toSyncStart()) {
             "Weight sync start is missing"
         }
+        val uid = UserId(
+            requireNotNull(inputData.getString(WEIGHT_SYNC_UID)) {
+                "Signed-in user is missing"
+            },
+        )
         val module = applicationContext.mainModule
-        val uid = requireNotNull(module.accountAuth.user().first()?.uid) {
-            "Signed-in user is missing"
-        }
         return module.bodyWeightRepository.sync(WeightSyncCommand(uid, start)).toWorkResult()
     }
 }
