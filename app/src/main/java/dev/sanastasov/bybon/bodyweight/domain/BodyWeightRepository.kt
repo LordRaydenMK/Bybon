@@ -19,8 +19,12 @@ interface BodyWeightRepository {
      * Pull, then upload when the phone and the backup agree.
      * A conflict applies nothing.
      * A known remote failure returns [WeightSyncResult.Unavailable]. Anything else throws.
+     * The latest conflict or failure stays in memory on [backupStatus]. A later success clears it.
      */
     suspend fun sync(command: WeightSyncCommand): WeightSyncResult
+
+    /** Drops the in-memory sync failure or conflict. The database is unchanged. */
+    suspend fun clearSyncIssue()
 
     suspend fun dismissSummary()
 

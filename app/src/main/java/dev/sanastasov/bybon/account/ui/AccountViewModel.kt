@@ -6,6 +6,7 @@ import dev.sanastasov.bybon.account.domain.AccountSignIn
 import dev.sanastasov.bybon.account.domain.SignInFailure
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncNotifier
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.ui.stateInWhileInForeground
@@ -21,6 +22,7 @@ class AccountViewModel(
     private val accountSignIn: AccountSignIn,
     private val repository: BodyWeightRepository,
     private val weightSyncScheduler: WeightSyncScheduler,
+    private val weightSyncNotifier: WeightSyncNotifier,
     private val coroutineScope: CoroutineScope,
 ) {
 
@@ -36,6 +38,7 @@ class AccountViewModel(
                 email = user.email,
                 backup = backupStatus.toBackupUi(),
                 confirmSignOut = sessionUi.confirmSignOut,
+                syncIssue = backupStatus.syncIssue,
                 summary = backupStatus.summary,
             )
 
@@ -47,6 +50,10 @@ class AccountViewModel(
         coroutineScope,
         AccountUiState.SignedOut(),
     )
+
+    fun onAccountShown() {
+        weightSyncNotifier.cancel()
+    }
 
     fun onAction(action: AccountAction) {
         when (action) {
@@ -87,6 +94,8 @@ class AccountViewModel(
 
     private suspend fun endSession() {
         weightSyncScheduler.cancel()
+        repository.clearSyncIssue()
+        weightSyncNotifier.cancel()
         accountAuth.signOut()
         try {
             accountSignIn.clearCredentialState()
@@ -108,7 +117,7 @@ private fun WeightBackupStatus.toBackupUi(): BackupUi {
     return when {
         last == null && pending -> BackupUi.Pending
         last == null -> BackupUi.NeverBackedUp
-        pending -> BackupUi.PendingSince(last)
-        else -> BackupUi.UpToDate(last)
+        pending -> BackupUi.PendingSince(last, syncedEntries)
+        else -> BackupUi.UpToDate(last, syncedEntries)
     }
 }

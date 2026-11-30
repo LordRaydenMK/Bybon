@@ -19,7 +19,7 @@ class FakeBodyWeightRepository(
     private val records = MutableStateFlow(listOfNotNull(initialPhase))
     val backup = MutableStateFlow(WeightBackupStatus())
     val syncs = mutableListOf<WeightSyncCommand>()
-    var nextSyncResult: WeightSyncResult = WeightSyncResult.Completed
+    var nextSyncResult: WeightSyncResult = WeightSyncResult.Completed(0)
     private var nextId = (initialPhase?.id ?: 0L) + 1
 
     override fun entries(): Flow<List<BodyWeightEntry>> = entries
@@ -39,6 +39,13 @@ class FakeBodyWeightRepository(
     override suspend fun sync(command: WeightSyncCommand): WeightSyncResult {
         syncs += command
         return nextSyncResult
+    }
+
+    var syncIssueCleared = false
+
+    override suspend fun clearSyncIssue() {
+        syncIssueCleared = true
+        backup.update { it.copy(syncIssue = null) }
     }
 
     override suspend fun dismissSummary() {

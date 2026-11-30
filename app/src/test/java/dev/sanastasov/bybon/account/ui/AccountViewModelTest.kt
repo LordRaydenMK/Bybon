@@ -6,9 +6,13 @@ import dev.sanastasov.bybon.account.domain.AccountUser
 import dev.sanastasov.bybon.account.domain.SignInFailure
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.FakeBodyWeightRepository
+import dev.sanastasov.bybon.bodyweight.RecordingWeightSyncNotifier
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
+import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightDateSpan
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncIssue
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncNotifier
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.test.BackgroundFailures
@@ -132,8 +136,10 @@ class AccountViewModelTest {
     fun `confirming sign-out returns to signed out`() = runTest {
         val auth = FakeAccountAuth(AccountUser(UserId("uid"), "stolea@gmail.com"))
         val signIn = FakeAccountSignIn(auth)
+        val weights = FakeBodyWeightRepository()
         val scheduler = RecordingWeightSyncScheduler()
-        val viewModel = viewModel(auth, signIn, scheduler = scheduler)
+        val notifier = RecordingWeightSyncNotifier()
+        val viewModel = viewModel(auth, signIn, weights, scheduler, notifier)
 
         viewModel.uiState.signedIn()
         viewModel.onAction(AccountAction.OnSignOutClicked)
@@ -145,6 +151,8 @@ class AccountViewModelTest {
         assert(auth.signedOut)
         assert(signIn.cleared)
         assert(scheduler.cancelled)
+        assert(weights.syncIssueCleared)
+        assert(notifier.cancelCount == 1)
     }
 
     @Test
@@ -173,6 +181,47 @@ class AccountViewModelTest {
         val state = viewModel.uiState.signedIn()
 
         assert(state.backup == BackupUi.UpToDate(Instant.ofEpochMilli(99)))
+    }
+
+    @Test
+    fun `a finished sync shows how many entries moved`() = runTest {
+        val weights = FakeBodyWeightRepository()
+        weights.backup.value = WeightBackupStatus(
+            lastSuccess = Instant.ofEpochMilli(99),
+            syncedEntries = 4,
+        )
+        val viewModel = viewModel(auth = signedInAuth(), weights = weights)
+
+        val state = viewModel.uiState.signedIn()
+
+        assert(state.backup == BackupUi.UpToDate(Instant.ofEpochMilli(99), syncedEntries = 4))
+        assert(syncedEntriesLabel(4) == "Synced 4 entries")
+        assert(syncedEntriesLabel(1) == "Synced 1 entry")
+    }
+
+    @Test
+    fun `a failed sync and a conflict stay on the account`() = runTest {
+        val weights = FakeBodyWeightRepository()
+        weights.backup.value = WeightBackupStatus(syncIssue = WeightSyncIssue.Failed)
+        val viewModel = viewModel(auth = signedInAuth(), weights = weights)
+
+        val failed = viewModel.uiState.signedIn { it.syncIssue == WeightSyncIssue.Failed }
+        assert(failed.syncIssue == WeightSyncIssue.Failed)
+
+        val conflict = WeightSyncIssue.Conflict(WeightConflict.OverlappingDates)
+        weights.backup.value = WeightBackupStatus(syncIssue = conflict)
+        val clashed = viewModel.uiState.signedIn { it.syncIssue == conflict }
+        assert(clashed.syncIssue == conflict)
+    }
+
+    @Test
+    fun `opening the account clears the sync notification`() = runTest {
+        val notifier = RecordingWeightSyncNotifier()
+        val viewModel = viewModel(auth = signedInAuth(), notifier = notifier)
+
+        viewModel.onAccountShown()
+
+        assert(notifier.cancelCount == 1)
     }
 
     @Test
@@ -244,8 +293,9 @@ class AccountViewModelTest {
         signIn: FakeAccountSignIn = FakeAccountSignIn(auth),
         weights: FakeBodyWeightRepository = FakeBodyWeightRepository(),
         scheduler: WeightSyncScheduler = RecordingWeightSyncScheduler(),
+        notifier: WeightSyncNotifier = RecordingWeightSyncNotifier(),
         coroutineScope: CoroutineScope = backgroundScope,
-    ) = AccountViewModel(auth, signIn, weights, scheduler, coroutineScope)
+    ) = AccountViewModel(auth, signIn, weights, scheduler, notifier, coroutineScope)
 }
 
 private class RecordingWeightSyncScheduler : WeightSyncScheduler {

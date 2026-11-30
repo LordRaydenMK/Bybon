@@ -8,6 +8,7 @@ import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
+import dev.sanastasov.bybon.bodyweight.domain.publishWeightSyncNotice
 import dev.sanastasov.bybon.mainModule
 
 internal const val WEIGHT_SYNC_WORK = "weight-sync"
@@ -29,12 +30,14 @@ class WeightSyncWorker(
             },
         )
         val module = applicationContext.mainModule
-        return module.bodyWeightRepository.sync(WeightSyncCommand(uid, start)).toWorkResult()
+        val result = module.bodyWeightRepository.sync(WeightSyncCommand(uid, start))
+        publishWeightSyncNotice(result, module.weightSyncNotifier)
+        return result.toWorkResult()
     }
 }
 
 internal fun WeightSyncResult.toWorkResult(): Result = when (this) {
-    WeightSyncResult.Completed,
+    is WeightSyncResult.Completed,
     is WeightSyncResult.Conflict,
     -> Result.success()
 

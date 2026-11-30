@@ -8,4 +8,8 @@
     <string name="workout_session_notification_rest">Rest</string>
     <string name="workout_session_notification_work_set">%1$d/%2$d</string>
     <string name="workout_session_notification_warmup_set">W %1$d/%2$d</string>
+    <string name="weight_sync_notification_channel_name">Weight backup</string>
+    <string name="weight_sync_failed_notification_title">Backup failed</string>
+    <string name="weight_sync_failed_notification_text">The weight backup did not finish.</string>
+    <string name="weight_sync_conflict_notification_title">Weights differ</string>
 </resources>

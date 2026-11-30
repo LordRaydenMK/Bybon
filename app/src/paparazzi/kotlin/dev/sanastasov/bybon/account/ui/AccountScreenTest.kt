@@ -3,6 +3,7 @@ package dev.sanastasov.bybon.account.ui
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncIssue
 import dev.sanastasov.bybon.paparazzi.bybonSnapshot
 import java.time.Instant
 import java.util.*
@@ -76,7 +77,39 @@ class AccountScreenTest {
                 AccountUiState.SignedIn(
                     email = "john.doe@example.com",
                     backup = BackupUi.PendingSince(Instant.parse("2026-02-01T09:30:00Z")),
-                    conflict = WeightConflict.OverlappingDates,
+                    syncIssue = WeightSyncIssue.Conflict(WeightConflict.OverlappingDates),
+                ),
+                {},
+                {},
+            )
+        }
+    }
+
+    @Test
+    fun syncedEntries() {
+        paparazzi.bybonSnapshot {
+            AccountScreenContent(
+                AccountUiState.SignedIn(
+                    email = "john.doe@example.com",
+                    backup = BackupUi.UpToDate(
+                        lastBackup = Instant.parse("2026-02-01T09:30:00Z"),
+                        syncedEntries = 4,
+                    ),
+                ),
+                {},
+                {},
+            )
+        }
+    }
+
+    @Test
+    fun backupFailed() {
+        paparazzi.bybonSnapshot {
+            AccountScreenContent(
+                AccountUiState.SignedIn(
+                    email = "john.doe@example.com",
+                    backup = BackupUi.Pending,
+                    syncIssue = WeightSyncIssue.Failed,
                 ),
                 {},
                 {},
