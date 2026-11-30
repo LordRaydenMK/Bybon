@@ -16,6 +16,7 @@ import dev.sanastasov.bybon.bodyweight.sync.WeightCloud
 import dev.sanastasov.bybon.bodyweight.sync.WeightSyncInput
 import dev.sanastasov.bybon.bodyweight.sync.WeightSyncPlan
 import dev.sanastasov.bybon.bodyweight.sync.reconcileWeights
+import dev.sanastasov.bybon.time.InstantProvider
 import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -28,7 +29,7 @@ internal class WeightSyncEngine(
     private val weights: WeightDao,
     private val syncDao: WeightSyncDao,
     private val cloud: WeightCloud,
-    private val now: () -> Instant,
+    private val instantProvider: InstantProvider,
 ) {
     private val gate = Mutex()
 
@@ -159,7 +160,7 @@ internal class WeightSyncEngine(
         wrote: Boolean,
         summary: WeightImportSummary?,
     ) {
-        val instant = now()
+        val instant = instantProvider.now()
         val cursorMillis = listOfNotNull(
             previous?.cursorMillis?.let(Instant::ofEpochMilli),
             cursor,

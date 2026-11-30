@@ -197,7 +197,7 @@ class BodyWeightSyncTest {
             EmptyDietPhaseDao(),
             syncDao,
             cloud,
-            now = { Instant.ofEpochMilli(1_000) },
+            instantProvider = { Instant.ofEpochMilli(1_000) },
         )
 
     private fun entry(date: LocalDate, weight: Int) = BodyWeightEntry(date, BodyWeight(weight))
