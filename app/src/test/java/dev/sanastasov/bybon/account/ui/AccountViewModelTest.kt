@@ -132,7 +132,8 @@ class AccountViewModelTest {
     fun `confirming sign-out returns to signed out`() = runTest {
         val auth = FakeAccountAuth(AccountUser(UserId("uid"), "stolea@gmail.com"))
         val signIn = FakeAccountSignIn(auth)
-        val viewModel = viewModel(auth, signIn)
+        val scheduler = RecordingWeightSyncScheduler()
+        val viewModel = viewModel(auth, signIn, scheduler = scheduler)
 
         viewModel.uiState.signedIn()
         viewModel.onAction(AccountAction.OnSignOutClicked)
@@ -143,6 +144,7 @@ class AccountViewModelTest {
         assert(signedOut.message == null)
         assert(auth.signedOut)
         assert(signIn.cleared)
+        assert(scheduler.cancelled)
     }
 
     @Test
@@ -248,8 +250,13 @@ class AccountViewModelTest {
 
 private class RecordingWeightSyncScheduler : WeightSyncScheduler {
     val starts = mutableListOf<WeightSyncStart>()
+    var cancelled = false
 
     override fun request(start: WeightSyncStart) {
         starts += start
+    }
+
+    override fun cancel() {
+        cancelled = true
     }
 }

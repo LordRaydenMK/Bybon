@@ -25,15 +25,13 @@ class BybonApplication : Application() {
     val mainModule: MainModule by lazy(LazyThreadSafetyMode.NONE) {
         val dbModule = DbModule.create(this)
         val accountModule = AccountModule.create(backend.auth, backend.signIn)
-        val weightSyncScheduler = WorkManagerWeightSyncScheduler(
-            WorkManager.getInstance(this),
-            isSignedIn = { backend.auth.currentUser != null },
-        )
+        val weightSyncScheduler = WorkManagerWeightSyncScheduler(WorkManager.getInstance(this))
         MainModule.create(
             appScope,
             BodyWeightModule.create(
                 dbModule,
                 FirestoreWeightCloud(backend.firestore),
+                accountModule.accountAuth,
                 weightSyncScheduler,
             ),
             WorkoutModule.create(dbModule, this),

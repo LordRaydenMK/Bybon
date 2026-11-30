@@ -11,11 +11,9 @@ import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 
 class WorkManagerWeightSyncScheduler(
     private val workManager: WorkManager,
-    private val isSignedIn: () -> Boolean,
 ) : WeightSyncScheduler {
 
     override fun request(start: WeightSyncStart) {
-        if (!isSignedIn()) return
         val request = OneTimeWorkRequestBuilder<WeightSyncWorker>()
             .setConstraints(
                 Constraints.Builder()
@@ -29,5 +27,9 @@ class WorkManagerWeightSyncScheduler(
             ExistingWorkPolicy.APPEND_OR_REPLACE,
             request,
         )
+    }
+
+    override fun cancel() {
+        workManager.cancelUniqueWork(WEIGHT_SYNC_WORK)
     }
 }

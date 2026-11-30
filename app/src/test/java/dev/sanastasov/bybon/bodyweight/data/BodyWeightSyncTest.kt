@@ -1,5 +1,7 @@
 package dev.sanastasov.bybon.bodyweight.data
 
+import androidx.work.ListenableWorker.Result
+import dev.sanastasov.bybon.account.FakeAccountAuth
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
@@ -185,11 +187,11 @@ class BodyWeightSyncTest {
 
     @Test
     fun `unavailable retries and a finished sync does not`() {
-        assert(WeightSyncResult.Unavailable.toWorkOutcome() == WeightSyncWorkOutcome.Retry)
-        assert(WeightSyncResult.Completed.toWorkOutcome() == WeightSyncWorkOutcome.Done)
+        assert(WeightSyncResult.Unavailable.toWorkResult() == Result.retry())
+        assert(WeightSyncResult.Completed.toWorkResult() == Result.success())
         assert(
-            WeightSyncResult.Conflict(WeightConflict.OverlappingDates).toWorkOutcome() ==
-                WeightSyncWorkOutcome.Done,
+            WeightSyncResult.Conflict(WeightConflict.OverlappingDates).toWorkResult() ==
+                Result.success(),
         )
     }
 
@@ -199,6 +201,7 @@ class BodyWeightSyncTest {
             EmptyDietPhaseDao(),
             syncDao,
             cloud,
+            FakeAccountAuth(),
             NoWeightSyncScheduler,
             Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC),
         )
@@ -254,4 +257,6 @@ private class FakeWeightCloud : WeightCloud {
 
 private object NoWeightSyncScheduler : WeightSyncScheduler {
     override fun request(start: WeightSyncStart) = Unit
+
+    override fun cancel() = Unit
 }

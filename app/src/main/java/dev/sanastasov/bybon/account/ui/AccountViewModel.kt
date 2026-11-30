@@ -82,6 +82,7 @@ class AccountViewModel(
     }
 
     private suspend fun endSession() {
+        weightSyncScheduler.cancel()
         accountAuth.signOut()
         try {
             accountSignIn.clearCredentialState()

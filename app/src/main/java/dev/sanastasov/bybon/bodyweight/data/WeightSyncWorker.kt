@@ -19,30 +19,23 @@ class WeightSyncWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val start = inputData.getString(WEIGHT_SYNC_START)?.toSyncStart()
-        val module = applicationContext.mainModule
-        val uid = module.accountAuth.user().first()?.uid
-        return when {
-            start == null -> Result.failure()
-            uid == null -> Result.success()
-            else -> module.bodyWeightRepository.sync(WeightSyncCommand(uid, start)).toWorkResult()
+        val start = requireNotNull(inputData.getString(WEIGHT_SYNC_START)?.toSyncStart()) {
+            "Weight sync start is missing"
         }
+        val module = applicationContext.mainModule
+        val uid = requireNotNull(module.accountAuth.user().first()?.uid) {
+            "Signed-in user is missing"
+        }
+        return module.bodyWeightRepository.sync(WeightSyncCommand(uid, start)).toWorkResult()
     }
 }
 
-internal enum class WeightSyncWorkOutcome { Done, Retry }
-
-internal fun WeightSyncResult.toWorkOutcome(): WeightSyncWorkOutcome = when (this) {
+internal fun WeightSyncResult.toWorkResult(): Result = when (this) {
     WeightSyncResult.Completed,
     is WeightSyncResult.Conflict,
-    -> WeightSyncWorkOutcome.Done
+    -> Result.success()
 
-    WeightSyncResult.Unavailable -> WeightSyncWorkOutcome.Retry
-}
-
-private fun WeightSyncResult.toWorkResult(): Result = when (toWorkOutcome()) {
-    WeightSyncWorkOutcome.Done -> Result.success()
-    WeightSyncWorkOutcome.Retry -> Result.retry()
+    WeightSyncResult.Unavailable -> Result.retry()
 }
 
 private fun String.toSyncStart(): WeightSyncStart? =
