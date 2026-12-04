@@ -36,8 +36,8 @@ class ExerciseLibraryViewModelTest {
         )
         assert(!state.addEnabled)
         assert(state.groups.flatMap { it.exercises }.none { it.selected })
-        assert(state.bodyPartChips.none { it.selected })
-        assert(state.equipmentChips.none { it.selected })
+        assert(!state.showClearBodyParts)
+        assert(!state.showClearEquipment)
         assert(!state.showEmptyState)
         assert(state.existingHeader == "Already added")
         assert(
@@ -180,7 +180,8 @@ class ExerciseLibraryViewModelTest {
             it.id == ExerciseLibraryFilterId.BodyPartFilter(BodyPart.UpperArms)
         }
         assert(armsChip.selected)
-        assert(state.equipmentChips.none { it.selected })
+        assert(state.showClearBodyParts)
+        assert(!state.showClearEquipment)
         assert(!state.showEmptyState)
     }
 
@@ -255,8 +256,8 @@ class ExerciseLibraryViewModelTest {
         )
 
         val state = viewModel.uiState.first { it.groups.size > 1 }
-        assert(state.bodyPartChips.none { it.selected })
-        assert(state.equipmentChips.none { it.selected })
+        assert(!state.showClearBodyParts)
+        assert(!state.showClearEquipment)
     }
 
     @Test
@@ -274,7 +275,7 @@ class ExerciseLibraryViewModelTest {
             ),
         )
         viewModel.uiState.first { state ->
-            state.bodyPartChips.any { it.selected } && state.equipmentChips.any { it.selected }
+            state.showClearBodyParts && state.showClearEquipment
         }
 
         viewModel.onAction(
@@ -282,7 +283,7 @@ class ExerciseLibraryViewModelTest {
         )
 
         val equipmentOnly = viewModel.uiState.first { state ->
-            state.bodyPartChips.none { it.selected }
+            !state.showClearBodyParts && state.showClearEquipment
         }
         val dumbbell = ExerciseLibraryFilterId.EquipmentFilter(Equipment.Dumbbell)
         assert(equipmentOnly.equipmentChips.single { it.selected }.id == dumbbell)
@@ -298,8 +299,7 @@ class ExerciseLibraryViewModelTest {
         )
 
         val state = viewModel.uiState.first { current ->
-            current.bodyPartChips.none { it.selected } &&
-                current.equipmentChips.none { it.selected }
+            !current.showClearBodyParts && !current.showClearEquipment
         }
         val stockedGroups = BodyPart.entries.filter { group ->
             catalogExercises.any { it.bodyPart == group }
@@ -331,6 +331,8 @@ class ExerciseLibraryViewModelTest {
             it.id == ExerciseLibraryFilterId.BodyPartFilter(BodyPart.LowerArms)
         }
         assert(lowerArms.selected)
+        assert(state.showClearBodyParts)
+        assert(state.showClearEquipment)
     }
 
     @Test

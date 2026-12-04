@@ -180,6 +180,8 @@ class ExerciseLibraryUiTest {
         assert(!state.addEnabled)
         assert(state.selectedExerciseId == null)
         assert(!state.groups.single().exercises.single().selected)
+        assert(!state.showClearBodyParts)
+        assert(!state.showClearEquipment)
         assert(!state.showEmptyState)
     }
 
@@ -270,6 +272,8 @@ class ExerciseLibraryUiTest {
 
         assert(state.groups.isEmpty())
         assert(state.showEmptyState)
+        assert(state.showClearBodyParts)
+        assert(!state.showClearEquipment)
         val core = state.bodyPartChips.single {
             it.id == ExerciseLibraryFilterId.BodyPartFilter(BodyPart.Core)
         }

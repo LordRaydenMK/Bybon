@@ -136,12 +136,14 @@ private fun FilterChipRows(
     ) {
         FilterChipRow(
             chips = state.bodyPartChips,
+            showClear = state.showClearBodyParts,
             clear = ExerciseLibraryFilterId.ClearBodyParts,
             clearDescription = "Clear muscle groups",
             onAction = onAction,
         )
         FilterChipRow(
             chips = state.equipmentChips,
+            showClear = state.showClearEquipment,
             clear = ExerciseLibraryFilterId.ClearEquipment,
             clearDescription = "Clear equipment",
             onAction = onAction,
@@ -152,6 +154,7 @@ private fun FilterChipRows(
 @Composable
 private fun FilterChipRow(
     chips: List<ExerciseLibraryFilterChipUi>,
+    showClear: Boolean,
     clear: ExerciseLibraryFilterId,
     clearDescription: String,
     onAction: (ExerciseLibraryAction) -> Unit,
@@ -163,7 +166,7 @@ private fun FilterChipRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (chips.any { it.selected }) {
+        if (showClear) {
             IconButton(
                 onClick = { onAction(ExerciseLibraryAction.OnToggleFilter(clear)) },
             ) {

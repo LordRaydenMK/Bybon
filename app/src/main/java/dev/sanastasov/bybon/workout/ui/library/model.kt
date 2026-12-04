@@ -21,11 +21,14 @@ data class ExerciseLibraryUiState(
 ) {
     val addEnabled: Boolean get() = picker && selectedExerciseId != null
 
-    val showEmptyState: Boolean
-        get() = groups.isEmpty() && hasSelectedFilter
+    val showClearBodyParts: Boolean
+        get() = bodyPartChips.any { it.selected }
 
-    private val hasSelectedFilter: Boolean
-        get() = bodyPartChips.any { it.selected } || equipmentChips.any { it.selected }
+    val showClearEquipment: Boolean
+        get() = equipmentChips.any { it.selected }
+
+    val showEmptyState: Boolean
+        get() = groups.isEmpty() && (showClearBodyParts || showClearEquipment)
 
     val existingHeader: String?
         get() = if (existingExercises.isNotEmpty()) ALREADY_ADDED_HEADER else null
