@@ -1,5 +1,7 @@
 package dev.sanastasov.bybon.workout.ui.details
 
+import dev.sanastasov.bybon.domain.toDisplayDate
+import dev.sanastasov.bybon.workout.data.completedAssistedExercise
 import dev.sanastasov.bybon.workout.data.completedExercise
 import dev.sanastasov.bybon.workout.data.completedSession
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
@@ -7,11 +9,14 @@ import dev.sanastasov.bybon.workout.domain.ExerciseHistoryWindow
 import dev.sanastasov.bybon.workout.domain.ExerciseImages
 import dev.sanastasov.bybon.workout.domain.ExerciseSessionLog
 import dev.sanastasov.bybon.workout.domain.ExerciseSet
+import dev.sanastasov.bybon.workout.domain.OneRmChange
 import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.catalogExercise
 import dev.sanastasov.bybon.workout.domain.estimateOneRmKg
 import dev.sanastasov.bybon.workout.domain.exercisePerformance
+import dev.sanastasov.bybon.workout.domain.oneRmChange
+import dev.sanastasov.bybon.workout.ui.toLabel
 import java.time.LocalDateTime
 import org.junit.Test
 
@@ -154,17 +159,135 @@ class ExerciseDetailsUiTest {
     fun `maps working-set history without warmup sets`() {
         val ui = benchDetailsUi()
         val newerOneRm = Weight.kilograms(estimateOneRmKg(80f, 8))
+        val previousOneRm = Weight.kilograms(estimateOneRmKg(50f, 5))
+        val change = oneRmChange(newerOneRm, previousOneRm)
         assert(ui.recentSessions.map { it.planName } == listOf("Full Body B", "Full Body A"))
         assert(ui.recentSessions.first().dateLabel == "1 Oct 2026")
         assert(
             ui.recentSessions.first().sets == listOf(
-                ExerciseDetailsSetUi(1, "80", 8, Weight.kilograms(estimateOneRmKg(80f, 8))),
+                ExerciseDetailsSetUi(1, "80", 8, newerOneRm, change),
             ),
         )
         assert(ui.recentSessions.last().sets.size == 2)
+        assert(ui.recentSessions.last().sets.map { it.oneRmChange } == listOf(null, null))
         val firstSet = ui.recentSessions.first().sets.single()
+        val changeLabel = checkNotNull(change).toLabel()
+        assert(change is OneRmChange.Improved)
         assert(historySetLoadLabel(firstSet) == "1. 80 kg x 8")
         assert(historySetOneRmLabel(firstSet) == "${newerOneRm.kilograms} kg 1RM")
+        assert(historySetChangeLabel(firstSet) == changeLabel)
+        assert(
+            historySetContentDescription(firstSet) ==
+                "1. 80 kg x 8, ${newerOneRm.kilograms} kg 1RM, $changeLabel",
+        )
+        assert(historySetChangeLabel(ui.recentSessions.last().sets.first()) == "-")
+    }
+
+    @Test
+    fun `compares each work set with the same set from the previous session`() {
+        val now = LocalDateTime.of(2026, 10, 22, 18, 0)
+        val oldest = benchSession(now.minusDays(21), 40f to 8)
+        val middle = benchSession(now.minusDays(14), 50f to 8, 50f to 6)
+        val newest = benchSession(now.minusDays(7), 50f to 8, 45f to 8, 55f to 5)
+        val ui = catalogExercise("bench-press").toDetailsUi(
+            listOf(oldest, middle, newest).exercisePerformance("bench-press", now),
+            now,
+        )
+
+        val newestSets = ui.recentSessions[0].sets
+        val middleSets = ui.recentSessions[1].sets
+        assert(
+            newestSets.map { it.oneRmChange } == listOf(
+                oneRmChange(oneRm(50f, 8), oneRm(50f, 8)),
+                oneRmChange(oneRm(45f, 8), oneRm(50f, 6)),
+                null,
+            ),
+        )
+        assert(newestSets[0].oneRmChange == OneRmChange.Maintained)
+        assert(newestSets[1].oneRmChange is OneRmChange.Declined)
+        assert(historySetChangeLabel(newestSets[2]) == "-")
+        assert(
+            middleSets.map { it.oneRmChange } == listOf(
+                oneRmChange(oneRm(50f, 8), oneRm(40f, 8)),
+                null,
+            ),
+        )
+        assert(middleSets[0].oneRmChange is OneRmChange.Improved)
+        assert(ui.recentSessions[2].sets.single().oneRmChange == null)
+    }
+
+    @Test
+    fun `oldest visible session still compares with the session before the window`() {
+        val now = LocalDateTime.of(2026, 10, 22, 18, 0)
+        val beforeWindow = benchSession(now.minusMonths(4), 40f to 8)
+        val oldestVisible = benchSession(now.minusMonths(2), 50f to 8)
+        val recent = (1..3).map { index ->
+            benchSession(now.minusDays(index.toLong()), 60f to 8)
+        }
+        val ui = catalogExercise("bench-press").toDetailsUi(
+            (listOf(beforeWindow, oldestVisible) + recent).exercisePerformance("bench-press", now),
+            now,
+        )
+
+        assert(ui.historyWindow == ExerciseHistoryWindow.LastThreeMonths)
+        assert(ui.recentSessions.size == 4)
+        assert(
+            ui.recentSessions.last().dateLabel ==
+                oldestVisible.startedAt.toLocalDate().toDisplayDate(),
+        )
+        assert(
+            ui.recentSessions.none {
+                it.dateLabel == beforeWindow.startedAt.toLocalDate().toDisplayDate()
+            },
+        )
+        val oldest = ui.recentSessions.last().sets.single()
+        assert(oldest.oneRmChange == oneRmChange(oneRm(50f, 8), oneRm(40f, 8)))
+        assert(oldest.oneRmChange is OneRmChange.Improved)
+        assert(historySetChangeLabel(oldest) == checkNotNull(oldest.oneRmChange).toLabel())
+    }
+
+    @Test
+    fun `assisted work sets use the history performance comparison`() {
+        val now = LocalDateTime.of(2026, 10, 22, 18, 0)
+        val previous = assistedSession(now.minusDays(7), null, 25f to 8, 20f to 8)
+        val current = assistedSession(now.minusDays(1), null, 20f to 8, 25f to 6)
+        val ui = catalogExercise("assisted-pull-ups").toDetailsUi(
+            listOf(previous, current).exercisePerformance("assisted-pull-ups", now),
+            now,
+        )
+
+        val sets = ui.recentSessions.first().sets
+        assert(
+            sets[0].oneRmChange == OneRmChange.Improved(
+                OneRmChange.How.Assistance(Weight.kilograms(5)),
+            ),
+        )
+        assert(historySetChangeLabel(sets[0]) == "↑ 5 less")
+        assert(
+            sets[1].oneRmChange == OneRmChange.Declined(
+                OneRmChange.How.Assistance(Weight.kilograms(5)),
+            ),
+        )
+        assert(historySetChangeLabel(sets[1]) == "↓ 5 more")
+        assert(
+            historySetContentDescription(sets[0]) == "1. -20 kg x 8, -, ↑ 5 less",
+        )
+    }
+
+    @Test
+    fun `assisted work sets keep the 1RM delta when body weight is logged`() {
+        val now = LocalDateTime.of(2026, 10, 22, 18, 0)
+        val previous = assistedSession(now.minusDays(7), 80f, 25f to 8)
+        val current = assistedSession(now.minusDays(1), 80f, 20f to 8)
+        val ui = catalogExercise("assisted-pull-ups").toDetailsUi(
+            listOf(previous, current).exercisePerformance("assisted-pull-ups", now),
+            now,
+        )
+
+        val set = ui.recentSessions.first().sets.single()
+        assert(set.oneRmChange == oneRmChange(oneRm(60f, 8), oneRm(55f, 8)))
+        assert(set.oneRmChange is OneRmChange.Improved)
+        assert(historySetChangeLabel(set) == checkNotNull(set.oneRmChange).toLabel())
     }
 
     @Test
@@ -234,7 +357,18 @@ class ExerciseDetailsUiTest {
             planId = "full-body-a",
             planName = "Full Body A",
             startedAt = LocalDateTime.of(2026, 8, 10, 18, 0),
-            exercises = listOf(completedExercise("bench-press", 50f to 5, 45f to 12)),
+            exercises = listOf(
+                completedExercise("bench-press", 50f to 5, 45f to 12).copy(
+                    warmupSets = listOf(
+                        ExerciseSet(
+                            exerciseDefinition = catalogExercise("bench-press"),
+                            weight = Weight.kilograms(200),
+                            reps = 1,
+                            setState = SetState.Completed(),
+                        ),
+                    ),
+                ),
+            ),
         )
         val newer = completedSession(
             planId = "full-body-b",
@@ -262,4 +396,27 @@ class ExerciseDetailsUiTest {
 
     private fun averageOneRm(vararg kilograms: Float): Weight =
         Weight.kilograms((kilograms.map { it.toDouble() }.average()).toFloat())
+
+    private fun benchSession(startedAt: LocalDateTime, vararg weightAndReps: Pair<Float, Int>) =
+        completedSession(
+            planId = "full-body-a",
+            planName = "Full Body A",
+            startedAt = startedAt,
+            exercises = listOf(completedExercise("bench-press", *weightAndReps)),
+        )
+
+    private fun assistedSession(
+        startedAt: LocalDateTime,
+        bodyWeightKg: Float?,
+        vararg assistAndReps: Pair<Float?, Int>,
+    ) = completedSession(
+        planId = "full-body-a",
+        planName = "Full Body A",
+        startedAt = startedAt,
+        exercises = listOf(
+            completedAssistedExercise("assisted-pull-ups", bodyWeightKg, *assistAndReps),
+        ),
+    )
+
+    private fun oneRm(kg: Float, reps: Int): Weight = Weight.kilograms(estimateOneRmKg(kg, reps))
 }
