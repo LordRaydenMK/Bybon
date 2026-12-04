@@ -36,8 +36,8 @@ class ExerciseLibraryViewModelTest {
         )
         assert(!state.addEnabled)
         assert(state.groups.flatMap { it.exercises }.none { it.selected })
-        assert(state.filterChips.none { it.selected })
-        assert(state.filterChips.none { it.id == ExerciseLibraryFilterId.ClearAll })
+        assert(state.bodyPartChips.none { it.selected })
+        assert(state.equipmentChips.none { it.selected })
         assert(!state.showEmptyState)
         assert(state.existingHeader == "Already added")
         assert(
@@ -176,11 +176,11 @@ class ExerciseLibraryViewModelTest {
 
         val state = viewModel.uiState.first { it.groups.size == 1 }
         assert(state.groups.single().bodyPart == BodyPart.UpperArms)
-        val armsChip = state.filterChips.single {
+        val armsChip = state.bodyPartChips.single {
             it.id == ExerciseLibraryFilterId.BodyPartFilter(BodyPart.UpperArms)
         }
         assert(armsChip.selected)
-        assert(state.filterChips.first().id == ExerciseLibraryFilterId.ClearAll)
+        assert(state.equipmentChips.none { it.selected })
         assert(!state.showEmptyState)
     }
 
@@ -255,12 +255,12 @@ class ExerciseLibraryViewModelTest {
         )
 
         val state = viewModel.uiState.first { it.groups.size > 1 }
-        assert(state.filterChips.none { it.selected })
-        assert(state.filterChips.none { it.id == ExerciseLibraryFilterId.ClearAll })
+        assert(state.bodyPartChips.none { it.selected })
+        assert(state.equipmentChips.none { it.selected })
     }
 
     @Test
-    fun `clear all removes every selected filter`() = runTest {
+    fun `clearing a row removes only that row's filters`() = runTest {
         val viewModel = viewModel()
         viewModel.uiState.first { it.groups.isNotEmpty() }
         viewModel.onAction(
@@ -274,15 +274,33 @@ class ExerciseLibraryViewModelTest {
             ),
         )
         viewModel.uiState.first { state ->
-            state.filterChips.any { it.id == ExerciseLibraryFilterId.ClearAll }
+            state.bodyPartChips.any { it.selected } && state.equipmentChips.any { it.selected }
         }
 
-        viewModel.onAction(ExerciseLibraryAction.OnToggleFilter(ExerciseLibraryFilterId.ClearAll))
+        viewModel.onAction(
+            ExerciseLibraryAction.OnToggleFilter(ExerciseLibraryFilterId.ClearBodyParts),
+        )
+
+        val equipmentOnly = viewModel.uiState.first { state ->
+            state.bodyPartChips.none { it.selected }
+        }
+        val dumbbell = ExerciseLibraryFilterId.EquipmentFilter(Equipment.Dumbbell)
+        assert(equipmentOnly.equipmentChips.single { it.selected }.id == dumbbell)
+        assert(equipmentOnly.groups.flatMap { it.exercises }.any { it.id == "incline-db-curl" })
+        assert(
+            equipmentOnly.groups.flatMap { it.exercises }.all {
+                it.equipment == Equipment.Dumbbell
+            },
+        )
+
+        viewModel.onAction(
+            ExerciseLibraryAction.OnToggleFilter(ExerciseLibraryFilterId.ClearEquipment),
+        )
 
         val state = viewModel.uiState.first { current ->
-            current.filterChips.none { it.selected }
+            current.bodyPartChips.none { it.selected } &&
+                current.equipmentChips.none { it.selected }
         }
-        assert(state.filterChips.none { it.id == ExerciseLibraryFilterId.ClearAll })
         val stockedGroups = BodyPart.entries.filter { group ->
             catalogExercises.any { it.bodyPart == group }
         }
@@ -309,7 +327,7 @@ class ExerciseLibraryViewModelTest {
         assert(state.groups.isEmpty())
         assert(state.existingHeader == "Already added")
         assert(state.existingExercises.isNotEmpty())
-        val lowerArms = state.filterChips.single {
+        val lowerArms = state.bodyPartChips.single {
             it.id == ExerciseLibraryFilterId.BodyPartFilter(BodyPart.LowerArms)
         }
         assert(lowerArms.selected)
