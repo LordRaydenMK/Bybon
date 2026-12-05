@@ -2,11 +2,10 @@ package dev.sanastasov.bybon.workout.ui.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,14 +14,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -108,13 +110,7 @@ internal fun ExerciseLibraryContent(
                 .padding(contentPadding)
                 .fillMaxSize(),
         ) {
-            FilterChipBar(
-                chips = state.filterChips,
-                onAction = onAction,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+            FilterChipRows(state, onAction)
             LazyColumn(
                 Modifier
                     .padding(horizontal = 16.dp, vertical = 16.dp)
@@ -127,43 +123,73 @@ internal fun ExerciseLibraryContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FilterChipBar(
-    chips: List<ExerciseLibraryFilterChipUi>,
+private fun FilterChipRows(
+    state: ExerciseLibraryUiState,
     onAction: (ExerciseLibraryAction) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    FlowRow(
-        modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        chips.forEach { chip ->
-            key(chip.id) {
-                FilterChipItem(chip, onAction)
-            }
-        }
+        FilterChipRow(
+            chips = state.bodyPartChips,
+            showClear = state.showClearBodyParts,
+            clear = ExerciseLibraryFilterId.ClearBodyParts,
+            clearDescription = "Clear muscle groups",
+            onAction = onAction,
+        )
+        FilterChipRow(
+            chips = state.equipmentChips,
+            showClear = state.showClearEquipment,
+            clear = ExerciseLibraryFilterId.ClearEquipment,
+            clearDescription = "Clear equipment",
+            onAction = onAction,
+        )
     }
 }
 
 @Composable
-private fun FilterChipItem(
-    chip: ExerciseLibraryFilterChipUi,
+private fun FilterChipRow(
+    chips: List<ExerciseLibraryFilterChipUi>,
+    showClear: Boolean,
+    clear: ExerciseLibraryFilterId,
+    clearDescription: String,
     onAction: (ExerciseLibraryAction) -> Unit,
 ) {
-    val onClick = { onAction(ExerciseLibraryAction.OnToggleFilter(chip.id)) }
-    if (chip.id is ExerciseLibraryFilterId.ClearAll) {
-        AssistChip(
-            onClick = onClick,
-            label = { Text(chip.label) },
-        )
-    } else {
-        FilterChip(
-            selected = chip.selected,
-            onClick = onClick,
-            label = { Text(chip.label) },
-        )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showClear) {
+            IconButton(
+                onClick = { onAction(ExerciseLibraryAction.OnToggleFilter(clear)) },
+            ) {
+                Icon(Icons.Filled.Close, clearDescription)
+            }
+        }
+        Row(
+            Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            chips.forEach { chip ->
+                key(chip.id) {
+                    FilterChip(
+                        selected = chip.selected,
+                        onClick = { onAction(ExerciseLibraryAction.OnToggleFilter(chip.id)) },
+                        label = { Text(chip.label) },
+                    )
+                }
+            }
+        }
     }
 }
 
