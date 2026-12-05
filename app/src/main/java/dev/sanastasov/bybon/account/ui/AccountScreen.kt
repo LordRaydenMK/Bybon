@@ -13,6 +13,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marcellogalhardo.retained.compose.retain
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
+import dev.sanastasov.bybon.bodyweight.domain.detail
 import dev.sanastasov.bybon.domain.toDisplayDate
 import dev.sanastasov.bybon.main.MainModule
 import dev.sanastasov.bybon.ui.components.BybonTopAppBar
@@ -41,10 +43,12 @@ fun MainModule.AccountScreen(onNavigateBack: () -> Unit) {
             accountSignIn,
             bodyWeightRepository,
             weightSyncScheduler,
+            weightSyncNotifier,
             it.defaultScope(),
         )
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.onAccountShown() }
     AccountScreenContent(
         uiState,
         viewModel::onAction,
@@ -116,8 +120,8 @@ fun AccountScreenContent(
 @Composable
 private fun SignedInContent(uiState: AccountUiState.SignedIn, onAction: (AccountAction) -> Unit) {
     BackupStatus(uiState.backup)
-    uiState.conflict?.let { conflict ->
-        Text(conflict.detail(), style = MaterialTheme.typography.bodyMedium)
+    uiState.syncIssue?.let { issue ->
+        Text(issue.detail(), style = MaterialTheme.typography.bodyMedium)
     }
     Text(uiState.email, style = MaterialTheme.typography.bodyLarge)
     OutlinedButton({ onAction(AccountAction.OnSignOutClicked) }, Modifier.fillMaxWidth()) {
@@ -150,7 +154,10 @@ private fun BackupStatus(backup: BackupUi) {
 
         BackupUi.Pending -> PendingBackupText()
 
-        is BackupUi.UpToDate -> LastBackupText(backup.lastBackup)
+        is BackupUi.UpToDate -> {
+            LastBackupText(backup.lastBackup)
+            Text(weightCountLabel(backup.weightCount), style = MaterialTheme.typography.bodyMedium)
+        }
 
         is BackupUi.PendingSince -> {
             PendingBackupText()

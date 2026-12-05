@@ -2,7 +2,11 @@ package dev.sanastasov.bybon
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSerializable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
@@ -41,13 +45,20 @@ fun <T : NavKey> rememberNavBackStack(vararg elements: NavKey): NavBackStack<T> 
 
 @Suppress("LongMethod")
 @Composable
-fun MainModule.BybonApp(openSession: OpenSessionRequest = OpenSessionRequest.None) {
+fun MainModule.BybonApp(
+    openSession: OpenSessionRequest = OpenSessionRequest.None,
+    openAccount: OpenAccountRequest = OpenAccountRequest.None,
+) {
     val backStack: BackStack = rememberNavBackStack(Screen.MainScreen)
+    var handledAccountNonce by rememberSaveable { mutableIntStateOf(Int.MIN_VALUE) }
     LaunchedEffect(openSession) {
         when (openSession) {
             OpenSessionRequest.None -> Unit
             is OpenSessionRequest.Open -> openWorkoutSessionIfMissing(backStack, openSession.planId)
         }
+    }
+    LaunchedEffect(openAccount) {
+        handledAccountNonce = openAccountIfRequested(openAccount, handledAccountNonce, backStack)
     }
     NavDisplay(
         entryDecorators = listOf(
@@ -173,6 +184,31 @@ fun MainModule.BybonApp(openSession: OpenSessionRequest = OpenSessionRequest.Non
             }
         },
     )
+}
+
+internal fun openAccountIfRequested(
+    openAccount: OpenAccountRequest,
+    handledNonce: Int,
+    backStack: MutableList<Screen>,
+): Int {
+    val open = openAccount as? OpenAccountRequest.Open
+    return if (open == null || open.nonce == handledNonce) {
+        handledNonce
+    } else {
+        showAccount(backStack)
+        open.nonce
+    }
+}
+
+internal fun showAccount(backStack: MutableList<Screen>) {
+    val index = backStack.indexOfLast { it == Screen.Account }
+    if (index < 0) {
+        backStack.add(Screen.Account)
+        return
+    }
+    while (backStack.lastIndex > index) {
+        backStack.removeAt(backStack.lastIndex)
+    }
 }
 
 internal fun openWorkoutSessionIfMissing(backStack: MutableList<Screen>, planId: WorkoutPlanId) {

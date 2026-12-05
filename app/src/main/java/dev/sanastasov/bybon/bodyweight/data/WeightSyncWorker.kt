@@ -5,9 +5,12 @@ import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker.Result
 import androidx.work.WorkerParameters
 import dev.sanastasov.bybon.account.domain.UserId
+import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncNotifier
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
+import dev.sanastasov.bybon.bodyweight.domain.toSyncIssue
 import dev.sanastasov.bybon.mainModule
 
 internal const val WEIGHT_SYNC_WORK = "weight-sync"
@@ -19,6 +22,12 @@ class WeightSyncWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
 
+    private val bodyWeightRepository: BodyWeightRepository =
+        applicationContext.mainModule.bodyWeightRepository
+
+    private val weightSyncNotifier: WeightSyncNotifier =
+        applicationContext.mainModule.weightSyncNotifier
+
     override suspend fun doWork(): Result {
         val start = requireNotNull(inputData.getString(WEIGHT_SYNC_START)?.toSyncStart()) {
             "Weight sync start is missing"
@@ -28,8 +37,14 @@ class WeightSyncWorker(
                 "Signed-in user is missing"
             },
         )
-        val module = applicationContext.mainModule
-        return module.bodyWeightRepository.sync(WeightSyncCommand(uid, start)).toWorkResult()
+        val result = bodyWeightRepository.sync(WeightSyncCommand(uid, start))
+        val issue = result.toSyncIssue()
+        if (issue == null) {
+            weightSyncNotifier.cancel()
+        } else {
+            weightSyncNotifier.show(issue)
+        }
+        return result.toWorkResult()
     }
 }
 

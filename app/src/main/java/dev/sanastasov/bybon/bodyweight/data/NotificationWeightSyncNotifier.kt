@@ -1,0 +1,68 @@
+package dev.sanastasov.bybon.bodyweight.data
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import androidx.core.app.NotificationCompat
+import androidx.core.content.getSystemService
+import dev.sanastasov.bybon.MainActivity
+import dev.sanastasov.bybon.R
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncIssue
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncNotifier
+import dev.sanastasov.bybon.bodyweight.domain.detail
+
+class NotificationWeightSyncNotifier(
+    private val context: Context,
+) : WeightSyncNotifier {
+
+    private val notificationManager: NotificationManager =
+        context.getSystemService() ?: error("Failed to get NotificationManager")
+
+    override fun show(issue: WeightSyncIssue) {
+        notificationManager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.weight_sync_notification_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
+        val openAccount = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_ID,
+            MainActivity.createAccount(context),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_weight_backup)
+            .setContentTitle(issue.title())
+            .setContentText(issue.body())
+            .setContentIntent(openAccount)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .build()
+        notificationManager.notify(NOTIFICATION_ID, notification)
+    }
+
+    override fun cancel() {
+        notificationManager.cancel(NOTIFICATION_ID)
+    }
+
+    private fun WeightSyncIssue.title(): String = when (this) {
+        WeightSyncIssue.Failed -> context.getString(R.string.weight_sync_failed_notification_title)
+
+        is WeightSyncIssue.Conflict -> context.getString(
+            R.string.weight_sync_conflict_notification_title,
+        )
+    }
+
+    private fun WeightSyncIssue.body(): String = when (this) {
+        WeightSyncIssue.Failed -> context.getString(R.string.weight_sync_failed_notification_text)
+        is WeightSyncIssue.Conflict -> conflict.detail()
+    }
+
+    companion object {
+        const val CHANNEL_ID = "weight_sync"
+        const val NOTIFICATION_ID = 1002
+    }
+}
