@@ -46,6 +46,13 @@ class ExerciseLibraryScreenTest {
             ExerciseLibraryContent(emptyFilterState(), {}, {})
         }
     }
+
+    @Test
+    fun muscleGroupFilter() {
+        paparazzi.bybonSnapshot {
+            ExerciseLibraryContent(muscleGroupFilterState(), {}, {})
+        }
+    }
 }
 
 private fun libraryCatalog() = listOf(
@@ -66,4 +73,10 @@ private fun emptyFilterState(): ExerciseLibraryUiState =
             bodyParts = setOf(BodyPart.LowerArms),
             equipment = setOf(Equipment.AssistedBodyWeight),
         ),
+    )
+
+private fun muscleGroupFilterState(): ExerciseLibraryUiState =
+    libraryCatalog().toLibraryUiState(
+        existingExerciseIds = listOf("iso-lat-row"),
+        filters = ExerciseLibraryFilters(bodyParts = setOf(BodyPart.UpperArms)),
     )

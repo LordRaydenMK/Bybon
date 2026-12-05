@@ -180,38 +180,43 @@ class ExerciseLibraryUiTest {
         assert(!state.addEnabled)
         assert(state.selectedExerciseId == null)
         assert(!state.groups.single().exercises.single().selected)
+        assert(!state.showClearBodyParts)
+        assert(!state.showClearEquipment)
         assert(!state.showEmptyState)
     }
 
     @Test
-    fun `default chips include every muscle group and equipment and omit clear all`() {
-        val chips = ExerciseLibraryFilters().toChips()
+    fun `default chips include every muscle group and equipment`() {
+        val filters = ExerciseLibraryFilters()
 
-        assert(chips.none { it.id == ExerciseLibraryFilterId.ClearAll })
         assert(
-            chips.map { it.id } == BodyPart.entries.map {
+            filters.toBodyPartChips().map { it.id } == BodyPart.entries.map {
                 ExerciseLibraryFilterId.BodyPartFilter(it)
-            } + Equipment.entries.map { ExerciseLibraryFilterId.EquipmentFilter(it) },
+            },
         )
-        assert(chips.none { it.selected })
-        val assisted = chips.single {
+        assert(
+            filters.toEquipmentChips().map { it.id } == Equipment.entries.map {
+                ExerciseLibraryFilterId.EquipmentFilter(it)
+            },
+        )
+        assert(filters.toBodyPartChips().none { it.selected })
+        assert(filters.toEquipmentChips().none { it.selected })
+        val assisted = filters.toEquipmentChips().single {
             it.id == ExerciseLibraryFilterId.EquipmentFilter(Equipment.AssistedBodyWeight)
         }
         assert(assisted.label == "Assisted")
     }
 
     @Test
-    fun `clear all chip appears when any filter is selected`() {
-        val chips = ExerciseLibraryFilters(bodyParts = setOf(BodyPart.UpperArms)).toChips()
+    fun `selecting a muscle group marks only that chip`() {
+        val filters = ExerciseLibraryFilters(bodyParts = setOf(BodyPart.UpperArms))
 
-        assert(chips.first().id == ExerciseLibraryFilterId.ClearAll)
-        assert(chips.first().label == "Clear all")
-        assert(!chips.first().selected)
-        val arms = chips.single {
+        val arms = filters.toBodyPartChips().single {
             it.id == ExerciseLibraryFilterId.BodyPartFilter(BodyPart.UpperArms)
         }
         assert(arms.selected)
-        assert(chips.filter { it.selected }.single().id == arms.id)
+        assert(filters.toBodyPartChips().filter { it.selected }.single().id == arms.id)
+        assert(filters.toEquipmentChips().none { it.selected })
     }
 
     @Test
@@ -267,7 +272,13 @@ class ExerciseLibraryUiTest {
 
         assert(state.groups.isEmpty())
         assert(state.showEmptyState)
-        assert(state.filterChips.first().id == ExerciseLibraryFilterId.ClearAll)
+        assert(state.showClearBodyParts)
+        assert(!state.showClearEquipment)
+        val core = state.bodyPartChips.single {
+            it.id == ExerciseLibraryFilterId.BodyPartFilter(BodyPart.Core)
+        }
+        assert(core.selected)
+        assert(state.equipmentChips.none { it.selected })
     }
 
     @Test
@@ -368,13 +379,23 @@ class ExerciseLibraryUiTest {
     }
 
     @Test
-    fun `clear all resets both categories`() {
+    fun `clearing muscle groups keeps equipment filters`() {
         val filters = ExerciseLibraryFilters(
             bodyParts = setOf(BodyPart.UpperArms),
             equipment = setOf(Equipment.Dumbbell),
-        ).toggle(ExerciseLibraryFilterId.ClearAll)
+        ).toggle(ExerciseLibraryFilterId.ClearBodyParts)
 
-        assert(filters == ExerciseLibraryFilters())
+        assert(filters == ExerciseLibraryFilters(equipment = setOf(Equipment.Dumbbell)))
+    }
+
+    @Test
+    fun `clearing equipment keeps muscle group filters`() {
+        val filters = ExerciseLibraryFilters(
+            bodyParts = setOf(BodyPart.UpperArms),
+            equipment = setOf(Equipment.Dumbbell),
+        ).toggle(ExerciseLibraryFilterId.ClearEquipment)
+
+        assert(filters == ExerciseLibraryFilters(bodyParts = setOf(BodyPart.UpperArms)))
     }
 
     private val curl = ExerciseDefinition(

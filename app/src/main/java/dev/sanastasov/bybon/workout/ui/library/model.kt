@@ -14,13 +14,21 @@ private const val ALREADY_ADDED_HEADER = "Already added"
 data class ExerciseLibraryUiState(
     val existingExercises: List<ExerciseLibraryItemUi> = emptyList(),
     val groups: List<ExerciseLibraryGroup> = emptyList(),
-    val filterChips: List<ExerciseLibraryFilterChipUi> = emptyList(),
+    val bodyPartChips: List<ExerciseLibraryFilterChipUi> = emptyList(),
+    val equipmentChips: List<ExerciseLibraryFilterChipUi> = emptyList(),
     val selectedExerciseId: String? = null,
     val picker: Boolean = true,
 ) {
     val addEnabled: Boolean get() = picker && selectedExerciseId != null
 
-    val showEmptyState: Boolean get() = groups.isEmpty() && filterChips.any { it.selected }
+    val showClearBodyParts: Boolean
+        get() = bodyPartChips.any { it.selected }
+
+    val showClearEquipment: Boolean
+        get() = equipmentChips.any { it.selected }
+
+    val showEmptyState: Boolean
+        get() = groups.isEmpty() && (showClearBodyParts || showClearEquipment)
 
     val existingHeader: String?
         get() = if (existingExercises.isNotEmpty()) ALREADY_ADDED_HEADER else null
@@ -52,7 +60,9 @@ data class ExerciseLibraryFilterChipUi(
 )
 
 sealed interface ExerciseLibraryFilterId {
-    data object ClearAll : ExerciseLibraryFilterId
+    data object ClearBodyParts : ExerciseLibraryFilterId
+
+    data object ClearEquipment : ExerciseLibraryFilterId
 
     data class BodyPartFilter(
         val bodyPart: BodyPart,
@@ -67,10 +77,10 @@ data class ExerciseLibraryFilters(
     val bodyParts: Set<BodyPart> = emptySet(),
     val equipment: Set<Equipment> = emptySet(),
 ) {
-    val isActive: Boolean get() = bodyParts.isNotEmpty() || equipment.isNotEmpty()
-
     fun toggle(id: ExerciseLibraryFilterId): ExerciseLibraryFilters = when (id) {
-        ExerciseLibraryFilterId.ClearAll -> ExerciseLibraryFilters()
+        ExerciseLibraryFilterId.ClearBodyParts -> copy(bodyParts = emptySet())
+
+        ExerciseLibraryFilterId.ClearEquipment -> copy(equipment = emptySet())
 
         is ExerciseLibraryFilterId.BodyPartFilter -> copy(
             bodyParts = bodyParts.toggle(id.bodyPart),
@@ -116,12 +126,15 @@ fun List<ExerciseDefinition>.toLibraryUiState(
     existingExerciseIds: List<String> = emptyList(),
     picker: Boolean = true,
 ): ExerciseLibraryUiState {
+    val bodyPartChips = filters.toBodyPartChips()
+    val equipmentChips = filters.toEquipmentChips()
     if (!picker) {
         return ExerciseLibraryUiState(
             groups = matching(filters).groupedByBodyPart().map { group ->
                 group.copy(exercises = group.exercises.map { it.copy(selectable = false) })
             },
-            filterChips = filters.toChips(),
+            bodyPartChips = bodyPartChips,
+            equipmentChips = equipmentChips,
             picker = false,
         )
     }
@@ -132,7 +145,8 @@ fun List<ExerciseDefinition>.toLibraryUiState(
         groups = matching(filters)
             .filter { it.id !in existingIdSet && it.id != pendingId }
             .groupedByBodyPart(pendingId),
-        filterChips = filters.toChips(),
+        bodyPartChips = bodyPartChips,
+        equipmentChips = equipmentChips,
         selectedExerciseId = pendingId,
         picker = true,
     )
@@ -173,35 +187,23 @@ fun List<ExerciseDefinition>.groupedByBodyPart(
     }
 }
 
-fun ExerciseLibraryFilters.toChips(): List<ExerciseLibraryFilterChipUi> = buildList {
-    if (isActive) {
-        add(
-            ExerciseLibraryFilterChipUi(
-                id = ExerciseLibraryFilterId.ClearAll,
-                label = "Clear all",
-                selected = false,
-            ),
+fun ExerciseLibraryFilters.toBodyPartChips(): List<ExerciseLibraryFilterChipUi> =
+    BodyPart.entries.map { bodyPart ->
+        ExerciseLibraryFilterChipUi(
+            id = ExerciseLibraryFilterId.BodyPartFilter(bodyPart),
+            label = bodyPart.label,
+            selected = bodyPart in bodyParts,
         )
     }
-    BodyPart.entries.forEach { bodyPart ->
-        add(
-            ExerciseLibraryFilterChipUi(
-                id = ExerciseLibraryFilterId.BodyPartFilter(bodyPart),
-                label = bodyPart.label,
-                selected = bodyPart in bodyParts,
-            ),
+
+fun ExerciseLibraryFilters.toEquipmentChips(): List<ExerciseLibraryFilterChipUi> =
+    Equipment.entries.map { equipment ->
+        ExerciseLibraryFilterChipUi(
+            id = ExerciseLibraryFilterId.EquipmentFilter(equipment),
+            label = equipment.label,
+            selected = equipment in this.equipment,
         )
     }
-    Equipment.entries.forEach { equipment ->
-        add(
-            ExerciseLibraryFilterChipUi(
-                id = ExerciseLibraryFilterId.EquipmentFilter(equipment),
-                label = equipment.label,
-                selected = equipment in this@toChips.equipment,
-            ),
-        )
-    }
-}
 
 private fun ExerciseDefinition.toLibraryItem(
     selectedExerciseId: String?,
