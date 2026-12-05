@@ -28,6 +28,7 @@ data class ExerciseSessionLog(
     val planName: String,
     val topSet: ExerciseSet,
     val workSets: List<ExerciseSet>,
+    val workSetChanges: List<OneRmChange?> = emptyList(),
 ) {
     val topSetOneRm: Weight? get() = topSet.oneRm
 
@@ -55,16 +56,27 @@ fun List<WorkoutSession>.exercisePerformance(
     }
     val personalRecord = matching.personalRecord()
     val (historyWindow, selected) = matching.recentHistory(now)
+    val sessions = this
     val recentSessions = selected.map { (session, exercise) ->
+        val previousSets = sessions
+            .latestCompletedExercise(exerciseId, before = session.startedAt)
+            ?.sets
+            .orEmpty()
         ExerciseSessionLog(
             startedAt = session.startedAt,
             planName = session.planName,
             topSet = exercise.topSet,
             workSets = exercise.sets,
+            workSetChanges = exercise.sets.changesFrom(previousSets),
         )
     }
     return ExercisePerformance(personalRecord, recentSessions, historyWindow)
 }
+
+private fun List<ExerciseSet>.changesFrom(previousSets: List<ExerciseSet>): List<OneRmChange?> =
+    mapIndexed { index, set ->
+        previousSets.getOrNull(index)?.let(set::performanceChange)
+    }
 
 private const val THREE_MONTH_MINIMUM_SESSIONS = 4
 private const val SESSION_HISTORY_LIMIT = 12

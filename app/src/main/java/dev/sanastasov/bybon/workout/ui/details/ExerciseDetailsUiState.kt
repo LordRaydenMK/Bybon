@@ -8,6 +8,7 @@ import dev.sanastasov.bybon.workout.domain.ExerciseImages
 import dev.sanastasov.bybon.workout.domain.ExercisePerformance
 import dev.sanastasov.bybon.workout.domain.ExerciseSessionLog
 import dev.sanastasov.bybon.workout.domain.ExerciseSet
+import dev.sanastasov.bybon.workout.domain.OneRmChange
 import dev.sanastasov.bybon.workout.domain.PersonalRecord
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.label
@@ -73,6 +74,7 @@ data class ExerciseDetailsSetUi(
     val weightKg: String,
     val reps: Int,
     val oneRm: Weight?,
+    val oneRmChange: OneRmChange? = null,
 )
 
 internal fun ExerciseDefinition.toDetailsUi(
@@ -159,12 +161,16 @@ internal fun oneRmTrendPopupText(points: List<ExerciseOneRmPointUi>, index: Int)
 private fun ExerciseSessionLog.toSessionUi(): ExerciseDetailsSessionUi = ExerciseDetailsSessionUi(
     dateLabel = startedAt.toLocalDate().toDisplayDate(),
     planName = planName,
-    sets = workSets.mapIndexed { index, set -> set.toSetUi(index + 1) },
+    sets = workSets.mapIndexed { index, set ->
+        set.toSetUi(index + 1, workSetChanges.getOrNull(index))
+    },
 )
 
-private fun ExerciseSet.toSetUi(number: Int): ExerciseDetailsSetUi = ExerciseDetailsSetUi(
-    number = number,
-    weightKg = loggedLoadLabel(),
-    reps = reps,
-    oneRm = oneRm,
-)
+private fun ExerciseSet.toSetUi(number: Int, oneRmChange: OneRmChange?): ExerciseDetailsSetUi =
+    ExerciseDetailsSetUi(
+        number = number,
+        weightKg = loggedLoadLabel(),
+        reps = reps,
+        oneRm = oneRm,
+        oneRmChange = oneRmChange,
+    )

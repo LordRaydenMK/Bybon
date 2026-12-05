@@ -10,6 +10,7 @@ import dev.sanastasov.bybon.paparazzi.bybonSnapshot
 import dev.sanastasov.bybon.paparazzi.installFakeCoil
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
 import dev.sanastasov.bybon.workout.domain.ExerciseHistoryWindow
+import dev.sanastasov.bybon.workout.domain.OneRmChange
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.catalogExercise
 import org.junit.Before
@@ -106,8 +107,20 @@ private fun benchPressDetails(): ExerciseDetailsUiState.Content =
                 dateLabel = "20 Sep 2026",
                 planName = "Full Body A",
                 sets = listOf(
-                    ExerciseDetailsSetUi(1, "60", 8, Weight.kilograms(75f)),
-                    ExerciseDetailsSetUi(2, "60", 7, Weight.kilograms(72f)),
+                    ExerciseDetailsSetUi(
+                        1,
+                        "60",
+                        8,
+                        Weight.kilograms(75f),
+                        OneRmChange.Improved(OneRmChange.How.OneRm(Weight.kilograms(3f))),
+                    ),
+                    ExerciseDetailsSetUi(
+                        2,
+                        "60",
+                        7,
+                        Weight.kilograms(72f),
+                        OneRmChange.Declined(OneRmChange.How.OneRm(Weight.kilograms(1.5f))),
+                    ),
                 ),
             ),
         ),
@@ -143,8 +156,22 @@ private fun assistedPullUpsDetails(): ExerciseDetailsUiState.Content =
                 dateLabel = "1 Oct 2026",
                 planName = "Full Body A",
                 sets = listOf(
-                    ExerciseDetailsSetUi(1, "-25", 8, Weight.kilograms(68.28f)),
-                    ExerciseDetailsSetUi(2, "0", 6, Weight.kilograms(92.9f)),
+                    ExerciseDetailsSetUi(
+                        1,
+                        "-25",
+                        8,
+                        Weight.kilograms(68.28f),
+                        OneRmChange.Improved(
+                            OneRmChange.How.Assistance(Weight.kilograms(5f)),
+                        ),
+                    ),
+                    ExerciseDetailsSetUi(
+                        2,
+                        "0",
+                        6,
+                        Weight.kilograms(92.9f),
+                        OneRmChange.Maintained,
+                    ),
                 ),
             ),
         ),
@@ -190,14 +217,26 @@ private fun lastTwelveSessionsDetails(): ExerciseDetailsUiState.Content =
                 dateLabel = "18 Oct 2026",
                 planName = "Arms",
                 sets = listOf(
-                    ExerciseDetailsSetUi(1, "45", 8, Weight.kilograms(56.25f)),
+                    ExerciseDetailsSetUi(
+                        1,
+                        "45",
+                        8,
+                        Weight.kilograms(56.25f),
+                        OneRmChange.Improved(OneRmChange.How.OneRm(Weight.kilograms(4.25f))),
+                    ),
                 ),
             ),
             ExerciseDetailsSessionUi(
                 dateLabel = "3 Apr 2026",
                 planName = "Arms",
                 sets = listOf(
-                    ExerciseDetailsSetUi(1, "42", 8, Weight.kilograms(52f)),
+                    ExerciseDetailsSetUi(
+                        1,
+                        "42",
+                        8,
+                        Weight.kilograms(52f),
+                        OneRmChange.Improved(OneRmChange.How.OneRm(Weight.kilograms(2f))),
+                    ),
                 ),
             ),
             ExerciseDetailsSessionUi(
