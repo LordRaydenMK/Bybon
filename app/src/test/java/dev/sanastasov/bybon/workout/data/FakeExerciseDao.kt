@@ -1,13 +1,17 @@
 package dev.sanastasov.bybon.workout.data
 
+import dev.sanastasov.bybon.workout.domain.ExerciseSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 class FakeExerciseDao : ExerciseDao {
 
     private val rows = MutableStateFlow<List<ExerciseEntity>>(emptyList())
     private var catalogCommit: String? = null
+    var timesPerformed: Flow<Map<String, Int>> = flowOf(emptyMap())
 
     override fun observeAll(): Flow<List<ExerciseEntity>> = rows
 
@@ -16,6 +20,28 @@ class FakeExerciseDao : ExerciseDao {
             val wanted = exerciseIds.toSet()
             list.filter { it.id in wanted }
         }
+
+    override fun observeAll(sort: String): Flow<List<ExerciseEntity>> = ordered(sort) { it }
+
+    override fun observeExercisesByIds(
+        exerciseIds: List<String>,
+        sort: String,
+    ): Flow<List<ExerciseEntity>> = ordered(sort) { list ->
+        val wanted = exerciseIds.toSet()
+        list.filter { it.id in wanted }
+    }
+
+    private fun ordered(
+        sort: String,
+        select: (List<ExerciseEntity>) -> List<ExerciseEntity>,
+    ): Flow<List<ExerciseEntity>> = combine(rows, timesPerformed) { list, counts ->
+        val selected = select(list)
+        if (sort == ExerciseSort.TimesPerformed.name) {
+            selected.sortedWith(compareByDescending { counts[it.id] ?: 0 })
+        } else {
+            selected
+        }
+    }
 
     override suspend fun ids(): List<String> = rows.value.map { it.id }
 

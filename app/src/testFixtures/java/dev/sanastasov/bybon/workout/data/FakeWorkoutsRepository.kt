@@ -2,6 +2,8 @@ package dev.sanastasov.bybon.workout.data
 
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
+import dev.sanastasov.bybon.workout.domain.ExerciseSort
+import dev.sanastasov.bybon.workout.domain.ExerciseState
 import dev.sanastasov.bybon.workout.domain.ImportHistoryResult
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.WorkoutPlan
@@ -17,6 +19,7 @@ import java.time.LocalDate
 import java.util.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
@@ -32,12 +35,21 @@ class FakeWorkoutsRepository(
     private val sessions = MutableStateFlow(initialSessions)
     private val bodyWeights = MutableStateFlow(initialBodyWeights)
 
-    override fun exercises(exerciseIds: Set<String>?): Flow<List<ExerciseDefinition>> =
-        if (exerciseIds == null) {
-            exercises
-        } else {
-            exercises.map { list -> list.filter { it.id in exerciseIds } }
+    override fun exercises(
+        exerciseIds: Set<String>?,
+        sort: ExerciseSort,
+    ): Flow<List<ExerciseDefinition>> {
+        val listed = exercises.map { list ->
+            if (exerciseIds == null) list else list.filter { it.id in exerciseIds }
         }
+        return when (sort) {
+            ExerciseSort.Catalog -> listed
+            ExerciseSort.TimesPerformed -> combine(listed, sessions) { list, sessionList ->
+                val timesPerformed = sessionList.timesPerformedByExercise()
+                list.sortedWith(compareByDescending { timesPerformed[it.id] ?: 0 })
+            }
+        }
+    }
 
     override fun workoutPlans(
         filter: WorkoutPlansFilter,
@@ -168,4 +180,12 @@ class FakeWorkoutsRepository(
     fun emitSessions(value: List<WorkoutSession>) {
         sessions.value = value
     }
+
+    private fun List<WorkoutSession>.timesPerformedByExercise(): Map<String, Int> =
+        flatMap { session ->
+            session.exercises
+                .filter { it.state == ExerciseState.Completed }
+                .map { it.id }
+                .distinct()
+        }.groupingBy { it }.eachCount()
 }

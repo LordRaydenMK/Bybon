@@ -1,8 +1,8 @@
 package dev.sanastasov.bybon.workout.ui.library
 
 import dev.sanastasov.bybon.ui.stateInWhileInForeground
+import dev.sanastasov.bybon.workout.domain.ExerciseSort
 import dev.sanastasov.bybon.workout.domain.WorkoutsRepository
-import dev.sanastasov.bybon.workout.domain.timesPerformedByExercise
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -26,17 +26,15 @@ class ExerciseLibraryViewModel(
     private val filters = MutableStateFlow(ExerciseLibraryFilters())
 
     val uiState: StateFlow<ExerciseLibraryUiState> = combine(
-        repository.exercises(),
-        repository.workoutSessions(),
+        repository.exercises(sort = ExerciseSort.TimesPerformed),
         selectedExerciseId,
         filters,
-    ) { exercises, sessions, selectedId, currentFilters ->
+    ) { exercises, selectedId, currentFilters ->
         exercises.toLibraryUiState(
             selectedExerciseId = selectedId,
             filters = currentFilters,
             existingExerciseIds = existingExerciseIds,
             picker = picker,
-            timesPerformed = sessions.timesPerformedByExercise(),
         )
     }.stateInWhileInForeground(coroutineScope, ExerciseLibraryUiState())
 

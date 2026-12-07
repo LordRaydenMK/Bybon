@@ -48,7 +48,7 @@ class ExerciseLibraryUiTest {
     }
 
     @Test
-    fun `keeps catalog order when exercises were performed the same number of times`() {
+    fun `keeps catalog order within a body part`() {
         val first = ExerciseDefinition(
             "curl-db",
             "Curl DB",
@@ -63,54 +63,9 @@ class ExerciseLibraryUiTest {
             Equipment.Machine,
             Mechanic.Isolation,
         )
-        val groups = listOf(first, second).groupedByBodyPart(
-            timesPerformed = mapOf("curl-db" to 3, "curl-machine" to 3),
-        )
+        val groups = listOf(first, second).groupedByBodyPart()
 
         assert(groups.single().exercises.map { it.id } == listOf("curl-db", "curl-machine"))
-    }
-
-    @Test
-    fun `orders exercises performed more often first within a body part`() {
-        val rareCurl = ExerciseDefinition(
-            "curl-db",
-            "Curl DB",
-            BodyPart.UpperArms,
-            Equipment.Dumbbell,
-            Mechanic.Isolation,
-        )
-        val oftenCurl = ExerciseDefinition(
-            "curl-machine",
-            "Curl Machine",
-            BodyPart.UpperArms,
-            Equipment.Machine,
-            Mechanic.Isolation,
-        )
-        val oftenBench = ExerciseDefinition(
-            "bench",
-            "Bench",
-            BodyPart.Chest,
-            Equipment.Barbell,
-            Mechanic.Compound,
-        )
-        val timesPerformed = mapOf("curl-machine" to 4, "curl-db" to 1, "bench" to 9)
-        val groups = listOf(rareCurl, oftenCurl, oftenBench).groupedByBodyPart(
-            timesPerformed = timesPerformed,
-        )
-
-        assert(groups.map { it.bodyPart } == listOf(BodyPart.UpperArms, BodyPart.Chest))
-        assert(groups[0].exercises.map { it.id } == listOf("curl-machine", "curl-db"))
-        assert(groups[1].exercises.single().id == "bench")
-
-        val browse = listOf(rareCurl, oftenCurl, oftenBench).toLibraryUiState(
-            picker = false,
-            timesPerformed = timesPerformed,
-        )
-        assert(!browse.picker)
-        assert(
-            browse.groups[0].exercises.map { it.id } == listOf("curl-machine", "curl-db"),
-        )
-        assert(browse.groups.flatMap { it.exercises }.none { it.selectable })
     }
 
     @Test
