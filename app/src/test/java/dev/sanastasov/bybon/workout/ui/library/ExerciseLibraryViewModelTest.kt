@@ -1,12 +1,19 @@
 package dev.sanastasov.bybon.workout.ui.library
 
 import dev.sanastasov.bybon.workout.data.FakeWorkoutsRepository
+import dev.sanastasov.bybon.workout.data.completedExercise
+import dev.sanastasov.bybon.workout.data.completedSession
 import dev.sanastasov.bybon.workout.domain.BodyPart
 import dev.sanastasov.bybon.workout.domain.Equipment
+import dev.sanastasov.bybon.workout.domain.SetState
+import dev.sanastasov.bybon.workout.domain.WorkoutExercise
+import dev.sanastasov.bybon.workout.domain.WorkoutSession
+import dev.sanastasov.bybon.workout.domain.catalogExercise
 import dev.sanastasov.bybon.workout.domain.catalogExercises
 import dev.sanastasov.bybon.workout.domain.fullBodyA
 import dev.sanastasov.bybon.workout.domain.label
 import dev.sanastasov.bybon.workout.domain.libraryUrl
+import java.time.LocalDateTime
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -48,6 +55,50 @@ class ExerciseLibraryViewModelTest {
             state.groups.flatMap { it.exercises }.none { exercise ->
                 exercise.id in fullBodyA.sets.map { it.exercise.id }
             },
+        )
+    }
+
+    @Test
+    fun `orders exercises performed more often first within a muscle group`() = runTest {
+        val curl = catalogExercise("incline-db-curl")
+        val machineCurl = catalogExercise("machine-bicep-curl")
+        val unfinishedCurl = completedExercise("incline-db-curl", 12f to 12).notStarted()
+        val viewModel = ExerciseLibraryViewModel(
+            existingExerciseIds = emptyList(),
+            repository = FakeWorkoutsRepository(
+                initialExercises = listOf(curl, machineCurl),
+                initialSessions = listOf(
+                    armsSession(
+                        LocalDateTime.of(2026, 1, 1, 10, 0),
+                        completedExercise("machine-bicep-curl", 20f to 10),
+                    ),
+                    armsSession(
+                        LocalDateTime.of(2026, 1, 3, 10, 0),
+                        completedExercise("machine-bicep-curl", 22f to 10),
+                    ),
+                    armsSession(
+                        LocalDateTime.of(2026, 1, 2, 10, 0),
+                        completedExercise("incline-db-curl", 12f to 12),
+                    ),
+                    armsSession(
+                        LocalDateTime.of(2026, 1, 4, 10, 0),
+                        unfinishedCurl,
+                    ),
+                    armsSession(
+                        LocalDateTime.of(2026, 1, 5, 10, 0),
+                        unfinishedCurl,
+                    ),
+                ),
+            ),
+            coroutineScope = backgroundScope,
+        )
+
+        val state = viewModel.uiState.first { it.groups.singleOrNull()?.exercises?.size == 2 }
+
+        assert(state.groups.single().bodyPart == BodyPart.UpperArms)
+        assert(
+            state.groups.single().exercises.map { it.id } ==
+                listOf("machine-bicep-curl", "incline-db-curl"),
         )
     }
 
@@ -385,6 +436,18 @@ class ExerciseLibraryViewModelTest {
         assert(state.existingExercises.last().selected)
         assert(state.groups.flatMap { it.exercises }.none { it.id == "incline-db-curl" })
     }
+
+    private fun armsSession(startedAt: LocalDateTime, exercise: WorkoutExercise): WorkoutSession =
+        completedSession(
+            planId = "arms",
+            planName = "Arms",
+            startedAt = startedAt,
+            exercises = listOf(exercise),
+        )
+
+    private fun WorkoutExercise.notStarted(): WorkoutExercise = copy(
+        sets = sets.map { set -> set.copy(setState = SetState.NotStated) },
+    )
 
     private fun TestScope.viewModel(
         repository: FakeWorkoutsRepository = FakeWorkoutsRepository(

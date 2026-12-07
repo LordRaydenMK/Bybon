@@ -5,6 +5,7 @@ import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
 import dev.sanastasov.bybon.workout.domain.label
 import dev.sanastasov.bybon.workout.domain.libraryUrl
+import dev.sanastasov.bybon.workout.domain.orderedByTimesPerformed
 import okhttp3.HttpUrl
 
 const val EXERCISE_LIBRARY_RESULT_KEY = "exercise_id"
@@ -125,14 +126,19 @@ fun List<ExerciseDefinition>.toLibraryUiState(
     filters: ExerciseLibraryFilters = ExerciseLibraryFilters(),
     existingExerciseIds: List<String> = emptyList(),
     picker: Boolean = true,
+    timesPerformed: Map<String, Int> = emptyMap(),
 ): ExerciseLibraryUiState {
     val bodyPartChips = filters.toBodyPartChips()
     val equipmentChips = filters.toEquipmentChips()
     if (!picker) {
         return ExerciseLibraryUiState(
-            groups = matching(filters).groupedByBodyPart().map { group ->
-                group.copy(exercises = group.exercises.map { it.copy(selectable = false) })
-            },
+            groups = matching(filters)
+                .groupedByBodyPart(timesPerformed = timesPerformed)
+                .map { group ->
+                    group.copy(
+                        exercises = group.exercises.map { it.copy(selectable = false) },
+                    )
+                },
             bodyPartChips = bodyPartChips,
             equipmentChips = equipmentChips,
             picker = false,
@@ -144,7 +150,7 @@ fun List<ExerciseDefinition>.toLibraryUiState(
         existingExercises = existingExerciseIds.toExistingItems(this, pendingId),
         groups = matching(filters)
             .filter { it.id !in existingIdSet && it.id != pendingId }
-            .groupedByBodyPart(pendingId),
+            .groupedByBodyPart(pendingId, timesPerformed),
         bodyPartChips = bodyPartChips,
         equipmentChips = equipmentChips,
         selectedExerciseId = pendingId,
@@ -175,13 +181,16 @@ fun List<ExerciseDefinition>.matching(filters: ExerciseLibraryFilters): List<Exe
 
 fun List<ExerciseDefinition>.groupedByBodyPart(
     selectedExerciseId: String? = null,
+    timesPerformed: Map<String, Int> = emptyMap(),
 ): List<ExerciseLibraryGroup> {
     val byGroup = groupBy { it.bodyPart }
     return BodyPart.entries.mapNotNull { bodyPart ->
         byGroup[bodyPart]?.let { exercises ->
             ExerciseLibraryGroup(
                 bodyPart = bodyPart,
-                exercises = exercises.map { it.toLibraryItem(selectedExerciseId) },
+                exercises = exercises
+                    .orderedByTimesPerformed(timesPerformed)
+                    .map { it.toLibraryItem(selectedExerciseId) },
             )
         }
     }
