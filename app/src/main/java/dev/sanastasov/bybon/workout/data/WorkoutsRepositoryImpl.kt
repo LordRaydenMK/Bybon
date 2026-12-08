@@ -73,10 +73,18 @@ class WorkoutsRepositoryImpl internal constructor(
         sort: ExerciseSort,
     ): Flow<List<ExerciseDefinition>> = flow {
         ensureCatalog()
-        val rows = if (exerciseIds == null) {
-            exerciseDao.observeAll(sort.name)
-        } else {
-            exerciseDao.observeExercisesByIds(exerciseIds.toList(), sort.name)
+        val rows = when (sort) {
+            ExerciseSort.Catalog -> if (exerciseIds == null) {
+                exerciseDao.observeAll()
+            } else {
+                exerciseDao.observeExercisesByIds(exerciseIds.toList())
+            }
+
+            ExerciseSort.TimesPerformed -> if (exerciseIds == null) {
+                exerciseDao.observeAllByTimesPerformed()
+            } else {
+                exerciseDao.observeExercisesByIdsByTimesPerformed(exerciseIds.toList())
+            }
         }
         emitAll(rows.map { entities -> entities.map { it.toDefinition() } })
     }.flowOn(defaultDispatcher)

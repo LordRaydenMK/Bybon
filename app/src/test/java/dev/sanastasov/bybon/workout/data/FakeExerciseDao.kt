@@ -1,6 +1,5 @@
 package dev.sanastasov.bybon.workout.data
 
-import dev.sanastasov.bybon.workout.domain.ExerciseSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -21,26 +20,19 @@ class FakeExerciseDao : ExerciseDao {
             list.filter { it.id in wanted }
         }
 
-    override fun observeAll(sort: String): Flow<List<ExerciseEntity>> = ordered(sort) { it }
+    override fun observeAllByTimesPerformed(): Flow<List<ExerciseEntity>> = byTimesPerformed { it }
 
-    override fun observeExercisesByIds(
+    override fun observeExercisesByIdsByTimesPerformed(
         exerciseIds: List<String>,
-        sort: String,
-    ): Flow<List<ExerciseEntity>> = ordered(sort) { list ->
+    ): Flow<List<ExerciseEntity>> = byTimesPerformed { list ->
         val wanted = exerciseIds.toSet()
         list.filter { it.id in wanted }
     }
 
-    private fun ordered(
-        sort: String,
+    private fun byTimesPerformed(
         select: (List<ExerciseEntity>) -> List<ExerciseEntity>,
     ): Flow<List<ExerciseEntity>> = combine(rows, timesPerformed) { list, counts ->
-        val selected = select(list)
-        if (sort == ExerciseSort.TimesPerformed.name) {
-            selected.sortedWith(compareByDescending { counts[it.id] ?: 0 })
-        } else {
-            selected
-        }
+        select(list).sortedWith(compareByDescending { counts[it.id] ?: 0 })
     }
 
     override suspend fun ids(): List<String> = rows.value.map { it.id }
