@@ -39,6 +39,19 @@ class FakeWorkoutSessionDao(
 
     override fun observeSets(): Flow<List<WorkoutSetEntity>> = sets
 
+    fun timesPerformedCounts(): Flow<Map<String, Int>> = combine(
+        exercises,
+        sets,
+    ) { lines, setRows ->
+        lines.mapNotNull { line ->
+            val lineSets = setRows.filter { it.sessionExerciseId == line.id }
+            val finished = lineSets.isNotEmpty() && lineSets.all { set ->
+                set.setState == SetState.Completed().storedName
+            }
+            if (finished) line.exerciseId else null
+        }.groupingBy { it }.eachCount()
+    }
+
     override fun observeActiveSession(): Flow<WorkoutSessionEntity?> = combine(
         sessions,
         exercises,

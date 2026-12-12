@@ -2,12 +2,15 @@ package dev.sanastasov.bybon.workout.data
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 class FakeExerciseDao : ExerciseDao {
 
     private val rows = MutableStateFlow<List<ExerciseEntity>>(emptyList())
     private var catalogCommit: String? = null
+    var timesPerformed: Flow<Map<String, Int>> = flowOf(emptyMap())
 
     override fun observeAll(): Flow<List<ExerciseEntity>> = rows
 
@@ -15,6 +18,11 @@ class FakeExerciseDao : ExerciseDao {
         rows.map { list ->
             val wanted = exerciseIds.toSet()
             list.filter { it.id in wanted }
+        }
+
+    override fun observeAllByTimesPerformed(): Flow<List<ExerciseEntity>> =
+        combine(rows, timesPerformed) { list, counts ->
+            list.sortedWith(compareByDescending { counts[it.id] ?: 0 })
         }
 
     override suspend fun ids(): List<String> = rows.value.map { it.id }

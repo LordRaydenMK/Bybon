@@ -6,7 +6,9 @@ import dev.sanastasov.bybon.bodyweight.data.WeightEntryEntity
 import dev.sanastasov.bybon.workout.domain.BodyPart
 import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
+import dev.sanastasov.bybon.workout.domain.ExerciseSort
 import dev.sanastasov.bybon.workout.domain.Mechanic
+import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
 import dev.sanastasov.bybon.workout.domain.WorkoutPlansFilter
@@ -65,6 +67,46 @@ class WorkoutsRepositoryImplTest {
     fun `exercises returns nothing for an empty id set`() = runTest {
         assert(repository().exercises(emptySet()).first().isEmpty())
     }
+
+    @Test
+    fun `times performed sort counts finished exercises and keeps catalog order on ties`() =
+        runTest {
+            val repository = repository()
+            val ids = setOf("incline-db-curl", "machine-bicep-curl")
+            val catalogOrder = repository.exercises(ids).first().map { it.id }
+            repository.importHistory(
+                plans = emptyList(),
+                sessions = listOf(
+                    performed("machine-bicep-curl", LocalDateTime.of(2026, 1, 1, 10, 0)),
+                    performed("machine-bicep-curl", LocalDateTime.of(2026, 1, 2, 10, 0)),
+                    performed("incline-db-curl", LocalDateTime.of(2026, 1, 3, 10, 0)),
+                    performed(
+                        "incline-db-curl",
+                        LocalDateTime.of(2026, 1, 4, 10, 0),
+                        completed = false,
+                    ),
+                ),
+                exercises = emptyList(),
+            )
+
+            assert(
+                repository.exercises(ids, ExerciseSort.TimesPerformed).first().map { it.id } ==
+                    listOf("machine-bicep-curl", "incline-db-curl"),
+            )
+            assert(repository.exercises(ids).first().map { it.id } == catalogOrder)
+
+            repository.importHistory(
+                plans = emptyList(),
+                sessions = listOf(
+                    performed("incline-db-curl", LocalDateTime.of(2026, 1, 5, 10, 0)),
+                ),
+                exercises = emptyList(),
+            )
+            assert(
+                repository.exercises(ids, ExerciseSort.TimesPerformed).first().map { it.id } ==
+                    catalogOrder,
+            )
+        }
 
     @Test
     fun `seeds built-in plan exercises before the rest of the catalog`() = runTest {
@@ -721,15 +763,40 @@ class WorkoutsRepositoryImplTest {
         catalog: List<ExerciseDefinition> = catalogExercises,
         repdbCommit: String = repdbCatalogCommit,
         defaultDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
-    ): WorkoutsRepository = WorkoutsRepositoryImpl(
-        exerciseDao = exerciseDao,
-        workoutPlanDao = workoutPlanDao,
-        workoutSessionDao = workoutSessionDao,
-        weightDao = weightDao,
-        catalog = catalog,
-        repdbCommit = repdbCommit,
-        defaultDispatcher = defaultDispatcher,
-    )
+    ): WorkoutsRepository {
+        if (exerciseDao is FakeExerciseDao && workoutSessionDao is FakeWorkoutSessionDao) {
+            exerciseDao.timesPerformed = workoutSessionDao.timesPerformedCounts()
+        }
+        return WorkoutsRepositoryImpl(
+            exerciseDao = exerciseDao,
+            workoutPlanDao = workoutPlanDao,
+            workoutSessionDao = workoutSessionDao,
+            weightDao = weightDao,
+            catalog = catalog,
+            repdbCommit = repdbCommit,
+            defaultDispatcher = defaultDispatcher,
+        )
+    }
+
+    private fun performed(
+        exerciseId: String,
+        startedAt: LocalDateTime,
+        completed: Boolean = true,
+    ): WorkoutSession {
+        val exercise = completedExercise(exerciseId, 20f to 10).let { line ->
+            if (completed) {
+                line
+            } else {
+                line.copy(sets = line.sets.map { it.copy(setState = SetState.NotStated) })
+            }
+        }
+        return completedSession(
+            planId = "full-body-a",
+            planName = "Full Body A",
+            startedAt = startedAt,
+            exercises = listOf(exercise),
+        )
+    }
 
     private fun catalogAfterBuiltInPlans(
         catalog: List<ExerciseDefinition> = catalogExercises,

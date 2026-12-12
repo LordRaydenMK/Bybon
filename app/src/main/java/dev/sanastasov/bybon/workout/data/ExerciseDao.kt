@@ -16,6 +16,28 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercise WHERE id IN (:exerciseIds) ORDER BY rowid")
     fun observeExercisesByIds(exerciseIds: List<String>): Flow<List<ExerciseEntity>>
 
+    // A session counts once when every set of that exercise is completed.
+    @Query(
+        """
+        SELECT * FROM exercise
+        ORDER BY (
+            SELECT COUNT(*)
+            FROM workout_session_exercise se
+            WHERE se.exercise_id = exercise.id
+              AND EXISTS (
+                  SELECT 1 FROM workout_set ws
+                  WHERE ws.session_exercise_id = se.id
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM workout_set ws
+                  WHERE ws.session_exercise_id = se.id
+                    AND ws.set_state != 'Completed'
+              )
+        ) DESC, rowid
+        """,
+    )
+    fun observeAllByTimesPerformed(): Flow<List<ExerciseEntity>>
+
     @Query("SELECT id FROM exercise")
     suspend fun ids(): List<String>
 

@@ -6,6 +6,7 @@ import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.bodyweight.data.WeightDao
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
+import dev.sanastasov.bybon.workout.domain.ExerciseSort
 import dev.sanastasov.bybon.workout.domain.ImportHistoryResult
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.WorkoutPlan
@@ -67,14 +68,30 @@ class WorkoutsRepositoryImpl internal constructor(
     @Volatile
     private var seededCommit: String? = null
 
-    override fun exercises(exerciseIds: Set<String>?): Flow<List<ExerciseDefinition>> = flow {
+    override fun exercises(
+        exerciseIds: Set<String>?,
+        sort: ExerciseSort,
+    ): Flow<List<ExerciseDefinition>> = flow {
         ensureCatalog()
-        val rows = if (exerciseIds == null) {
-            exerciseDao.observeAll()
-        } else {
-            exerciseDao.observeExercisesByIds(exerciseIds.toList())
+        val rows = when (sort) {
+            ExerciseSort.Catalog -> if (exerciseIds == null) {
+                exerciseDao.observeAll()
+            } else {
+                exerciseDao.observeExercisesByIds(exerciseIds.toList())
+            }
+
+            ExerciseSort.TimesPerformed -> exerciseDao.observeAllByTimesPerformed()
         }
-        emitAll(rows.map { entities -> entities.map { it.toDefinition() } })
+        emitAll(
+            rows.map { entities ->
+                val selected = if (exerciseIds == null || sort == ExerciseSort.Catalog) {
+                    entities
+                } else {
+                    entities.filter { it.id in exerciseIds }
+                }
+                selected.map { it.toDefinition() }
+            },
+        )
     }.flowOn(defaultDispatcher)
 
     override fun workoutPlans(
