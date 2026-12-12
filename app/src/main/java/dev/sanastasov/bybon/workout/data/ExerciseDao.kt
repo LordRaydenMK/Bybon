@@ -19,52 +19,24 @@ interface ExerciseDao {
     // A session counts once when every set of that exercise is completed.
     @Query(
         """
-        SELECT exercise.*
-        FROM exercise
-        LEFT JOIN (
-            SELECT se.exercise_id AS exercise_id,
-                   COUNT(*) AS times_performed
+        SELECT * FROM exercise
+        ORDER BY (
+            SELECT COUNT(*)
             FROM workout_session_exercise se
-            WHERE EXISTS (
-                SELECT 1 FROM workout_set ws
-                WHERE ws.session_exercise_id = se.id
-            )
-            AND NOT EXISTS (
-                SELECT 1 FROM workout_set ws
-                WHERE ws.session_exercise_id = se.id
-                  AND ws.set_state != 'Completed'
-            )
-            GROUP BY se.exercise_id
-        ) performed ON performed.exercise_id = exercise.id
-        ORDER BY COALESCE(performed.times_performed, 0) DESC, exercise.rowid
+            WHERE se.exercise_id = exercise.id
+              AND EXISTS (
+                  SELECT 1 FROM workout_set ws
+                  WHERE ws.session_exercise_id = se.id
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM workout_set ws
+                  WHERE ws.session_exercise_id = se.id
+                    AND ws.set_state != 'Completed'
+              )
+        ) DESC, rowid
         """,
     )
     fun observeAllByTimesPerformed(): Flow<List<ExerciseEntity>>
-
-    @Query(
-        """
-        SELECT exercise.*
-        FROM exercise
-        LEFT JOIN (
-            SELECT se.exercise_id AS exercise_id,
-                   COUNT(*) AS times_performed
-            FROM workout_session_exercise se
-            WHERE EXISTS (
-                SELECT 1 FROM workout_set ws
-                WHERE ws.session_exercise_id = se.id
-            )
-            AND NOT EXISTS (
-                SELECT 1 FROM workout_set ws
-                WHERE ws.session_exercise_id = se.id
-                  AND ws.set_state != 'Completed'
-            )
-            GROUP BY se.exercise_id
-        ) performed ON performed.exercise_id = exercise.id
-        WHERE exercise.id IN (:exerciseIds)
-        ORDER BY COALESCE(performed.times_performed, 0) DESC, exercise.rowid
-        """,
-    )
-    fun observeExercisesByIdsByTimesPerformed(exerciseIds: List<String>): Flow<List<ExerciseEntity>>
 
     @Query("SELECT id FROM exercise")
     suspend fun ids(): List<String>

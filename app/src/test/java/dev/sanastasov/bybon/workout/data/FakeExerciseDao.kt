@@ -20,20 +20,10 @@ class FakeExerciseDao : ExerciseDao {
             list.filter { it.id in wanted }
         }
 
-    override fun observeAllByTimesPerformed(): Flow<List<ExerciseEntity>> = byTimesPerformed { it }
-
-    override fun observeExercisesByIdsByTimesPerformed(
-        exerciseIds: List<String>,
-    ): Flow<List<ExerciseEntity>> = byTimesPerformed { list ->
-        val wanted = exerciseIds.toSet()
-        list.filter { it.id in wanted }
-    }
-
-    private fun byTimesPerformed(
-        select: (List<ExerciseEntity>) -> List<ExerciseEntity>,
-    ): Flow<List<ExerciseEntity>> = combine(rows, timesPerformed) { list, counts ->
-        select(list).sortedWith(compareByDescending { counts[it.id] ?: 0 })
-    }
+    override fun observeAllByTimesPerformed(): Flow<List<ExerciseEntity>> =
+        combine(rows, timesPerformed) { list, counts ->
+            list.sortedWith(compareByDescending { counts[it.id] ?: 0 })
+        }
 
     override suspend fun ids(): List<String> = rows.value.map { it.id }
 

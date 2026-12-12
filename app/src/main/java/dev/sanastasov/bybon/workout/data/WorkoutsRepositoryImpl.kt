@@ -80,13 +80,18 @@ class WorkoutsRepositoryImpl internal constructor(
                 exerciseDao.observeExercisesByIds(exerciseIds.toList())
             }
 
-            ExerciseSort.TimesPerformed -> if (exerciseIds == null) {
-                exerciseDao.observeAllByTimesPerformed()
-            } else {
-                exerciseDao.observeExercisesByIdsByTimesPerformed(exerciseIds.toList())
-            }
+            ExerciseSort.TimesPerformed -> exerciseDao.observeAllByTimesPerformed()
         }
-        emitAll(rows.map { entities -> entities.map { it.toDefinition() } })
+        emitAll(
+            rows.map { entities ->
+                val selected = if (exerciseIds == null || sort == ExerciseSort.Catalog) {
+                    entities
+                } else {
+                    entities.filter { it.id in exerciseIds }
+                }
+                selected.map { it.toDefinition() }
+            },
+        )
     }.flowOn(defaultDispatcher)
 
     override fun workoutPlans(
