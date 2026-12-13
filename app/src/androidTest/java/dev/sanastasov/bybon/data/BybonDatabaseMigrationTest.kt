@@ -92,7 +92,7 @@ class BybonDatabaseMigrationTest {
             assert(weights.single().weight == 6500)
             val phases = db.dietPhaseDao().phases().first()
             assert(phases.single().kind == "Maintain")
-            assert(db.exerciseDao().observeAll().first().isEmpty())
+            assert(db.exerciseDao().observeAll("", "").first().isEmpty())
             assert(db.exerciseDao().catalogCommit() == null)
         } finally {
             db.close()
@@ -134,7 +134,7 @@ class BybonDatabaseMigrationTest {
             assert(weights.single().weight == 6500)
             val phases = db.dietPhaseDao().phases().first()
             assert(phases.single().kind == "Maintain")
-            assert(db.exerciseDao().observeAll().first().single().id == "bench-press")
+            assert(db.exerciseDao().observeAll("", "").first().single().id == "bench-press")
             assert(db.workoutPlanDao().observePlans().first().isEmpty())
             assert(db.workoutPlanDao().observePlanExercises().first().isEmpty())
         } finally {

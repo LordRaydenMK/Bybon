@@ -53,6 +53,13 @@ class ExerciseLibraryScreenTest {
             ExerciseLibraryContent(muscleGroupFilterState(), {}, {})
         }
     }
+
+    @Test
+    fun search() {
+        paparazzi.bybonSnapshot {
+            ExerciseLibraryContent(searchState(), {}, {})
+        }
+    }
 }
 
 private fun libraryCatalog() = listOf(
@@ -79,4 +86,12 @@ private fun muscleGroupFilterState(): ExerciseLibraryUiState =
     libraryCatalog().toLibraryUiState(
         existingExerciseIds = listOf("iso-lat-row"),
         filters = ExerciseLibraryFilters(bodyParts = setOf(BodyPart.UpperArms)),
+    )
+
+private fun searchState(): ExerciseLibraryUiState =
+    listOf(
+        catalogExercise("incline-db-curl"),
+        catalogExercise("machine-bicep-curl"),
+    ).toLibraryUiState(
+        search = ExerciseLibrarySearch(query = "curl", open = true),
     )

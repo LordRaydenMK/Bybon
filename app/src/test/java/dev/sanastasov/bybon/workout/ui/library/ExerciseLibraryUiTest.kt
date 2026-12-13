@@ -379,6 +379,39 @@ class ExerciseLibraryUiTest {
     }
 
     @Test
+    fun `an active search with no groups shows the empty state`() {
+        val state = emptyList<ExerciseDefinition>().toLibraryUiState(
+            search = ExerciseLibrarySearch(query = "curl", open = true),
+        )
+
+        assert(state.showEmptyState)
+        assert(state.search.open)
+        assert(state.search.query == "curl")
+        assert(!state.showClearBodyParts)
+        assert(!state.showClearEquipment)
+    }
+
+    @Test
+    fun `a blank search query does not show the empty state`() {
+        val state = listOf(curl).toLibraryUiState(
+            search = ExerciseLibrarySearch(query = "   ", open = true),
+        )
+
+        assert(!state.showEmptyState)
+        assert(state.groups.single().exercises.single().id == "curl")
+    }
+
+    @Test
+    fun `a selected exercise missing from the list is not offered`() {
+        val state = listOf(bench).toLibraryUiState(selectedExerciseId = "curl")
+
+        assert(state.selectedExerciseId == null)
+        assert(!state.addEnabled)
+        assert(state.existingExercises.isEmpty())
+        assert(state.groups.single().exercises.single().id == "bench")
+    }
+
+    @Test
     fun `clearing muscle groups keeps equipment filters`() {
         val filters = ExerciseLibraryFilters(
             bodyParts = setOf(BodyPart.UpperArms),

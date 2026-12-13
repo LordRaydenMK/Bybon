@@ -48,7 +48,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import dev.marcellogalhardo.retained.compose.retain
 import dev.sanastasov.bybon.ui.collectEffectWithLifecycle
-import dev.sanastasov.bybon.ui.components.BybonTopAppBar
 import dev.sanastasov.bybon.ui.defaultScope
 import dev.sanastasov.bybon.ui.icons.icon
 import dev.sanastasov.bybon.workout.WorkoutModule
@@ -94,7 +93,7 @@ internal fun ExerciseLibraryContent(
 ) {
     Scaffold(
         Modifier.fillMaxSize(),
-        topBar = { BybonTopAppBar("Exercise Library", onNavigateBack) },
+        topBar = { ExerciseLibraryTopBar(state, onAction, onNavigateBack) },
         bottomBar = {
             if (state.picker) {
                 AddExerciseBar(state.addEnabled) {

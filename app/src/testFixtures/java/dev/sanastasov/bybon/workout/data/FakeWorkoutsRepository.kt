@@ -3,6 +3,7 @@ package dev.sanastasov.bybon.workout.data
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
 import dev.sanastasov.bybon.workout.domain.ExerciseSort
+import dev.sanastasov.bybon.workout.domain.matchesExerciseQuery
 import dev.sanastasov.bybon.workout.domain.ExerciseState
 import dev.sanastasov.bybon.workout.domain.ImportHistoryResult
 import dev.sanastasov.bybon.workout.domain.Weight
@@ -38,9 +39,11 @@ class FakeWorkoutsRepository(
     override fun exercises(
         exerciseIds: Set<String>?,
         sort: ExerciseSort,
+        query: String,
     ): Flow<List<ExerciseDefinition>> {
         val listed = exercises.map { list ->
-            if (exerciseIds == null) list else list.filter { it.id in exerciseIds }
+            val selected = if (exerciseIds == null) list else list.filter { it.id in exerciseIds }
+            selected.filter { it.matchesExerciseQuery(query) }
         }
         return when (sort) {
             ExerciseSort.Catalog -> listed
