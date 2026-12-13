@@ -34,13 +34,13 @@ class ExerciseSearchPersistenceTest {
     }
 
     @Test
-    fun blankQueryReturnsTheCatalog() = runBlocking {
-        assertSearch("")
+    fun blankQueryReturnsTheCatalog() {
+        runBlocking { assertSearch("") }
     }
 
     @Test
-    fun whitespaceQueryReturnsTheCatalog() = runBlocking {
-        assertSearch("   ")
+    fun whitespaceQueryReturnsTheCatalog() {
+        runBlocking { assertSearch("   ") }
     }
 
     @Test
