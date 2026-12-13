@@ -12,4 +12,6 @@
     <string name="weight_sync_failed_notification_title">Backup failed</string>
     <string name="weight_sync_failed_notification_text">The weight backup did not finish.</string>
     <string name="weight_sync_conflict_notification_title">Weights differ</string>
+    <string name="weight_sync_conflict_different_account">This phone has weights from another account.</string>
+    <string name="weight_sync_conflict_overlapping">The backup and this phone have different weights.</string>
 </resources>

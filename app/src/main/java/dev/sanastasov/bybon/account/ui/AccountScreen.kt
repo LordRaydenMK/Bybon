@@ -24,7 +24,6 @@ import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marcellogalhardo.retained.compose.retain
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
-import dev.sanastasov.bybon.bodyweight.domain.detail
 import dev.sanastasov.bybon.domain.toDisplayDate
 import dev.sanastasov.bybon.main.MainModule
 import dev.sanastasov.bybon.ui.components.BybonTopAppBar

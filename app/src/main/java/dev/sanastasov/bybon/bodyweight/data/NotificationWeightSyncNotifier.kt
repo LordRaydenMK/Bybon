@@ -8,9 +8,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import dev.sanastasov.bybon.MainActivity
 import dev.sanastasov.bybon.R
+import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncIssue
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncNotifier
-import dev.sanastasov.bybon.bodyweight.domain.detail
 
 class NotificationWeightSyncNotifier(
     private val context: Context,
@@ -58,7 +58,16 @@ class NotificationWeightSyncNotifier(
 
     private fun WeightSyncIssue.body(): String = when (this) {
         WeightSyncIssue.Failed -> context.getString(R.string.weight_sync_failed_notification_text)
-        is WeightSyncIssue.Conflict -> conflict.detail()
+
+        is WeightSyncIssue.Conflict -> when (conflict) {
+            is WeightConflict.DifferentAccount -> context.getString(
+                R.string.weight_sync_conflict_different_account,
+            )
+
+            WeightConflict.OverlappingDates -> context.getString(
+                R.string.weight_sync_conflict_overlapping,
+            )
+        }
     }
 
     companion object {

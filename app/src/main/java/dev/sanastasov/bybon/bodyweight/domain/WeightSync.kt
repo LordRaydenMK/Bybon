@@ -51,16 +51,6 @@ sealed interface WeightSyncIssue {
     ) : WeightSyncIssue
 }
 
-fun WeightConflict.detail(): String = when (this) {
-    is WeightConflict.DifferentAccount -> "This phone has weights from another account."
-    WeightConflict.OverlappingDates -> "The backup and this phone have different weights."
-}
-
-fun WeightSyncIssue.detail(): String = when (this) {
-    WeightSyncIssue.Failed -> "Backup failed"
-    is WeightSyncIssue.Conflict -> conflict.detail()
-}
-
 fun WeightSyncResult.toSyncIssue(): WeightSyncIssue? = when (this) {
     WeightSyncResult.Completed -> null
     is WeightSyncResult.Conflict -> WeightSyncIssue.Conflict(conflict)

@@ -1,5 +1,6 @@
 package dev.sanastasov.bybon.account.ui
 
+import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncIssue
 import java.time.Instant
@@ -34,6 +35,16 @@ sealed class BackupUi {
     data class PendingSince(
         val lastBackup: Instant,
     ) : BackupUi()
+}
+
+internal fun WeightSyncIssue.detail(): String = when (this) {
+    WeightSyncIssue.Failed -> "Backup failed"
+    is WeightSyncIssue.Conflict -> conflict.detail()
+}
+
+internal fun WeightConflict.detail(): String = when (this) {
+    is WeightConflict.DifferentAccount -> "This phone has weights from another account."
+    WeightConflict.OverlappingDates -> "The backup and this phone have different weights."
 }
 
 internal fun weightCountLabel(count: Int): String {

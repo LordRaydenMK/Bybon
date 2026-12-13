@@ -190,13 +190,14 @@ internal fun openAccountIfRequested(
     openAccount: OpenAccountRequest,
     handledNonce: Int,
     backStack: MutableList<Screen>,
-): Int {
-    val open = openAccount as? OpenAccountRequest.Open
-    return if (open == null || open.nonce == handledNonce) {
+): Int = when (openAccount) {
+    OpenAccountRequest.None -> handledNonce
+
+    is OpenAccountRequest.Open -> if (openAccount.nonce == handledNonce) {
         handledNonce
     } else {
         showAccount(backStack)
-        open.nonce
+        openAccount.nonce
     }
 }
 
