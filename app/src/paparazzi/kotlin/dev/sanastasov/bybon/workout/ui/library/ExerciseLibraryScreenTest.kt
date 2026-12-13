@@ -93,5 +93,5 @@ private fun searchState(): ExerciseLibraryUiState =
         catalogExercise("incline-db-curl"),
         catalogExercise("machine-bicep-curl"),
     ).toLibraryUiState(
-        search = ExerciseLibrarySearch(query = "curl", open = true),
+        search = ExerciseLibrarySearch.Open("curl"),
     )

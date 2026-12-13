@@ -5,10 +5,8 @@ internal data class ExerciseSearch(
     val compact: String,
 )
 
-internal fun String.toExerciseSearch(): ExerciseSearch? {
-    val trimmed = trim()
-    if (trimmed.isEmpty()) return null
-    val escaped = trimmed.escapeLike()
+internal fun String.toExerciseSearch(): ExerciseSearch {
+    val escaped = escapeLike()
     return ExerciseSearch(
         escaped = escaped,
         compact = escaped.replace(" ", ""),

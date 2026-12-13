@@ -426,10 +426,9 @@ class ExerciseLibraryViewModelTest {
             viewModel.onAction(ExerciseLibraryAction.OnSearchQueryChanged("pectoralis"))
 
             val filtered = viewModel.uiState.first { state ->
-                state.search.query == "pectoralis" &&
+                state.search == ExerciseLibrarySearch.Open("pectoralis") &&
                     state.existingExercises.any { it.id == "bench-press" }
             }
-            assert(filtered.search.open)
             assert(filtered.groups.flatMap { it.exercises }.none { it.id == "incline-db-curl" })
             assert(filtered.existingExercises.none { it.id == "incline-db-curl" })
             assert(filtered.selectedExerciseId == null)
@@ -438,9 +437,9 @@ class ExerciseLibraryViewModelTest {
             viewModel.onAction(ExerciseLibraryAction.OnCloseSearch)
 
             val restored = viewModel.uiState.first { state ->
-                !state.search.open && state.selectedExerciseId == "incline-db-curl"
+                state.search == ExerciseLibrarySearch.Closed &&
+                    state.selectedExerciseId == "incline-db-curl"
             }
-            assert(restored.search.query == "")
             assert(restored.addEnabled)
             assert(restored.existingExercises.last().id == "incline-db-curl")
             assert(restored.existingExercises.last().selected)
@@ -455,8 +454,7 @@ class ExerciseLibraryViewModelTest {
         viewModel.onAction(ExerciseLibraryAction.OnOpenSearch)
         viewModel.onAction(ExerciseLibraryAction.OnSearchQueryChanged("   "))
 
-        val state = viewModel.uiState.first { it.search.query == "   " }
-        assert(state.search.open)
+        val state = viewModel.uiState.first { it.search == ExerciseLibrarySearch.Open("   ") }
         assert(state.groups.map { it.bodyPart } == loaded.groups.map { it.bodyPart })
         assert(!state.showEmptyState)
     }
@@ -469,7 +467,7 @@ class ExerciseLibraryViewModelTest {
         viewModel.onAction(ExerciseLibraryAction.OnSearchQueryChanged("curl"))
         viewModel.uiState.first { state ->
             val exercises = state.groups.flatMap { it.exercises }
-            state.search.query == "curl" &&
+            state.search == ExerciseLibrarySearch.Open("curl") &&
                 exercises.any { it.id == "incline-db-curl" } &&
                 exercises.any { it.id == "machine-bicep-curl" }
         }
@@ -482,12 +480,11 @@ class ExerciseLibraryViewModelTest {
 
         val state = viewModel.uiState.first { current ->
             val exercises = current.groups.flatMap { it.exercises }
-            current.search.query == "curl" &&
+            current.search == ExerciseLibrarySearch.Open("curl") &&
                 exercises.any { it.id == "incline-db-curl" } &&
                 exercises.none { it.id == "machine-bicep-curl" }
         }
-        assert(state.search.open)
-        assert(state.search.query == "curl")
+        assert(state.search == ExerciseLibrarySearch.Open("curl"))
         assert(state.groups.flatMap { it.exercises }.all { it.equipment == Equipment.Dumbbell })
     }
 
@@ -498,8 +495,9 @@ class ExerciseLibraryViewModelTest {
         viewModel.onAction(ExerciseLibraryAction.OnOpenSearch)
         viewModel.onAction(ExerciseLibraryAction.OnSearchQueryChanged("zzzz-not-an-exercise"))
 
-        val state = viewModel.uiState.first { it.showEmptyState && it.search.query.isNotBlank() }
-        assert(state.search.open)
+        val state = viewModel.uiState.first {
+            it.showEmptyState && it.search == ExerciseLibrarySearch.Open("zzzz-not-an-exercise")
+        }
         assert(state.groups.isEmpty())
         assert(state.existingExercises.isEmpty())
         assert(!state.showClearBodyParts)

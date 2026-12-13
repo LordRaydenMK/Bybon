@@ -11,10 +11,13 @@ const val EXERCISE_LIBRARY_RESULT_KEY = "exercise_id"
 
 private const val ALREADY_ADDED_HEADER = "Already added"
 
-data class ExerciseLibrarySearch(
-    val query: String = "",
-    val open: Boolean = false,
-)
+sealed class ExerciseLibrarySearch {
+    data object Closed : ExerciseLibrarySearch()
+
+    data class Open(
+        val query: String,
+    ) : ExerciseLibrarySearch()
+}
 
 data class ExerciseLibraryUiState(
     val existingExercises: List<ExerciseLibraryItemUi> = emptyList(),
@@ -23,7 +26,7 @@ data class ExerciseLibraryUiState(
     val equipmentChips: List<ExerciseLibraryFilterChipUi> = emptyList(),
     val selectedExerciseId: String? = null,
     val picker: Boolean = true,
-    val search: ExerciseLibrarySearch = ExerciseLibrarySearch(),
+    val search: ExerciseLibrarySearch = ExerciseLibrarySearch.Closed,
 ) {
     val addEnabled: Boolean get() = picker && selectedExerciseId != null
 
@@ -35,7 +38,10 @@ data class ExerciseLibraryUiState(
 
     val showEmptyState: Boolean
         get() = groups.isEmpty() &&
-            (showClearBodyParts || showClearEquipment || search.query.isNotBlank())
+            (showClearBodyParts || showClearEquipment || openQuery.isNotBlank())
+
+    private val openQuery: String
+        get() = (search as? ExerciseLibrarySearch.Open)?.query.orEmpty()
 
     val existingHeader: String?
         get() = if (existingExercises.isNotEmpty()) ALREADY_ADDED_HEADER else null
@@ -140,7 +146,7 @@ fun List<ExerciseDefinition>.toLibraryUiState(
     filters: ExerciseLibraryFilters = ExerciseLibraryFilters(),
     existingExerciseIds: List<String> = emptyList(),
     picker: Boolean = true,
-    search: ExerciseLibrarySearch = ExerciseLibrarySearch(),
+    search: ExerciseLibrarySearch = ExerciseLibrarySearch.Closed,
 ): ExerciseLibraryUiState {
     val bodyPartChips = filters.toBodyPartChips()
     val equipmentChips = filters.toEquipmentChips()

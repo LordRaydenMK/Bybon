@@ -27,13 +27,13 @@ class ExerciseLibraryViewModel(
 
     private val selectedExerciseId = MutableStateFlow<String?>(null)
     private val filters = MutableStateFlow(ExerciseLibraryFilters())
-    private val search = MutableStateFlow(ExerciseLibrarySearch())
+    private val search = MutableStateFlow<ExerciseLibrarySearch>(ExerciseLibrarySearch.Closed)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val listedExercises = search.flatMapLatest { current ->
         repository.exercises(
             sort = ExerciseSort.TimesPerformed,
-            query = current.query,
+            query = current.text,
         ).map { exercises -> exercises to current }
     }
 
@@ -75,13 +75,24 @@ class ExerciseLibraryViewModel(
                 _effects.trySend(ExerciseLibraryEffect.OpenExerciseDetails(action.exerciseId))
 
             is ExerciseLibraryAction.OnOpenSearch ->
-                search.update { it.copy(open = true) }
+                search.update { current ->
+                    when (current) {
+                        is ExerciseLibrarySearch.Open -> current
+                        ExerciseLibrarySearch.Closed -> ExerciseLibrarySearch.Open("")
+                    }
+                }
 
             is ExerciseLibraryAction.OnCloseSearch ->
-                search.value = ExerciseLibrarySearch()
+                search.value = ExerciseLibrarySearch.Closed
 
             is ExerciseLibraryAction.OnSearchQueryChanged ->
-                search.update { it.copy(query = action.query) }
+                search.value = ExerciseLibrarySearch.Open(action.query)
         }
     }
 }
+
+private val ExerciseLibrarySearch.text: String
+    get() = when (this) {
+        ExerciseLibrarySearch.Closed -> ""
+        is ExerciseLibrarySearch.Open -> query
+    }

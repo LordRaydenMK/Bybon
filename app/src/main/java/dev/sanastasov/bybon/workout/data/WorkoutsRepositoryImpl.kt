@@ -74,7 +74,7 @@ class WorkoutsRepositoryImpl internal constructor(
         query: String,
     ): Flow<List<ExerciseDefinition>> = flow {
         ensureCatalog()
-        val search = query.toExerciseSearch()
+        val search = query.trim().takeIf { it.isNotEmpty() }?.toExerciseSearch()
         val escapedQuery = search?.escaped.orEmpty()
         val compactQuery = search?.compact.orEmpty()
         val rows = when (sort) {

@@ -1,7 +1,6 @@
 package dev.sanastasov.bybon.workout.ui.library
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,21 +32,23 @@ internal fun ExerciseLibraryTopBar(
     onAction: (ExerciseLibraryAction) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    val searchOpen = state.search.open
+    val search = state.search
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(searchOpen) {
-        if (searchOpen) {
+    LaunchedEffect(search is ExerciseLibrarySearch.Open) {
+        if (search is ExerciseLibrarySearch.Open) {
             focusRequester.requestFocus()
         } else {
             focusManager.clearFocus()
             keyboard?.hide()
         }
     }
-    CloseSearchOnBack(searchOpen) { onAction(ExerciseLibraryAction.OnCloseSearch) }
+    BackHandler(enabled = search is ExerciseLibrarySearch.Open) {
+        onAction(ExerciseLibraryAction.OnCloseSearch)
+    }
     val onBack = {
-        if (searchOpen) {
+        if (search is ExerciseLibrarySearch.Open) {
             onAction(ExerciseLibraryAction.OnCloseSearch)
         } else {
             onNavigateBack()
@@ -56,7 +57,7 @@ internal fun ExerciseLibraryTopBar(
     BybonTopAppBar(
         onBackClicked = onBack,
         actions = {
-            if (searchOpen) {
+            if (search is ExerciseLibrarySearch.Open) {
                 IconButton(onClick = { onAction(ExerciseLibraryAction.OnCloseSearch) }) {
                     Icon(Icons.Filled.Close, "Close search")
                 }
@@ -67,9 +68,9 @@ internal fun ExerciseLibraryTopBar(
             }
         },
     ) {
-        if (searchOpen) {
+        if (search is ExerciseLibrarySearch.Open) {
             ExerciseSearchField(
-                query = state.search.query,
+                query = search.query,
                 focusRequester = focusRequester,
                 onQueryChange = { onAction(ExerciseLibraryAction.OnSearchQueryChanged(it)) },
             )
@@ -77,12 +78,6 @@ internal fun ExerciseLibraryTopBar(
             Text("Exercise Library")
         }
     }
-}
-
-@Composable
-private fun CloseSearchOnBack(enabled: Boolean, onClose: () -> Unit) {
-    if (LocalOnBackPressedDispatcherOwner.current == null) return
-    BackHandler(enabled = enabled, onBack = onClose)
 }
 
 @Composable

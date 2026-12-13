@@ -381,12 +381,11 @@ class ExerciseLibraryUiTest {
     @Test
     fun `an active search with no groups shows the empty state`() {
         val state = emptyList<ExerciseDefinition>().toLibraryUiState(
-            search = ExerciseLibrarySearch(query = "curl", open = true),
+            search = ExerciseLibrarySearch.Open("curl"),
         )
 
         assert(state.showEmptyState)
-        assert(state.search.open)
-        assert(state.search.query == "curl")
+        assert(state.search == ExerciseLibrarySearch.Open("curl"))
         assert(!state.showClearBodyParts)
         assert(!state.showClearEquipment)
     }
@@ -394,7 +393,7 @@ class ExerciseLibraryUiTest {
     @Test
     fun `a blank search query does not show the empty state`() {
         val state = listOf(curl).toLibraryUiState(
-            search = ExerciseLibrarySearch(query = "   ", open = true),
+            search = ExerciseLibrarySearch.Open("   "),
         )
 
         assert(!state.showEmptyState)
