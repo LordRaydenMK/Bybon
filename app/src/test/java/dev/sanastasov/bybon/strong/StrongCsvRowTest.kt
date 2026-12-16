@@ -614,8 +614,8 @@ class StrongCsvRowTest {
         assert(splitSquat.warmupSets?.map { it.weight to it.reps } == listOf(null to 6))
         assert(
             splitSquat.sets.map { it.weight to it.reps } == listOf(
-                Weight.kilograms(14f).toLoggedLoad() to 8
-            )
+                Weight.kilograms(14f).toLoggedLoad() to 8,
+            ),
         )
     }
 
