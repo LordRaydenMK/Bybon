@@ -1,9 +1,8 @@
 package dev.sanastasov.bybon.workout.ui
 
-import dev.sanastasov.bybon.workout.domain.Equipment
+import dev.sanastasov.bybon.workout.domain.LoadSign
 import dev.sanastasov.bybon.workout.domain.OneRmChange
 import dev.sanastasov.bybon.workout.domain.Weight
-import dev.sanastasov.bybon.workout.domain.isAssisted
 import dev.sanastasov.bybon.workout.domain.oneRmChange
 import java.util.*
 
@@ -11,10 +10,10 @@ const val MISSING_LOAD_LABEL = "-"
 
 fun formatOneRmKg(kg: Float): String = "%.2f".format(Locale.US, kg).trimEnd('0').trimEnd('.')
 
-fun Weight.toLoadLabel(equipment: Equipment? = null): String =
-    if (equipment?.isAssisted == true) "-$kilograms" else kilograms
+fun Weight.toLoadLabel(sign: LoadSign = LoadSign.Added): String =
+    if (sign == LoadSign.Assistance) "-$kilograms" else kilograms
 
-fun Weight.toContentLoadLabel(equipment: Equipment? = null): String = "${toLoadLabel(equipment)} kg"
+fun Weight.toContentLoadLabel(sign: LoadSign = LoadSign.Added): String = "${toLoadLabel(sign)} kg"
 
 fun Weight?.toOneRmColumnLabel(): String =
     this?.let { formatOneRmKg(it.kilogramsValue) } ?: MISSING_LOAD_LABEL
@@ -39,8 +38,8 @@ fun formatOneRmDelta(current: Weight?, previous: Weight?): String {
     }
 }
 
-fun formatLoadedSet(weight: Weight, reps: Int, equipment: Equipment? = null): String =
-    "${weight.toContentLoadLabel(equipment)} x $reps"
+fun formatLoadedSet(weight: Weight, reps: Int, sign: LoadSign = LoadSign.Added): String =
+    "${weight.toContentLoadLabel(sign)} x $reps"
 
 fun formatLoadedSet(weightKg: String, reps: Int): String = "${weightKg.toDisplayLoad()} x $reps"
 
@@ -48,10 +47,10 @@ fun formatSetPerformance(
     weight: Weight,
     reps: Int,
     oneRm: Weight?,
-    equipment: Equipment? = null,
+    sign: LoadSign = LoadSign.Added,
 ): String {
     val rm = oneRm?.let { "${it.kilograms} kg 1RM" } ?: MISSING_LOAD_LABEL
-    return "${formatLoadedSet(weight, reps, equipment)} @ $rm"
+    return "${formatLoadedSet(weight, reps, sign)} @ $rm"
 }
 
 fun formatSetPerformance(weightKg: String, reps: Int, oneRm: Weight?): String {

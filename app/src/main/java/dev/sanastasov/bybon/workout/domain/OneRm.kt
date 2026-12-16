@@ -14,15 +14,33 @@ fun estimateOneRmKg(weightKg: Float, reps: Int): Float = if (reps < 10) {
 fun estimatedOneRm(weight: Weight, reps: Int): Weight =
     Weight.kilograms(estimateOneRmKg(weight.kilogramsValue, reps))
 
+fun bodyWeightExternalLoad(
+    bodyWeight: Weight?,
+    external: Weight?,
+    sign: LoadSign,
+    blankIsBodyWeight: Boolean,
+): Weight? {
+    val known = bodyWeight ?: return null
+    return if (external == null) {
+        if (blankIsBodyWeight) known else null
+    } else {
+        when (sign) {
+            LoadSign.Assistance -> known.minusOrNull(external)
+            LoadSign.Added -> known + external
+        }
+    }
+}
+
 fun assistedEffectiveLoad(
     bodyWeight: Weight,
     assistance: Weight?,
     blankIsUnassisted: Boolean,
-): Weight? = when {
-    assistance != null -> bodyWeight.minusOrNull(assistance)
-    blankIsUnassisted -> bodyWeight
-    else -> null
-}
+): Weight? = bodyWeightExternalLoad(
+    bodyWeight = bodyWeight,
+    external = assistance,
+    sign = LoadSign.Assistance,
+    blankIsBodyWeight = blankIsUnassisted,
+)
 
 fun estimatedAssistedOneRm(
     bodyWeight: Weight,

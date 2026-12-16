@@ -1,12 +1,12 @@
 package dev.sanastasov.bybon.workout.ui
 
 import dev.sanastasov.bybon.workout.domain.ExerciseSet
-import dev.sanastasov.bybon.workout.domain.isAssisted
+import dev.sanastasov.bybon.workout.domain.usesBodyWeightLoad
 
 fun ExerciseSet.loggedLoadLabel(): String {
-    val equipment = exerciseDefinition.equipment
-    return weight?.toLoadLabel(equipment)
-        ?: if (equipment?.isAssisted == true) "0" else MISSING_LOAD_LABEL
+    val usesBodyWeight = exerciseDefinition.equipment.usesBodyWeightLoad
+    return weight?.toLoadLabel(loadSign)
+        ?: if (usesBodyWeight) "0" else MISSING_LOAD_LABEL
 }
 
 fun ExerciseSet.contentLoadLabel(): String {

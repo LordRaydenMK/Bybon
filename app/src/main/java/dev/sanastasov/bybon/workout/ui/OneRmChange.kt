@@ -11,11 +11,13 @@ fun OneRmChange.toLabel(): String = when (this) {
 private fun OneRmChange.How.improvedLabel(): String = when (this) {
     is OneRmChange.How.OneRm -> "↑ ${delta.kilograms} kg"
     is OneRmChange.How.Assistance -> "↑ ${delta.kilograms} less"
+    is OneRmChange.How.ExternalLoad -> "↑ ${delta.kilograms} kg load"
     OneRmChange.How.Reps -> "↑ reps"
 }
 
 private fun OneRmChange.How.declinedLabel(): String = when (this) {
     is OneRmChange.How.OneRm -> "↓ ${delta.kilograms} kg"
     is OneRmChange.How.Assistance -> "↓ ${delta.kilograms} more"
+    is OneRmChange.How.ExternalLoad -> "↓ ${delta.kilograms} kg load"
     OneRmChange.How.Reps -> "↓ reps"
 }

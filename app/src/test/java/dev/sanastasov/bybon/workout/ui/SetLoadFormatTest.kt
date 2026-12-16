@@ -1,7 +1,7 @@
 package dev.sanastasov.bybon.workout.ui
 
-import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseSet
+import dev.sanastasov.bybon.workout.domain.LoadSign
 import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.catalogExercise
@@ -13,8 +13,8 @@ class SetLoadFormatTest {
 
     @Test
     fun `assisted load is signed kilograms`() {
-        assert(Weight.kilograms(25).toLoadLabel(Equipment.AssistedBodyWeight) == "-25")
-        assert(Weight.kilograms(25).toLoadLabel(Equipment.Barbell) == "25")
+        assert(Weight.kilograms(25).toLoadLabel(LoadSign.Assistance) == "-25")
+        assert(Weight.kilograms(25).toLoadLabel(LoadSign.Added) == "25")
     }
 
     @Test
@@ -37,11 +37,11 @@ class SetLoadFormatTest {
         assert(bench.contentLoadLabel() == "-")
         assert(formatLoadedSet(pullUp.loggedLoadLabel(), 8) == "0 kg x 8")
         assert(
-            formatLoadedSet(Weight.kilograms(25), 8, Equipment.AssistedBodyWeight) ==
+            formatLoadedSet(Weight.kilograms(25), 8, LoadSign.Assistance) ==
                 "-25 kg x 8",
         )
         assert(
-            Weight.kilograms(25).toContentLoadLabel(Equipment.AssistedBodyWeight) == "-25 kg",
+            Weight.kilograms(25).toContentLoadLabel(LoadSign.Assistance) == "-25 kg",
         )
     }
 

@@ -22,6 +22,7 @@ import dev.sanastasov.bybon.workout.domain.removeLastWarmupSet
 import dev.sanastasov.bybon.workout.domain.requireExercise
 import dev.sanastasov.bybon.workout.domain.resetExerciseToPrevious
 import dev.sanastasov.bybon.workout.domain.resetSetToPrevious
+import dev.sanastasov.bybon.workout.domain.switchLoadSign
 import dev.sanastasov.bybon.workout.domain.toOverviewSession
 import dev.sanastasov.bybon.workout.domain.updateReps
 import dev.sanastasov.bybon.workout.domain.updateWeightFromField
@@ -255,6 +256,8 @@ class WorkoutOverviewViewModel(
 
         is WorkoutOverviewAction.OnConvertToWorkSet ->
             session.convertLastWarmupToWorkSet(action.exercise)
+
+        is WorkoutOverviewAction.OnSwitchLoadSign -> session.switchLoadSign(action.exercise)
 
         else -> session
     }

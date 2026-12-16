@@ -18,6 +18,9 @@ value class Weight(
     val kilogramsValue: Float
         get() = value / 100f
 
+    val hundredths: Int
+        get() = value
+
     operator fun plus(other: Weight): Weight = Weight(value + other.value)
 
     operator fun minus(other: Weight): Weight =

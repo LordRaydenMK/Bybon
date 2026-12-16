@@ -142,4 +142,88 @@ class WorkoutSessionWeightTest {
         val ignored = loaded.updateWeightFromField(loaded.exercises.first(), 0, "nope")
         assert(ignored.exercises.first().sets.first().weight == Weight.kilograms(80))
     }
+
+    @Test
+    fun `plus sign stores added weight and clears the assistance sign`() {
+        val session = fullBodyA.toWorkoutSession()
+        val pullUp = session.exercises.first { it.id == "assisted-pull-ups" }
+
+        val actual = session.updateWeightFromField(pullUp, 0, "+5")
+        val set = actual.exercises.first { it.id == "assisted-pull-ups" }.sets.first()
+
+        assert(set.weight == Weight.kilograms(5))
+        assert(set.loadSign == LoadSign.Added)
+        assert(
+            actual.exercises.first { it.id == "assisted-pull-ups" }.sets.all {
+                it.loadSign == LoadSign.Added && it.weight == Weight.kilograms(5)
+            },
+        )
+    }
+
+    @Test
+    fun `minus sign stores assistance on a bodyweight exercise`() {
+        val definition = ExerciseDefinition(
+            "chest-dip",
+            "Chest Dip",
+            BodyPart.Chest,
+            Equipment.Bodyweight,
+            Mechanic.Compound,
+        )
+        val exercise = WorkoutExercise(
+            exerciseDefinition = definition,
+            repRange = 6..10,
+            sets = listOf(
+                ExerciseSet(definition, null, 8, SetState.NotStated),
+                ExerciseSet(definition, null, 8, SetState.NotStated),
+            ),
+        )
+        val session = fullBodyA.toWorkoutSession().copy(exercises = listOf(exercise))
+
+        val actual = session.updateWeightFromField(exercise, 0, "-10")
+        val sets = actual.exercises.single().sets
+
+        assert(sets[0].weight == Weight.kilograms(10))
+        assert(sets[0].loadSign == LoadSign.Assistance)
+        assert(sets[1].weight == Weight.kilograms(10))
+        assert(sets[1].loadSign == LoadSign.Assistance)
+    }
+
+    @Test
+    fun `digits keep the current sign and a bare sign clears the magnitude`() {
+        val session = fullBodyA.toWorkoutSession()
+        val pullUp = session.exercises.first { it.id == "assisted-pull-ups" }
+        val assisted = session.updateWeightFromField(pullUp, 0, "20")
+        val first = assisted.exercises.first { it.id == "assisted-pull-ups" }.sets.first()
+        assert(first.weight == Weight.kilograms(20))
+        assert(first.loadSign == LoadSign.Assistance)
+
+        val cleared = assisted.updateWeightFromField(
+            assisted.exercises.first { it.id == "assisted-pull-ups" },
+            0,
+            "+",
+        )
+        val signed = cleared.exercises.first { it.id == "assisted-pull-ups" }.sets.first()
+        assert(signed.weight == null)
+        assert(signed.loadSign == LoadSign.Added)
+        assert(
+            cleared.exercises.first { it.id == "assisted-pull-ups" }.sets[1].loadSign ==
+                LoadSign.Assistance,
+        )
+    }
+
+    @Test
+    fun `switch load sign applies one sign to every set`() {
+        val session = fullBodyA.toWorkoutSession()
+        val pullUp = session.exercises.first { it.id == "assisted-pull-ups" }
+        val loaded = session.updateWeightFromField(pullUp, 0, "15")
+        val exercise = loaded.exercises.first { it.id == "assisted-pull-ups" }
+
+        val switched = loaded.switchLoadSign(exercise)
+
+        assert(
+            switched.exercises.first { it.id == "assisted-pull-ups" }.orderedSets.all {
+                it.loadSign == LoadSign.Added
+            },
+        )
+    }
 }

@@ -15,10 +15,10 @@ import dev.sanastasov.bybon.workout.domain.WorkoutSessionSummary
 import dev.sanastasov.bybon.workout.domain.WorkoutState
 import dev.sanastasov.bybon.workout.domain.averageWeight
 import dev.sanastasov.bybon.workout.domain.exercisePerformance
-import dev.sanastasov.bybon.workout.domain.isAssisted
 import dev.sanastasov.bybon.workout.domain.label
 import dev.sanastasov.bybon.workout.domain.latestCompletedExerciseOccurrence
 import dev.sanastasov.bybon.workout.domain.oneRmChange
+import dev.sanastasov.bybon.workout.domain.usesBodyWeightLoad
 import dev.sanastasov.bybon.workout.domain.volumeLoad
 import dev.sanastasov.bybon.workout.domain.withPreviousFrom
 import dev.sanastasov.bybon.workout.domain.workoutSessionSummary
@@ -215,7 +215,7 @@ private fun WorkoutExercise.toSummaryExerciseUi(
     val warmups = matched.warmupSets.orEmpty().map { it.toWarmupSummaryUi() }
     val work = matched.sets.mapIndexed { index, set -> set.toWorkSummaryUi(index + 1) }
     val performance = completedSessions.exercisePerformance(id, now)
-    val assisted = exerciseDefinition.equipment?.isAssisted == true
+    val usesBodyWeight = exerciseDefinition.equipment.usesBodyWeightLoad
     val bodyWeight = matched.orderedSets.mapNotNull { it.bodyWeight }.firstOrNull()
     return WorkoutSummaryExerciseUi(
         id = id,
@@ -227,8 +227,8 @@ private fun WorkoutExercise.toSummaryExerciseUi(
         historyWindow = performance.historyWindow,
         oneRmTrend = performance.recentSessions.toOneRmTrend(),
         previous = previousOccurrence?.toPreviousUi(now),
-        bodyWeightLabel = bodyWeight?.kilograms?.let { "$it kg" }.takeIf { assisted },
-        showEffectiveLoad = assisted,
+        bodyWeightLabel = bodyWeight?.kilograms?.let { "$it kg" }.takeIf { usesBodyWeight },
+        showEffectiveLoad = usesBodyWeight,
     )
 }
 
@@ -261,7 +261,7 @@ private fun ExerciseSet.toWorkSummaryUi(number: Int): WorkoutSummarySetUi = toSu
     isWarmup = false,
     oneRm = oneRm,
     previousOneRm = previousOneRm,
-    includeEffectiveLoad = exerciseDefinition.equipment?.isAssisted == true,
+    includeEffectiveLoad = exerciseDefinition.equipment.usesBodyWeightLoad,
 )
 
 private fun ExerciseSet.toSummarySetUi(
@@ -271,9 +271,8 @@ private fun ExerciseSet.toSummarySetUi(
     previousOneRm: Weight?,
     includeEffectiveLoad: Boolean,
 ): WorkoutSummarySetUi {
-    val equipment = exerciseDefinition.equipment
-    val logged = weight?.toLoadLabel(equipment)
-        ?: "0".takeIf { equipment?.isAssisted == true }
+    val logged = weight?.toLoadLabel(loadSign)
+        ?: "0".takeIf { exerciseDefinition.equipment.usesBodyWeightLoad }
     return WorkoutSummarySetUi(
         number = number,
         weightKg = logged,

@@ -3,6 +3,7 @@ package dev.sanastasov.bybon.strong
 import dev.sanastasov.bybon.workout.domain.BodyPart
 import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
+import dev.sanastasov.bybon.workout.domain.LoadSign
 import dev.sanastasov.bybon.workout.domain.Mechanic
 import dev.sanastasov.bybon.workout.domain.PlanedExercise
 import dev.sanastasov.bybon.workout.domain.Weight
@@ -10,6 +11,7 @@ import dev.sanastasov.bybon.workout.domain.WorkoutPlan
 import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
 import dev.sanastasov.bybon.workout.domain.WorkoutState
 import dev.sanastasov.bybon.workout.domain.catalogExercises
+import dev.sanastasov.bybon.workout.domain.defaultLoadSign
 import dev.sanastasov.bybon.workout.domain.fullBodyA
 import dev.sanastasov.bybon.workout.domain.fullBodyB
 import dev.sanastasov.bybon.workout.domain.upperBodyA
@@ -566,6 +568,24 @@ class StrongCsvRowTest {
             .first { it.id == "assisted-pull-ups" }
         assert(unassisted.sets.map { it.weight to it.reps } == listOf(null to 8, null to 6))
         assert(unassisted.sets.all { it.oneRm == null })
+    }
+
+    @Test
+    fun `imports a negative strong weight as assistance`() {
+        val rows = listOf(
+            setRow("Pull Up (Assisted)", "1", -12.5, 8),
+            setRow("Dip", "1", 10.0, 8),
+        )
+
+        val result = rows.toStrongImport(plans = emptyList(), exerciseCatalog = catalog)
+
+        val exercises = result.sessionHistory.single().exercises
+        val pullUp = exercises.first { it.exerciseDefinition.name.contains("Pull") }
+        val dip = exercises.first { it.id != pullUp.id }
+        assert(pullUp.sets.single().weight == Weight.kilograms(12.5f))
+        assert(pullUp.sets.single().loadSign == LoadSign.Assistance)
+        assert(dip.sets.single().weight == Weight.kilograms(10))
+        assert(dip.sets.single().loadSign == dip.exerciseDefinition.equipment.defaultLoadSign())
     }
 
     @Test

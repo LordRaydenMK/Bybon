@@ -6,6 +6,7 @@ data class PreviousSetPerformance(
     val weight: Weight?,
     val reps: Int,
     val bodyWeight: Weight? = null,
+    val loadSign: LoadSign = LoadSign.Added,
 ) {
     init {
         require(reps > 0) { "reps must be positive" }
@@ -16,7 +17,8 @@ data class PreviousSetPerformance(
         loggedWeight = weight,
         reps = reps,
         bodyWeight = bodyWeight,
-        blankIsUnassisted = true,
+        loadSign = loadSign,
+        blankIsBodyWeight = true,
     )
 }
 
@@ -27,6 +29,7 @@ data class ExerciseSet(
     val setState: SetState,
     val previous: PreviousSetPerformance? = null,
     val bodyWeight: Weight? = null,
+    val loadSign: LoadSign = exerciseDefinition.equipment.defaultLoadSign(),
 ) {
     init {
         require(reps > 0) { "reps must be positive" }
@@ -36,20 +39,10 @@ data class ExerciseSet(
         get() = (setState as? SetState.Completed)?.at
 
     val oneRm: Weight?
-        get() = oneRmFor(weight, reps, blankIsUnassisted = setState is SetState.Completed)
+        get() = oneRmFor(weight, reps)
 
     val effectiveLoad: Weight?
-        get() = if (exerciseDefinition.equipment?.isAssisted == true) {
-            bodyWeight?.let {
-                assistedEffectiveLoad(
-                    bodyWeight = it,
-                    assistance = weight,
-                    blankIsUnassisted = setState is SetState.Completed,
-                )
-            }
-        } else {
-            weight
-        }
+        get() = effectiveLoadFor(weight, loadSign, setState is SetState.Completed)
 
     val previousOneRm: Weight?
         get() {
@@ -63,12 +56,29 @@ data class ExerciseSet(
     internal fun oneRmFor(
         loggedWeight: Weight?,
         reps: Int,
-        blankIsUnassisted: Boolean = true,
+        loadSign: LoadSign = this.loadSign,
+        blankIsBodyWeight: Boolean = setState is SetState.Completed,
     ): Weight? {
-        val equipment = exerciseDefinition.equipment ?: return loggedWeight?.let {
-            estimatedOneRm(it, reps)
+        val load = effectiveLoadFor(loggedWeight, loadSign, blankIsBodyWeight) ?: return null
+        return estimatedOneRm(load, reps)
+    }
+
+    internal fun effectiveLoadFor(
+        loggedWeight: Weight?,
+        loadSign: LoadSign,
+        blankIsBodyWeight: Boolean,
+    ): Weight? {
+        val equipment = exerciseDefinition.equipment
+        return if (equipment.usesBodyWeightLoad) {
+            bodyWeightExternalLoad(bodyWeight, loggedWeight, loadSign, blankIsBodyWeight)
+        } else {
+            loggedWeight
         }
-        return oneRmFor(equipment, loggedWeight, reps, bodyWeight, blankIsUnassisted)
+    }
+
+    internal fun externalHundredths(): Int {
+        val magnitude = weight?.hundredths ?: return 0
+        return if (loadSign == LoadSign.Assistance) -magnitude else magnitude
     }
 }
 
@@ -77,10 +87,11 @@ internal fun oneRmFor(
     loggedWeight: Weight?,
     reps: Int,
     bodyWeight: Weight?,
-    blankIsUnassisted: Boolean,
+    loadSign: LoadSign,
+    blankIsBodyWeight: Boolean,
 ): Weight? {
-    val load = if (equipment.isAssisted) {
-        bodyWeight?.let { assistedEffectiveLoad(it, loggedWeight, blankIsUnassisted) }
+    val load = if (equipment.usesBodyWeightLoad) {
+        bodyWeightExternalLoad(bodyWeight, loggedWeight, loadSign, blankIsBodyWeight)
     } else {
         loggedWeight
     } ?: return null

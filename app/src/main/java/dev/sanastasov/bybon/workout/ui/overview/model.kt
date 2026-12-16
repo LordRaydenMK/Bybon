@@ -69,6 +69,9 @@ sealed class WorkoutOverviewAction {
     data class OnConvertToWorkSet(
         val exercise: WorkoutExercise,
     ) : WorkoutOverviewAction()
+    data class OnSwitchLoadSign(
+        val exercise: WorkoutExercise,
+    ) : WorkoutOverviewAction()
     data class OnResetSet(
         val exercise: WorkoutExercise,
         val index: Int,

@@ -110,6 +110,8 @@ data class WorkoutSetEntity(
     @ColumnInfo(name = "previous_weight") val previousWeight: Int?,
     @ColumnInfo(name = "previous_reps") val previousReps: Int?,
     @ColumnInfo(name = "completed_at") val completedAt: LocalDateTime? = null,
+    @ColumnInfo(name = "load_sign", defaultValue = "1") val loadSign: Int,
+    @ColumnInfo(name = "previous_load_sign", defaultValue = "1") val previousLoadSign: Int,
 )
 
 data class WorkoutSessionIdentity(

@@ -228,7 +228,13 @@ class WorkoutSessionTest {
 
         assert(pullUp.sets.all { it.weight == null && it.reps == 8 })
         assert(pullUp.warmupSets!!.all { it.weight == null && it.reps == 6 })
-        assert(pullUp.sets.first().previous == PreviousSetPerformance(null, 8))
+        assert(
+            pullUp.sets.first().previous == PreviousSetPerformance(
+                weight = null,
+                reps = 8,
+                loadSign = LoadSign.Assistance,
+            ),
+        )
     }
 
     @Test

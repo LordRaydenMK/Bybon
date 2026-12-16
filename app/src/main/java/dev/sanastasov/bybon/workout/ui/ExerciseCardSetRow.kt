@@ -25,9 +25,10 @@ import androidx.compose.ui.unit.sp
 import dev.sanastasov.bybon.ui.components.NumberInputField
 import dev.sanastasov.bybon.ui.components.NumberInputRepsMinWidth
 import dev.sanastasov.bybon.ui.components.NumberInputWeightMinWidth
+import dev.sanastasov.bybon.workout.domain.LoadSign
 import dev.sanastasov.bybon.workout.domain.NumberedSet
 import dev.sanastasov.bybon.workout.domain.WorkoutExercise
-import dev.sanastasov.bybon.workout.domain.isAssisted
+import dev.sanastasov.bybon.workout.domain.usesBodyWeightLoad
 import kotlin.time.Duration
 
 @Composable
@@ -140,9 +141,9 @@ private fun PreviousColumn(numbered: NumberedSet, onResetSet: () -> Unit) {
     ) {
         Text(
             previous?.let {
-                val equipment = numbered.set.exerciseDefinition.equipment
-                val load = it.weight?.toLoadLabel(equipment)
-                    ?: if (equipment?.isAssisted == true) "0" else MISSING_LOAD_LABEL
+                val usesBodyWeight = numbered.set.exerciseDefinition.equipment.usesBodyWeightLoad
+                val load = it.weight?.toLoadLabel(it.loadSign)
+                    ?: if (usesBodyWeight) "0" else MISSING_LOAD_LABEL
                 "$load x ${it.reps}"
             }.orEmpty(),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
@@ -192,19 +193,27 @@ internal fun EditableWeight(
     numbered: NumberedSet,
     onEvent: (ExerciseCardEvent) -> Unit,
 ) {
-    val assisted = exercise.exerciseDefinition.equipment?.isAssisted == true
+    val usesBodyWeight = exercise.exerciseDefinition.equipment.usesBodyWeightLoad
+    val showMinus = usesBodyWeight && numbered.set.loadSign == LoadSign.Assistance
+    val field = @Composable {
+        WeightField(exercise, numbered) { weight ->
+            onEvent(
+                ExerciseCardEvent.OnWeightUpdated(weight, numbered.index, numbered.isWarmup),
+            )
+        }
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (assisted) {
+        if (showMinus) {
             Text(
                 "-",
                 style = MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center,
             )
         }
-        WeightField(exercise, numbered) { weight ->
-            onEvent(
-                ExerciseCardEvent.OnWeightUpdated(weight, numbered.index, numbered.isWarmup),
-            )
+        if (usesBodyWeight) {
+            SignedDecimalInput(field)
+        } else {
+            field()
         }
     }
 }

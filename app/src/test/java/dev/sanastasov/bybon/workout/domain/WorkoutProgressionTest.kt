@@ -143,7 +143,7 @@ class WorkoutProgressionTest {
     }
 
     @Test
-    fun `bodyweight increase only changes reps`() {
+    fun `bodyweight increase at the top of the range adds load`() {
         val definition = ExerciseDefinition(
             "push-up",
             "Push Up",
@@ -151,15 +151,25 @@ class WorkoutProgressionTest {
             Equipment.Bodyweight,
             Mechanic.Compound,
         )
-        val set = ExerciseSet(definition, Weight.kilograms(70), 10, SetState.NotStated)
+        val set = ExerciseSet(
+            definition,
+            Weight.kilograms(70),
+            10,
+            SetState.NotStated,
+            bodyWeight = Weight.kilograms(80),
+        )
         val range = 8..10
 
         val atTop = set.adjust(range, Equipment.Bodyweight.weightIncrement, increase = true)
-        val within = set.copy(
-            reps = 8,
-        ).adjust(range, Equipment.Bodyweight.weightIncrement, increase = true)
+        val within = set.copy(reps = 8).adjust(
+            range,
+            Equipment.Bodyweight.weightIncrement,
+            increase = true,
+        )
 
-        assert(atTop == set)
+        assert(atTop.weight == Weight.kilograms(72.5f))
+        assert(atTop.loadSign == LoadSign.Added)
+        assert(atTop.requireOneRm > set.requireOneRm)
         assert(within.weight == Weight.kilograms(70))
         assert(within.reps == 9)
     }
@@ -262,13 +272,68 @@ class WorkoutProgressionTest {
     }
 
     @Test
-    fun `assisted plus at zero assist only adds reps`() {
+    fun `assisted plus crosses zero into added weight`() {
         val midRange = assistedSet(null, 8)
         val atTop = assistedSet(null, 10)
+        val increased = atTop.increaseAssisted()
 
         assert(midRange.increaseAssisted().reps == 9)
         assert(midRange.increaseAssisted().weight == null)
-        assert(atTop.increaseAssisted() == atTop)
+        assert(increased.weight == Weight.kilograms(2.5f))
+        assert(increased.loadSign == LoadSign.Added)
+        assert(increased.reps == 10)
+        assert(
+            increased.requireOneRm > atTop.oneRmFor(
+                loggedWeight = null,
+                reps = 10,
+                blankIsBodyWeight = true,
+            )!!,
+        )
+    }
+
+    @Test
+    fun `assisted plus at the last assistance step clears the external load`() {
+        val start = assistedSet(Weight.kilograms(2.5f), 10)
+        val increased = start.increaseAssisted()
+
+        assert(increased.weight == null)
+        assert(increased.loadSign == LoadSign.Added)
+        assert(
+            increased.oneRmFor(
+                loggedWeight = null,
+                reps = increased.reps,
+                loadSign = LoadSign.Added,
+                blankIsBodyWeight = true,
+            )!! > start.requireOneRm,
+        )
+    }
+
+    @Test
+    fun `bodyweight minus crosses zero into assistance`() {
+        val start = ExerciseSet(
+            ExerciseDefinition(
+                "chest-dip",
+                "Chest Dip",
+                BodyPart.Chest,
+                Equipment.Bodyweight,
+                Mechanic.Compound,
+            ),
+            null,
+            6,
+            SetState.NotStated,
+            bodyWeight = Weight.kilograms(80),
+        )
+        val decreased = start.adjust(6..10, Equipment.Bodyweight.weightIncrement, increase = false)
+
+        assert(decreased.weight == Weight.kilograms(2.5f))
+        assert(decreased.loadSign == LoadSign.Assistance)
+        assert(
+            decreased.requireOneRm < start.oneRmFor(
+                loggedWeight = null,
+                reps = 6,
+                blankIsBodyWeight = true,
+            )!!,
+        )
     }
 
     @Test
