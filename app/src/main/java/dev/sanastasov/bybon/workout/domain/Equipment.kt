@@ -8,12 +8,15 @@ enum class Equipment {
     AssistedBodyWeight,
 }
 
-val Equipment.weightIncrement: Weight?
+val Equipment.weightIncrement: Weight
     get() = when (this) {
-        Equipment.Barbell -> Weight.kilograms(2.5f)
         Equipment.Dumbbell -> Weight.kilograms(2f)
-        Equipment.Machine, Equipment.AssistedBodyWeight -> Weight.kilograms(2.5f)
-        Equipment.Bodyweight -> null
+
+        Equipment.Barbell,
+        Equipment.Machine,
+        Equipment.AssistedBodyWeight,
+        Equipment.Bodyweight,
+        -> Weight.kilograms(2.5f)
     }
 
 val Equipment.defaultWorkWeight: Weight?
@@ -46,6 +49,3 @@ val Equipment.label: String
         Equipment.AssistedBodyWeight -> "Assisted"
         else -> name
     }
-
-val Equipment.isAssisted: Boolean
-    get() = this == Equipment.AssistedBodyWeight

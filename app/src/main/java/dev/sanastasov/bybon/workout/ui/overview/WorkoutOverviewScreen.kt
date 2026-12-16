@@ -312,6 +312,8 @@ private fun ExerciseCardEvent.toOverviewAction(exercise: WorkoutExercise): Worko
 
         ExerciseCardEvent.OnConvertToWorkSet -> WorkoutOverviewAction.OnConvertToWorkSet(exercise)
 
+        ExerciseCardEvent.OnSwitchLoadSign -> WorkoutOverviewAction.OnSwitchLoadSign(exercise)
+
         is ExerciseCardEvent.OnCompleteSet -> error("Complete set is not supported in overview")
     }
 

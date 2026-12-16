@@ -8,8 +8,8 @@ fun ExerciseSet.adjust(repRange: IntRange, increment: Weight?, increase: Boolean
 
         increment == null -> this
 
-        exerciseDefinition.equipment?.isAssisted == true ->
-            adjustAssisted(repRange, increment, increase)
+        exerciseDefinition.equipment.usesBodyWeightLoad ->
+            adjustExternalLoad(repRange, increment, increase)
 
         weight == null -> this
 
@@ -29,21 +29,106 @@ internal fun ExerciseSet.followFirstWorkSet(
     increase: Boolean,
 ): ExerciseSet {
     val expandedRange = repRange.expanded()
-    val newWeight = adjustedFirst.weight
-    return when {
-        newWeight == originalFirst.weight -> {
-            val delta = adjustedFirst.reps - originalFirst.reps
-            copy(reps = (reps + delta).coerceIn(expandedRange))
-        }
-
-        else -> withWeightPreservingOneRm(
-            newWeight,
+    val sameLoad = adjustedFirst.weight == originalFirst.weight &&
+        adjustedFirst.loadSign == originalFirst.loadSign
+    if (sameLoad) {
+        val delta = adjustedFirst.reps - originalFirst.reps
+        return copy(reps = (reps + delta).coerceIn(expandedRange))
+    }
+    return if (exerciseDefinition.equipment.usesBodyWeightLoad) {
+        withExternalLoadPreservingOneRm(
+            load = ExternalLoad(adjustedFirst.weight, adjustedFirst.loadSign),
             preferredRange = expandedRange,
             fallbackRange = expandedRange,
             increase = increase,
-        ) ?: copy(weight = newWeight)
+        ) ?: copy(weight = adjustedFirst.weight, loadSign = adjustedFirst.loadSign)
+    } else {
+        withWeightPreservingOneRm(
+            adjustedFirst.weight,
+            preferredRange = expandedRange,
+            fallbackRange = expandedRange,
+            increase = increase,
+        ) ?: copy(weight = adjustedFirst.weight)
     }
 }
+
+private fun ExerciseSet.adjustExternalLoad(
+    repRange: IntRange,
+    increment: Weight,
+    increase: Boolean,
+): ExerciseSet {
+    val expandedRange = repRange.expanded()
+    return externalLoadSteps(
+        externalHundredths(),
+        increment,
+        increase,
+    ).firstNotNullOfOrNull { load ->
+        withExternalLoadPreservingOneRm(
+            load = load,
+            preferredRange = repRange,
+            fallbackRange = expandedRange,
+            increase = increase,
+        )
+    } ?: this
+}
+
+private fun ExerciseSet.withExternalLoadPreservingOneRm(
+    load: ExternalLoad,
+    preferredRange: IntRange,
+    fallbackRange: IntRange,
+    increase: Boolean,
+): ExerciseSet? {
+    val applied = copy(weight = load.weight, loadSign = load.sign)
+    val currentOneRm = oneRmFor(
+        loggedWeight = weight,
+        reps = reps,
+        loadSign = loadSign,
+        blankIsBodyWeight = true,
+    ) ?: return applied
+    fun pick(range: IntRange): Int? {
+        val candidates = range.filter { candidateReps ->
+            val candidateOneRm = oneRmFor(
+                loggedWeight = load.weight,
+                reps = candidateReps,
+                loadSign = load.sign,
+                blankIsBodyWeight = true,
+            ) ?: return@filter false
+            if (increase) candidateOneRm > currentOneRm else candidateOneRm < currentOneRm
+        }
+        return if (increase) candidates.minOrNull() else candidates.maxOrNull()
+    }
+    return (pick(preferredRange) ?: pick(fallbackRange))?.let { picked ->
+        applied.copy(reps = picked)
+    }
+}
+
+private data class ExternalLoad(
+    val weight: Weight?,
+    val sign: LoadSign,
+)
+
+private fun externalLoadSteps(
+    startHundredths: Int,
+    increment: Weight,
+    increase: Boolean,
+): List<ExternalLoad> {
+    val step = if (increase) increment.hundredths else -increment.hundredths
+    val steps = ArrayList<ExternalLoad>(EXTERNAL_LOAD_STEP_LIMIT)
+    var current = startHundredths
+    repeat(EXTERNAL_LOAD_STEP_LIMIT) {
+        current += step
+        steps.add(externalLoad(current))
+    }
+    return steps
+}
+
+private fun externalLoad(hundredths: Int): ExternalLoad = when {
+    hundredths > 0 -> ExternalLoad(Weight.hundredths(hundredths), LoadSign.Added)
+    hundredths < 0 -> ExternalLoad(Weight.hundredths(-hundredths), LoadSign.Assistance)
+    else -> ExternalLoad(null, LoadSign.Added)
+}
+
+private const val EXTERNAL_LOAD_STEP_LIMIT = 64
 
 internal fun ExerciseSet.adjustLoggedWeight(
     repRange: IntRange,

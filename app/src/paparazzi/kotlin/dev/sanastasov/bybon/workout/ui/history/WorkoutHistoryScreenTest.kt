@@ -8,6 +8,7 @@ import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
 import dev.sanastasov.bybon.workout.domain.WorkoutSessionId
 import dev.sanastasov.bybon.workout.domain.catalogExercise
+import dev.sanastasov.bybon.workout.domain.defaultLoadSign
 import dev.sanastasov.bybon.workout.domain.estimateOneRmKg
 import dev.sanastasov.bybon.workout.ui.formatElapsedClock
 import dev.sanastasov.bybon.workout.ui.toLoadLabel
@@ -210,7 +211,7 @@ private fun topSet(
     val weight = Weight.kilograms(kg)
     return ExerciseTopSetUi(
         name = exercise.name,
-        weightKg = weight.toLoadLabel(exercise.equipment),
+        weightKg = weight.toLoadLabel(exercise.equipment.defaultLoadSign()),
         reps = reps,
         oneRm = Weight.kilograms(estimateOneRmKg(kg, reps)),
         oneRmChange = oneRmChange,

@@ -40,6 +40,7 @@ import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
 import dev.sanastasov.bybon.workout.domain.WorkoutSessionId
 import dev.sanastasov.bybon.workout.domain.catalogExercise
+import dev.sanastasov.bybon.workout.domain.defaultLoadSign
 import dev.sanastasov.bybon.workout.domain.estimateOneRmKg
 import dev.sanastasov.bybon.workout.ui.MISSING_LOAD_LABEL
 import dev.sanastasov.bybon.workout.ui.SessionMeta
@@ -491,7 +492,7 @@ private fun previewTopSet(
     val weight = Weight.kilograms(kg)
     return ExerciseTopSetUi(
         name = catalogExercise(exerciseId).name,
-        weightKg = weight.toLoadLabel(catalogExercise(exerciseId).equipment),
+        weightKg = weight.toLoadLabel(catalogExercise(exerciseId).equipment.defaultLoadSign()),
         reps = reps,
         oneRm = Weight.kilograms(estimateOneRmKg(kg, reps)),
         oneRmChange = oneRmChange,

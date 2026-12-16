@@ -294,6 +294,8 @@ private fun ExerciseCardEvent.toSessionAction(exercise: WorkoutExercise): Workou
 
         ExerciseCardEvent.OnConvertToWorkSet -> WorkoutSessionAction.OnConvertToWorkSet(exercise)
 
+        ExerciseCardEvent.OnSwitchLoadSign -> WorkoutSessionAction.OnSwitchLoadSign(exercise)
+
         is ExerciseCardEvent.OnCompleteSet ->
             WorkoutSessionAction.OnCompleteSet(exercise, index, isWarmup)
     }

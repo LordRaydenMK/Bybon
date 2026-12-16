@@ -6,6 +6,7 @@ import dev.sanastasov.bybon.workout.domain.BodyPart
 import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
 import dev.sanastasov.bybon.workout.domain.ExerciseSet
+import dev.sanastasov.bybon.workout.domain.LoadSign
 import dev.sanastasov.bybon.workout.domain.Mechanic
 import dev.sanastasov.bybon.workout.domain.PlanedExercise
 import dev.sanastasov.bybon.workout.domain.SetState
@@ -14,9 +15,11 @@ import dev.sanastasov.bybon.workout.domain.WorkoutExercise
 import dev.sanastasov.bybon.workout.domain.WorkoutPlan
 import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
 import dev.sanastasov.bybon.workout.domain.WorkoutSession
+import dev.sanastasov.bybon.workout.domain.defaultLoadSign
 import dev.sanastasov.bybon.workout.domain.defaultRest
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -599,12 +602,19 @@ private fun List<StrongCsvRow>.exerciseNotes(): List<String> =
 
 private fun StrongCsvRow.toCompletedSet(definition: ExerciseDefinition): ExerciseSet? {
     val reps = reps?.takeIf { it > 0 } ?: return null
-    val weight = weightKg?.toFloat()?.let { Weight.kilogramsOrNull(it) }
+    val kilograms = weightKg?.toFloat()
+    val sign = if (kilograms != null && kilograms < 0f) {
+        LoadSign.Assistance
+    } else {
+        definition.equipment.defaultLoadSign()
+    }
+    val weight = kilograms?.let { Weight.kilogramsOrNull(abs(it)) }
     return ExerciseSet(
         exerciseDefinition = definition,
         weight = weight,
         reps = reps,
         setState = SetState.Completed(),
+        loadSign = sign,
     )
 }
 

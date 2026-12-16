@@ -29,14 +29,16 @@ fun WorkoutPlan.toWorkoutSession(
                     val setIndex = setNumber - 1
                     val previousSet = previousExercise?.sets?.getOrNull(setIndex)
                     ExerciseSet(
-                        planedExercise.exercise,
-                        if (previousSet != null) {
+                        exerciseDefinition = planedExercise.exercise,
+                        weight = if (previousSet != null) {
                             previousSet.weight
                         } else {
                             planedExercise.exercise.equipment?.defaultWorkWeight
                         },
-                        previousSet?.reps ?: planedExercise.repRange.first,
-                        SetState.NotStated,
+                        reps = previousSet?.reps ?: planedExercise.repRange.first,
+                        setState = SetState.NotStated,
+                        loadSign = previousSet?.loadSign
+                            ?: planedExercise.exercise.equipment.defaultLoadSign(),
                     )
                 },
                 restAfterWorkSet = previousExercise?.restAfterWorkSet
@@ -75,6 +77,7 @@ private fun warmupSetsFromPlan(
             reps = previousWarmup?.reps
                 ?: defaultWarmupReps.getOrElse(index) { defaultWarmupReps.last() },
             setState = SetState.NotStated,
+            loadSign = previousWarmup?.loadSign ?: exercise.equipment.defaultLoadSign(),
         )
     }
 }

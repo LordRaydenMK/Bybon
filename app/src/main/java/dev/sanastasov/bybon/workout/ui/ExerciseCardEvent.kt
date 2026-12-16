@@ -31,6 +31,7 @@ sealed class ExerciseCardEvent {
     data object OnRemoveLastWarmupSet : ExerciseCardEvent()
     data object OnConvertToWarmup : ExerciseCardEvent()
     data object OnConvertToWorkSet : ExerciseCardEvent()
+    data object OnSwitchLoadSign : ExerciseCardEvent()
     data class OnCompleteSet(
         val index: Int,
         val isWarmup: Boolean,
