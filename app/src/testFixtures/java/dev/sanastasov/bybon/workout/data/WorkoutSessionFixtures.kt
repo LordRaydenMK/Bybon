@@ -1,8 +1,10 @@
 package dev.sanastasov.bybon.workout.data
 
 import dev.sanastasov.bybon.workout.domain.ExerciseSet
+import dev.sanastasov.bybon.workout.domain.LoggedLoad
 import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.WorkoutExercise
 import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
 import dev.sanastasov.bybon.workout.domain.WorkoutSession
@@ -37,7 +39,7 @@ fun completedExercise(
         sets = weightAndReps.map { (kg, reps) ->
             ExerciseSet(
                 exerciseDefinition = definition,
-                weight = Weight.kilograms(kg),
+                weight = Weight.kilograms(kg).toLoggedLoad(),
                 reps = reps,
                 setState = SetState.Completed(),
             )
@@ -59,7 +61,7 @@ fun completedAssistedExercise(
         sets = assistKgAndReps.map { (assistKg, reps) ->
             ExerciseSet(
                 exerciseDefinition = definition,
-                weight = assistKg?.let { Weight.kilograms(it) },
+                weight = assistKg?.let { LoggedLoad.kilogramsOrNull(-it) },
                 reps = reps,
                 setState = SetState.Completed(),
                 bodyWeight = bodyWeight,

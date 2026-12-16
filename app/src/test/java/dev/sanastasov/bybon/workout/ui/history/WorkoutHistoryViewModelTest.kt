@@ -21,6 +21,7 @@ import dev.sanastasov.bybon.workout.domain.estimateOneRmKg
 import dev.sanastasov.bybon.workout.domain.fullBodyA
 import dev.sanastasov.bybon.workout.domain.fullBodyB
 import dev.sanastasov.bybon.workout.domain.lastSevenDaysSummary
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.toOverviewSession
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -290,7 +291,7 @@ class WorkoutHistoryViewModelTest {
             warmupSets = listOf(
                 ExerciseSet(
                     exerciseDefinition = catalogExercise("bench-press"),
-                    weight = Weight.kilograms(200),
+                    weight = Weight.kilograms(200).toLoggedLoad(),
                     reps = 1,
                     setState = SetState.Completed(),
                 ),

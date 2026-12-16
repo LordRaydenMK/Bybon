@@ -46,10 +46,9 @@ private fun ExerciseDefinition.toAddedWorkoutExercise(
         val previousSet = previous?.sets?.getOrNull(index)
         ExerciseSet(
             exerciseDefinition = this,
-            weight = previousSet?.weight ?: equipment?.defaultWorkWeight,
+            weight = previousSet?.weight ?: equipment?.defaultWorkWeight?.toLoggedLoad(),
             reps = previousSet?.reps ?: DEFAULT_ADDED_REP_RANGE.first,
             setState = SetState.NotStated,
-            loadSign = previousSet?.loadSign ?: equipment.defaultLoadSign(),
         )
     },
 ).let { exercise ->

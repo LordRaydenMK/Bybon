@@ -12,33 +12,66 @@ fun WorkoutSession.updateWeightFromField(
     } else {
         current?.sets?.getOrNull(setIndex)
     }
-    val parsed = set?.let { parseExternalLoadField(text, it.loadSign) }
+    val parsed = set?.let {
+        parseExternalLoadField(text, it.weight, it.exerciseDefinition.equipment)
+    }
     return if (parsed == null) {
         this
     } else {
-        updateWeight(exercise, setIndex, parsed.weight, isWarmup, parsed.sign)
+        updateWeight(exercise, setIndex, parsed.load, isWarmup)
     }
 }
 
-internal data class ParsedExternalLoad(
-    val weight: Weight?,
-    val sign: LoadSign,
+internal class ParsedExternalLoad(
+    val load: LoggedLoad?,
 )
 
-internal fun parseExternalLoadField(text: String, currentSign: LoadSign): ParsedExternalLoad? {
+internal fun parseExternalLoadField(
+    text: String,
+    current: LoggedLoad?,
+    equipment: Equipment?,
+): ParsedExternalLoad? {
     val trimmed = text.trim()
-    val explicit = when (trimmed.firstOrNull()) {
-        '+' -> LoadSign.Added
-        '-' -> LoadSign.Assistance
-        else -> null
-    }
-    val magnitudeText = if (explicit == null) trimmed else trimmed.drop(1).trim()
-    val sign = explicit ?: currentSign
-    val kilograms = magnitudeText.toFloatOrNull()
-    return when {
-        trimmed.isEmpty() -> ParsedExternalLoad(weight = null, sign = currentSign)
-        magnitudeText.isEmpty() -> ParsedExternalLoad(weight = null, sign = sign)
-        kilograms == null || kilograms < 0f -> null
-        else -> ParsedExternalLoad(Weight.kilogramsOrNull(kilograms), sign)
-    }
+    val sign = explicitSign(trimmed)
+    val magnitudeText = if (sign == ExplicitSign.None) trimmed else trimmed.drop(1).trim()
+    return externalLoadOrNull(
+        cleared = trimmed.isEmpty() || magnitudeText.isEmpty(),
+        kilograms = magnitudeText.toFloatOrNull(),
+        negative = isNegative(sign, current),
+        equipment = equipment,
+    )
 }
+
+private enum class ExplicitSign {
+    Negative,
+    Positive,
+    None,
+}
+
+private fun explicitSign(trimmed: String): ExplicitSign = when {
+    trimmed.startsWith('-') -> ExplicitSign.Negative
+    trimmed.startsWith('+') -> ExplicitSign.Positive
+    else -> ExplicitSign.None
+}
+
+private fun isNegative(sign: ExplicitSign, current: LoggedLoad?): Boolean = when (sign) {
+    ExplicitSign.Negative -> true
+    ExplicitSign.Positive -> false
+    ExplicitSign.None -> (current?.hundredths ?: 0) < 0
+}
+
+private fun externalLoadOrNull(
+    cleared: Boolean,
+    kilograms: Float?,
+    negative: Boolean,
+    equipment: Equipment?,
+): ParsedExternalLoad? = when {
+    cleared -> ParsedExternalLoad(null)
+    kilograms == null || kilograms < 0f -> null
+    kilograms == 0f -> ParsedExternalLoad(null)
+    negative && !equipment.usesBodyWeightLoad -> null
+    else -> ParsedExternalLoad(LoggedLoad.kilogramsOrNull(signedKilograms(kilograms, negative)))
+}
+
+private fun signedKilograms(kilograms: Float, negative: Boolean): Float =
+    if (negative) -kilograms else kilograms

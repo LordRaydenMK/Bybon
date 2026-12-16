@@ -7,6 +7,7 @@ import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.WorkoutExercise
 import dev.sanastasov.bybon.workout.domain.catalogExercise
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import java.time.LocalDateTime
 import org.junit.Test
 
@@ -90,7 +91,7 @@ class WorkoutSummaryAssistedLoadTest {
                     warmupSets = listOf(
                         ExerciseSet(
                             definition,
-                            Weight.kilograms(40),
+                            Weight.kilograms(40).toLoggedLoad(definition.equipment),
                             5,
                             SetState.Completed(),
                             bodyWeight = bodyWeight,
@@ -99,7 +100,7 @@ class WorkoutSummaryAssistedLoadTest {
                     sets = listOf(
                         ExerciseSet(
                             definition,
-                            Weight.kilograms(20),
+                            Weight.kilograms(20).toLoggedLoad(definition.equipment),
                             8,
                             SetState.Completed(),
                             bodyWeight = bodyWeight,

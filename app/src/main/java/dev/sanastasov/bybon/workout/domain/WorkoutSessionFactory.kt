@@ -33,12 +33,10 @@ fun WorkoutPlan.toWorkoutSession(
                         weight = if (previousSet != null) {
                             previousSet.weight
                         } else {
-                            planedExercise.exercise.equipment?.defaultWorkWeight
+                            planedExercise.exercise.equipment?.defaultWorkWeight?.toLoggedLoad()
                         },
                         reps = previousSet?.reps ?: planedExercise.repRange.first,
                         setState = SetState.NotStated,
-                        loadSign = previousSet?.loadSign
-                            ?: planedExercise.exercise.equipment.defaultLoadSign(),
                     )
                 },
                 restAfterWorkSet = previousExercise?.restAfterWorkSet
@@ -72,12 +70,11 @@ private fun warmupSetsFromPlan(
             weight = if (previousWarmup != null) {
                 previousWarmup.weight
             } else {
-                exercise.equipment?.defaultWarmupWeight
+                exercise.equipment?.defaultWarmupWeight?.toLoggedLoad()
             },
             reps = previousWarmup?.reps
                 ?: defaultWarmupReps.getOrElse(index) { defaultWarmupReps.last() },
             setState = SetState.NotStated,
-            loadSign = previousWarmup?.loadSign ?: exercise.equipment.defaultLoadSign(),
         )
     }
 }

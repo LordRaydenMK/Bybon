@@ -17,6 +17,7 @@ import dev.sanastasov.bybon.workout.domain.catalogExercise
 import dev.sanastasov.bybon.workout.domain.catalogExercises
 import dev.sanastasov.bybon.workout.domain.fullBodyA
 import dev.sanastasov.bybon.workout.domain.fullBodyB
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import java.time.LocalDateTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -112,8 +113,13 @@ class WorkoutSessionViewModelExerciseEditingTest {
             viewModel.onAction(WorkoutSessionAction.OnExercisePicked("incline-db-curl"))
             val added = awaitItem()!!
             val curl = added.exercises.last()
-            assert(curl.sets[0].previous == PreviousSetPerformance(Weight.kilograms(12), 10))
-            assert(curl.sets[0].weight == Weight.kilograms(12))
+            assert(
+                curl.sets[0].previous == PreviousSetPerformance(
+                    Weight.kilograms(12).toLoggedLoad(),
+                    10,
+                ),
+            )
+            assert(curl.sets[0].weight == Weight.kilograms(12).toLoggedLoad())
             assert(curl.sets.map { it.reps } == listOf(10, 9, 8))
             assert(curl.warmupSets == null)
         }
@@ -240,7 +246,12 @@ class WorkoutSessionViewModelExerciseEditingTest {
                     exerciseDefinition = bench,
                     repRange = 8..10,
                     sets = listOf(
-                        ExerciseSet(bench, Weight.kilograms(50), 8, SetState.InProgress),
+                        ExerciseSet(
+                            bench,
+                            Weight.kilograms(50).toLoggedLoad(),
+                            8,
+                            SetState.InProgress,
+                        ),
                     ),
                 ),
             ),

@@ -37,7 +37,7 @@ class WorkoutSessionSummaryTest {
             warmupSets = listOf(
                 ExerciseSet(
                     exerciseDefinition = catalogExercise("bench-press"),
-                    weight = Weight.kilograms(40),
+                    weight = Weight.kilograms(40).toLoggedLoad(),
                     reps = 10,
                     setState = SetState.Completed(),
                 ),

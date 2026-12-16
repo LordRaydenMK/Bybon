@@ -67,23 +67,21 @@ private fun WorkoutSession.restoreInProgressIfNeeded(hadInProgress: Boolean): Wo
 fun WorkoutSession.updateWeight(
     exercise: WorkoutExercise,
     setIndex: Int,
-    weight: Weight?,
+    weight: LoggedLoad?,
     isWarmup: Boolean = false,
-    loadSign: LoadSign? = null,
 ): WorkoutSession {
     if (isWarmup) {
         return updateExerciseSet(exercise, setIndex, isWarmup = true) { set ->
-            set.copy(weight = weight, loadSign = loadSign ?: set.loadSign)
+            set.copy(weight = weight)
         }
     }
     return updateExercise(exercise.id) { current ->
-        val edited = current.sets.getOrNull(setIndex) ?: return@updateExercise current
-        val sign = loadSign ?: edited.loadSign
+        if (current.sets.getOrNull(setIndex) == null) return@updateExercise current
         current.copy(
             sets = current.sets.mapIndexed { index, set ->
                 when {
-                    index == setIndex -> set.copy(weight = weight, loadSign = sign)
-                    weight != null && index > setIndex -> set.copy(weight = weight, loadSign = sign)
+                    index == setIndex -> set.copy(weight = weight)
+                    weight != null && index > setIndex -> set.copy(weight = weight)
                     else -> set
                 }
             },
@@ -93,10 +91,10 @@ fun WorkoutSession.updateWeight(
 
 fun WorkoutSession.switchLoadSign(exercise: WorkoutExercise): WorkoutSession =
     updateExercise(exercise.id) { current ->
-        val next = current.sets.first().loadSign.toggled()
+        val negative = (current.sets.first().weight?.hundredths ?: 0) >= 0
         current.copy(
-            warmupSets = current.warmupSets?.map { it.copy(loadSign = next) },
-            sets = current.sets.map { it.copy(loadSign = next) },
+            warmupSets = current.warmupSets?.map { it.copy(weight = it.weight.withSign(negative)) },
+            sets = current.sets.map { it.copy(weight = it.weight.withSign(negative)) },
         )
     }
 

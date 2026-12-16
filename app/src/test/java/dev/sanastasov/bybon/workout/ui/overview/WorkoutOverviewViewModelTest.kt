@@ -14,6 +14,7 @@ import dev.sanastasov.bybon.workout.domain.catalogExercises
 import dev.sanastasov.bybon.workout.domain.formatRestClock
 import dev.sanastasov.bybon.workout.domain.fullBodyA
 import dev.sanastasov.bybon.workout.domain.fullBodyB
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.toWorkoutSession
 import dev.sanastasov.bybon.workout.ui.session.StartMode
 import java.time.LocalDateTime
@@ -137,14 +138,14 @@ class WorkoutOverviewViewModelTest {
                     exercise.copy(
                         sets = exercise.sets.mapIndexed { index, set ->
                             set.copy(
-                                weight = Weight.kilograms(80 + index),
+                                weight = Weight.kilograms(80 + index).toLoggedLoad(),
                                 reps = 8 + index,
                                 setState = SetState.Completed(),
                             )
                         },
                         warmupSets = exercise.warmupSets?.mapIndexed { index, set ->
                             set.copy(
-                                weight = Weight.kilograms(20 + index),
+                                weight = Weight.kilograms(20 + index).toLoggedLoad(),
                                 reps = 8,
                                 setState = SetState.Completed(),
                             )
@@ -178,9 +179,9 @@ class WorkoutOverviewViewModelTest {
             assert(updated.sets.size == 3)
             assert(
                 updated.sets.map { it.previous } == listOf(
-                    PreviousSetPerformance(Weight.kilograms(80), 8),
-                    PreviousSetPerformance(Weight.kilograms(81), 9),
-                    PreviousSetPerformance(Weight.kilograms(82), 10),
+                    PreviousSetPerformance(Weight.kilograms(80).toLoggedLoad(), 8),
+                    PreviousSetPerformance(Weight.kilograms(81).toLoggedLoad(), 9),
+                    PreviousSetPerformance(Weight.kilograms(82).toLoggedLoad(), 10),
                 ),
             )
         }
@@ -194,7 +195,7 @@ class WorkoutOverviewViewModelTest {
                     exercise.copy(
                         sets = exercise.sets.map { set ->
                             set.copy(
-                                weight = Weight.kilograms(40),
+                                weight = Weight.kilograms(40).toLoggedLoad(),
                                 reps = 9,
                                 setState = SetState.Completed(),
                             )
@@ -239,7 +240,11 @@ class WorkoutOverviewViewModelTest {
                 ),
             )
             val setReset = awaitItem()!!
-            assert(setReset.exercises.first().sets.first().weight == Weight.kilograms(40))
+            assert(
+                setReset.exercises.first().sets.first().weight == Weight.kilograms(
+                    40,
+                ).toLoggedLoad(),
+            )
             assert(setReset.exercises.first().sets.first().reps == 9)
             assert(draft.previousDate == "Previous: 1 Jan 2026")
             assert(setReset.previousDate == "Previous: 1 Jan 2026")
@@ -254,7 +259,7 @@ class WorkoutOverviewViewModelTest {
                     exercise.copy(
                         sets = exercise.sets.map { set ->
                             set.copy(
-                                weight = Weight.kilograms(40),
+                                weight = Weight.kilograms(40).toLoggedLoad(),
                                 reps = 9,
                                 setState = SetState.Completed(),
                             )
@@ -277,7 +282,9 @@ class WorkoutOverviewViewModelTest {
         viewModel.uiState.test {
             assert(awaitItem() == null)
             val draft = awaitItem()!!
-            assert(draft.exercises.first().sets.first().weight == Weight.kilograms(40))
+            assert(
+                draft.exercises.first().sets.first().weight == Weight.kilograms(40).toLoggedLoad(),
+            )
             assert(draft.exercises.first().sets.first().reps == 9)
 
             viewModel.onAction(WorkoutOverviewAction.OnIncreaseWorkout)
@@ -288,7 +295,9 @@ class WorkoutOverviewViewModelTest {
                 WorkoutOverviewAction.OnResetExercise(increased.exercises.first()),
             )
             val reset = awaitItem()!!
-            assert(reset.exercises.first().sets.first().weight == Weight.kilograms(40))
+            assert(
+                reset.exercises.first().sets.first().weight == Weight.kilograms(40).toLoggedLoad(),
+            )
             assert(reset.exercises.first().sets.first().reps == 9)
         }
     }
@@ -462,8 +471,13 @@ class WorkoutOverviewViewModelTest {
             viewModel.onAction(WorkoutOverviewAction.OnExercisePicked("incline-db-curl"))
             val added = awaitItem()!!
             val curl = added.exercises.last()
-            assert(curl.sets[0].previous == PreviousSetPerformance(Weight.kilograms(12), 10))
-            assert(curl.sets[0].weight == Weight.kilograms(12))
+            assert(
+                curl.sets[0].previous == PreviousSetPerformance(
+                    Weight.kilograms(12).toLoggedLoad(),
+                    10,
+                ),
+            )
+            assert(curl.sets[0].weight == Weight.kilograms(12).toLoggedLoad())
             assert(curl.sets.map { it.reps } == listOf(10, 9, 8))
             assert(added.previousDate == null)
         }
@@ -666,8 +680,13 @@ class WorkoutOverviewViewModelTest {
                 val draft = awaitItem()!!
                 val bench = draft.exercises.first { it.id == "bench-press" }
                 assert(draft.previousDate == "Previous: 1 Aug 2026")
-                assert(bench.sets[0].previous == PreviousSetPerformance(Weight.kilograms(55), 7))
-                assert(bench.sets[0].weight == Weight.kilograms(55))
+                assert(
+                    bench.sets[0].previous == PreviousSetPerformance(
+                        Weight.kilograms(55).toLoggedLoad(),
+                        7,
+                    ),
+                )
+                assert(bench.sets[0].weight == Weight.kilograms(55).toLoggedLoad())
                 assert(bench.sets[0].reps == 7)
             }
         }

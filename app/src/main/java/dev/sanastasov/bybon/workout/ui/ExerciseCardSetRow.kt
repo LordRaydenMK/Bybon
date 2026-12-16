@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.sp
 import dev.sanastasov.bybon.ui.components.NumberInputField
 import dev.sanastasov.bybon.ui.components.NumberInputRepsMinWidth
 import dev.sanastasov.bybon.ui.components.NumberInputWeightMinWidth
-import dev.sanastasov.bybon.workout.domain.LoadSign
 import dev.sanastasov.bybon.workout.domain.NumberedSet
 import dev.sanastasov.bybon.workout.domain.WorkoutExercise
 import dev.sanastasov.bybon.workout.domain.usesBodyWeightLoad
@@ -141,9 +140,9 @@ private fun PreviousColumn(numbered: NumberedSet, onResetSet: () -> Unit) {
     ) {
         Text(
             previous?.let {
-                val usesBodyWeight = numbered.set.exerciseDefinition.equipment.usesBodyWeightLoad
-                val load = it.weight?.toLoadLabel(it.loadSign)
-                    ?: if (usesBodyWeight) "0" else MISSING_LOAD_LABEL
+                val load = it.weight.toLoggedLabel(
+                    numbered.set.exerciseDefinition.equipment.usesBodyWeightLoad,
+                )
                 "$load x ${it.reps}"
             }.orEmpty(),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
@@ -194,7 +193,7 @@ internal fun EditableWeight(
     onEvent: (ExerciseCardEvent) -> Unit,
 ) {
     val usesBodyWeight = exercise.exerciseDefinition.equipment.usesBodyWeightLoad
-    val showMinus = usesBodyWeight && numbered.set.loadSign == LoadSign.Assistance
+    val showMinus = (numbered.set.weight?.hundredths ?: 0) < 0
     val field = @Composable {
         WeightField(exercise, numbered) { weight ->
             onEvent(
@@ -250,7 +249,7 @@ private fun WeightField(
     val slot = if (numbered.isWarmup) "w" else "s"
     NumberInputField(
         key = "${exercise.id}-$slot${numbered.index}-weight",
-        initialText = numbered.set.weight?.kilograms.orEmpty(),
+        initialText = numbered.set.weight?.magnitude?.kilograms.orEmpty(),
         minWidth = NumberInputWeightMinWidth,
         onTextChanged = onWeightChanged,
         contentDescription = numbered.weightFieldContentDescription,

@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.sanastasov.bybon.ui.components.NumberInputRepsMinWidth
 import dev.sanastasov.bybon.ui.components.NumberInputWeightMinWidth
-import dev.sanastasov.bybon.workout.domain.LoadSign
 import dev.sanastasov.bybon.workout.domain.WorkoutExercise
 import dev.sanastasov.bybon.workout.domain.usesBodyWeightLoad
 
@@ -161,8 +160,8 @@ private fun ExerciseCardOverflow(
     val name = exercise.exerciseDefinition.name
     ExerciseOverflowMenu(name, overflow) { dismiss ->
         if (canSwitchLoadSign) {
-            val positive = exercise.sets.first().loadSign == LoadSign.Assistance
-            val label = if (positive) "Switch to positive weight" else "Switch to negative weight"
+            val negative = (exercise.sets.first().weight?.hundredths ?: 0) < 0
+            val label = if (negative) "Switch to positive weight" else "Switch to negative weight"
             DropdownMenuItem(
                 text = { Text(label) },
                 onClick = {

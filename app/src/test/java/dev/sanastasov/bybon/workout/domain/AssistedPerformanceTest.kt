@@ -17,7 +17,7 @@ class AssistedPerformanceTest {
             null to 6,
         )
 
-        assert(exercise.topSet.weight == Weight.kilograms(25))
+        assert(exercise.topSet.weight == LoggedLoad.kilograms(-25f))
         assert(exercise.performanceTopSet().weight == null)
         assert(exercise.performanceTopSet().reps == 6)
     }
@@ -112,7 +112,7 @@ class AssistedPerformanceTest {
 
     private fun assisted(assist: Float?, reps: Int, bodyWeight: Float?): ExerciseSet = ExerciseSet(
         pullUp,
-        assist?.let(Weight::kilograms),
+        assist?.let { LoggedLoad.kilogramsOrNull(-it) },
         reps,
         SetState.Completed(),
         bodyWeight = bodyWeight?.let(Weight::kilograms),
@@ -120,7 +120,7 @@ class AssistedPerformanceTest {
 
     private fun loaded(weight: Float?, reps: Int): ExerciseSet = ExerciseSet(
         catalogExercise("bench-press"),
-        weight?.let(Weight::kilograms),
+        weight?.let { LoggedLoad.kilogramsOrNull(it) },
         reps,
         SetState.Completed(),
     )

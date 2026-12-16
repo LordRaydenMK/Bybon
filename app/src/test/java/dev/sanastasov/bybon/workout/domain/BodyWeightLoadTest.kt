@@ -16,7 +16,7 @@ class BodyWeightLoadTest {
 
     @Test
     fun `bodyweight added load is body weight plus the plates`() {
-        val set = dipSet(weight = Weight.kilograms(10), sign = LoadSign.Added)
+        val set = dipSet(LoggedLoad.kilograms(10f))
 
         assert(set.effectiveLoad == Weight.kilograms(90))
         assert(set.oneRm == Weight.kilograms(estimateOneRmKg(90f, 8)))
@@ -24,7 +24,7 @@ class BodyWeightLoadTest {
 
     @Test
     fun `bodyweight assistance is body weight minus the assistance`() {
-        val set = dipSet(weight = Weight.kilograms(10), sign = LoadSign.Assistance)
+        val set = dipSet(LoggedLoad.kilograms(-10f))
 
         assert(set.effectiveLoad == Weight.kilograms(70))
         assert(set.oneRm == Weight.kilograms(estimateOneRmKg(70f, 8)))
@@ -32,7 +32,7 @@ class BodyWeightLoadTest {
 
     @Test
     fun `completed bodyweight set with no external load uses body weight`() {
-        val set = dipSet(weight = null, sign = LoadSign.Added)
+        val set = dipSet(null)
 
         assert(set.effectiveLoad == bodyWeight)
         assert(listOf(set).volumeLoad() == Weight.kilograms(80f * 8))
@@ -40,7 +40,7 @@ class BodyWeightLoadTest {
 
     @Test
     fun `live bodyweight set with no external load has no effective load`() {
-        val set = dipSet(weight = null, sign = LoadSign.Added, state = SetState.NotStated)
+        val set = dipSet(null, state = SetState.NotStated)
 
         assert(set.effectiveLoad == null)
         assert(set.oneRm == null)
@@ -48,7 +48,7 @@ class BodyWeightLoadTest {
 
     @Test
     fun `bodyweight load is missing without a body weight`() {
-        val set = dipSet(weight = Weight.kilograms(10), sign = LoadSign.Added, bodyWeight = null)
+        val set = dipSet(LoggedLoad.kilograms(10f), bodyWeight = null)
 
         assert(set.effectiveLoad == null)
         assert(set.oneRm == null)
@@ -59,11 +59,10 @@ class BodyWeightLoadTest {
     fun `assisted added weight is body weight plus the plates`() {
         val set = ExerciseSet(
             pullUp,
-            Weight.kilograms(5),
+            LoggedLoad.kilograms(5f),
             8,
             SetState.Completed(),
             bodyWeight = bodyWeight,
-            loadSign = LoadSign.Added,
         )
 
         assert(set.effectiveLoad == Weight.kilograms(85))
@@ -72,7 +71,7 @@ class BodyWeightLoadTest {
 
     @Test
     fun `assistance at or above body weight has no effective load`() {
-        val set = dipSet(weight = Weight.kilograms(80), sign = LoadSign.Assistance)
+        val set = dipSet(LoggedLoad.kilograms(-80f))
 
         assert(set.effectiveLoad == null)
         assert(set.oneRm == null)
@@ -80,12 +79,8 @@ class BodyWeightLoadTest {
 
     @Test
     fun `missing body weight ranks a higher external load as better`() {
-        val assisted = dipSet(
-            weight = Weight.kilograms(10),
-            sign = LoadSign.Assistance,
-            bodyWeight = null,
-        )
-        val added = dipSet(weight = Weight.kilograms(5), sign = LoadSign.Added, bodyWeight = null)
+        val assisted = dipSet(LoggedLoad.kilograms(-10f), bodyWeight = null)
+        val added = dipSet(LoggedLoad.kilograms(5f), bodyWeight = null)
 
         assert(
             added.performanceChange(assisted) == OneRmChange.Improved(
@@ -95,8 +90,7 @@ class BodyWeightLoadTest {
     }
 
     private fun dipSet(
-        weight: Weight?,
-        sign: LoadSign,
+        weight: LoggedLoad?,
         bodyWeight: Weight? = this.bodyWeight,
         state: SetState = SetState.Completed(),
     ): ExerciseSet = ExerciseSet(
@@ -105,6 +99,5 @@ class BodyWeightLoadTest {
         reps = 8,
         setState = state,
         bodyWeight = bodyWeight,
-        loadSign = sign,
     )
 }

@@ -7,6 +7,7 @@ import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.WorkoutState
 import dev.sanastasov.bybon.workout.domain.fullBodyA
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.toOverviewSession
 import dev.sanastasov.bybon.workout.domain.toWorkoutSession
 import dev.sanastasov.bybon.workout.ui.session.StartMode
@@ -26,7 +27,7 @@ class WorkoutOverviewDraftTest {
                     exercise.copy(
                         sets = exercise.sets.map { set ->
                             set.copy(
-                                weight = Weight.kilograms(40),
+                                weight = Weight.kilograms(40).toLoggedLoad(),
                                 reps = 9,
                                 setState = SetState.Completed(),
                             )
@@ -45,7 +46,7 @@ class WorkoutOverviewDraftTest {
             initialSessions = listOf(completed),
         )
         val viewModel = overviewViewModel(fullBodyA.id, repository, backgroundScope)
-        val expectedPrevious = PreviousSetPerformance(Weight.kilograms(40), 9)
+        val expectedPrevious = PreviousSetPerformance(Weight.kilograms(40).toLoggedLoad(), 9)
 
         viewModel.uiState.test {
             assert(awaitItem() == null)
@@ -55,7 +56,11 @@ class WorkoutOverviewDraftTest {
             viewModel.onAction(WorkoutOverviewAction.OnIncreaseWorkout)
             val increased = awaitItem()!!
             val increasedSet = increased.exercises.first().sets.first()
-            assert(increasedSet.weight != Weight.kilograms(40) || increasedSet.reps != 9)
+            assert(
+                increasedSet.weight != Weight.kilograms(
+                    40,
+                ).toLoggedLoad() || increasedSet.reps != 9,
+            )
             assert(increasedSet.previous == expectedPrevious)
 
             viewModel.onAction(WorkoutOverviewAction.OnSaveDraft)
@@ -71,7 +76,7 @@ class WorkoutOverviewDraftTest {
         val loaded = reloaded.uiState.first { it != null }!!
         val loadedSet = loaded.exercises.first().sets.first()
         assert(loadedSet.previous == expectedPrevious)
-        assert(loadedSet.weight != Weight.kilograms(40) || loadedSet.reps != 9)
+        assert(loadedSet.weight != Weight.kilograms(40).toLoggedLoad() || loadedSet.reps != 9)
         assert(loaded.previousDate == "Previous: 1 Jan 2026")
     }
 
@@ -83,7 +88,10 @@ class WorkoutOverviewDraftTest {
                 exercises = session.exercises.map { exercise ->
                     exercise.copy(
                         sets = exercise.sets.map { set ->
-                            val current = set.copy(weight = Weight.kilograms(55), reps = 12)
+                            val current = set.copy(
+                                weight = Weight.kilograms(55).toLoggedLoad(),
+                                reps = 12,
+                            )
                             current.copy(
                                 previous = PreviousSetPerformance(current.weight, current.reps),
                             )
@@ -101,9 +109,9 @@ class WorkoutOverviewDraftTest {
         val loaded = viewModel.uiState.first { it != null }!!
         val set = loaded.exercises.first().sets.first()
 
-        assert(set.weight == Weight.kilograms(55))
+        assert(set.weight == Weight.kilograms(55).toLoggedLoad())
         assert(set.reps == 12)
-        assert(set.previous == PreviousSetPerformance(Weight.kilograms(40), 9))
+        assert(set.previous == PreviousSetPerformance(Weight.kilograms(40).toLoggedLoad(), 9))
         assert(loaded.previousDate == "Previous: 1 Jan 2026")
     }
 
@@ -261,7 +269,7 @@ private fun completedFullBodyA(startedAt: LocalDateTime) =
                 exercise.copy(
                     sets = exercise.sets.map { set ->
                         set.copy(
-                            weight = Weight.kilograms(40),
+                            weight = Weight.kilograms(40).toLoggedLoad(),
                             reps = 9,
                             setState = SetState.Completed(),
                         )

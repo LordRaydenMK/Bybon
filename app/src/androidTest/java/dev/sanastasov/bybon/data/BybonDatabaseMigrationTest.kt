@@ -379,7 +379,7 @@ class BybonDatabaseMigrationTest {
     }
 
     @Test
-    fun migrateFrom9To10AssignsLoadSignFromEquipment() = runBlocking {
+    fun migrateFrom9To10NegatesAssistedWeights() = runBlocking {
         helper.createDatabase(9).use { connection ->
             connection.execSQL(
                 """
@@ -461,12 +461,10 @@ class BybonDatabaseMigrationTest {
             val sets = db.workoutSessionDao().observeSets().first().sortedBy { it.sessionExerciseId }
             val assisted = sets.first { it.sessionExerciseId == 1L }
             val dip = sets.first { it.sessionExerciseId == 2L }
-            assert(assisted.weight == 2500)
-            assert(assisted.loadSign == -1)
-            assert(assisted.previousLoadSign == -1)
+            assert(assisted.weight == -2500)
+            assert(assisted.previousWeight == -3000)
             assert(dip.weight == 1000)
-            assert(dip.loadSign == 1)
-            assert(dip.previousLoadSign == 1)
+            assert(dip.previousWeight == null)
         } finally {
             db.close()
         }

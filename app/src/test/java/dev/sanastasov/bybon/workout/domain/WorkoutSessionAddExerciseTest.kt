@@ -20,7 +20,7 @@ class WorkoutSessionAddExerciseTest {
         assert(added.warmupSets == null)
         assert(added.repRange == 8..12)
         assert(added.restAfterWorkSet == 1.minutes)
-        assert(added.sets.all { it.weight == Weight.kilograms(50) })
+        assert(added.sets.all { it.weight == Weight.kilograms(50).toLoggedLoad() })
         assert(added.sets.all { it.reps == 8 })
         assert(added.sets.all { it.setState == SetState.NotStated })
         assert(added.sets.all { it.previous == null })
@@ -38,16 +38,16 @@ class WorkoutSessionAddExerciseTest {
 
         assert(
             added.sets.map { it.previous } == listOf(
-                PreviousSetPerformance(Weight.kilograms(12), 10),
-                PreviousSetPerformance(Weight.kilograms(12), 9),
-                PreviousSetPerformance(Weight.kilograms(12), 8),
+                PreviousSetPerformance(Weight.kilograms(12).toLoggedLoad(), 10),
+                PreviousSetPerformance(Weight.kilograms(12).toLoggedLoad(), 9),
+                PreviousSetPerformance(Weight.kilograms(12).toLoggedLoad(), 8),
             ),
         )
         assert(
             added.sets.map { it.weight } == listOf(
-                Weight.kilograms(12),
-                Weight.kilograms(12),
-                Weight.kilograms(12),
+                Weight.kilograms(12).toLoggedLoad(),
+                Weight.kilograms(12).toLoggedLoad(),
+                Weight.kilograms(12).toLoggedLoad(),
             ),
         )
         assert(added.sets.map { it.reps } == listOf(10, 9, 8))
@@ -226,12 +226,16 @@ private fun twoExerciseSession(firstState: SetState, secondState: SetState): Wor
             WorkoutExercise(
                 exerciseDefinition = bench,
                 repRange = 8..10,
-                sets = listOf(ExerciseSet(bench, Weight.kilograms(50), 8, firstState)),
+                sets = listOf(
+                    ExerciseSet(bench, Weight.kilograms(50).toLoggedLoad(), 8, firstState),
+                ),
             ),
             WorkoutExercise(
                 exerciseDefinition = curl,
                 repRange = 8..12,
-                sets = listOf(ExerciseSet(curl, Weight.kilograms(12), 8, secondState)),
+                sets = listOf(
+                    ExerciseSet(curl, Weight.kilograms(12).toLoggedLoad(), 8, secondState),
+                ),
             ),
         ),
         startedAt = java.time.LocalDateTime.of(2026, 1, 1, 12, 0),

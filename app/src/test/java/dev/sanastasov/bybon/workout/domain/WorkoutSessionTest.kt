@@ -106,7 +106,7 @@ class WorkoutSessionTest {
 
         val expected = ExerciseSet(
             session.exercises.first().exerciseDefinition,
-            Weight.kilograms(50),
+            Weight.kilograms(50).toLoggedLoad(),
             10,
             SetState.NotStated,
         )
@@ -150,14 +150,14 @@ class WorkoutSessionTest {
                     exercise.copy(
                         sets = exercise.sets.mapIndexed { index, set ->
                             set.copy(
-                                weight = Weight.kilograms(40 + index),
+                                weight = Weight.kilograms(40 + index).toLoggedLoad(),
                                 reps = 9,
                                 setState = SetState.Completed(),
                             )
                         },
                         warmupSets = exercise.warmupSets?.mapIndexed { index, set ->
                             set.copy(
-                                weight = Weight.kilograms(22 + index),
+                                weight = Weight.kilograms(22 + index).toLoggedLoad(),
                                 reps = 6,
                                 setState = SetState.Completed(),
                             )
@@ -173,18 +173,28 @@ class WorkoutSessionTest {
 
         val firstSet = actual.exercises.first().sets.first()
         assert(
-            firstSet.previous == PreviousSetPerformance(Weight.kilograms(40), 9),
+            firstSet.previous == PreviousSetPerformance(Weight.kilograms(40).toLoggedLoad(), 9),
         )
-        assert(firstSet.weight == Weight.kilograms(40))
+        assert(firstSet.weight == Weight.kilograms(40).toLoggedLoad())
         assert(firstSet.reps == 9)
-        assert(actual.exercises.first().sets[1].previous?.weight == Weight.kilograms(41))
-        assert(actual.exercises.first().sets[1].weight == Weight.kilograms(41))
+        assert(
+            actual.exercises.first().sets[1].previous?.weight == Weight.kilograms(
+                41,
+            ).toLoggedLoad(),
+        )
+        assert(actual.exercises.first().sets[1].weight == Weight.kilograms(41).toLoggedLoad())
         assert(actual.exercises.first().sets[1].reps == 9)
         val firstWarmup = checkNotNull(actual.exercises.first().warmupSets).first()
-        assert(firstWarmup.weight == Weight.kilograms(22))
+        assert(firstWarmup.weight == Weight.kilograms(22).toLoggedLoad())
         assert(firstWarmup.reps == 6)
-        assert(firstWarmup.previous == PreviousSetPerformance(Weight.kilograms(22), 6))
-        assert(checkNotNull(actual.exercises.first().warmupSets)[1].weight == Weight.kilograms(23))
+        assert(
+            firstWarmup.previous == PreviousSetPerformance(Weight.kilograms(22).toLoggedLoad(), 6),
+        )
+        assert(
+            checkNotNull(
+                actual.exercises.first().warmupSets,
+            )[1].weight == Weight.kilograms(23).toLoggedLoad(),
+        )
     }
 
     @Test
@@ -232,7 +242,6 @@ class WorkoutSessionTest {
             pullUp.sets.first().previous == PreviousSetPerformance(
                 weight = null,
                 reps = 8,
-                loadSign = LoadSign.Assistance,
             ),
         )
     }
@@ -260,7 +269,7 @@ class WorkoutSessionTest {
                     exercise.copy(
                         sets = exercise.sets.map { set ->
                             set.copy(
-                                weight = Weight.kilograms(40),
+                                weight = Weight.kilograms(40).toLoggedLoad(),
                                 reps = 9,
                                 setState = SetState.Completed(),
                             )
@@ -279,11 +288,11 @@ class WorkoutSessionTest {
 
         assert(actual.state == WorkoutState.NotStarted)
         assert(actual.workoutSets.none { it.setState == SetState.InProgress })
-        assert(actual.exercises.first().sets.first().weight == Weight.kilograms(40))
+        assert(actual.exercises.first().sets.first().weight == Weight.kilograms(40).toLoggedLoad())
         assert(actual.exercises.first().sets.first().reps == 9)
         assert(
             actual.exercises.first().sets.first().previous == PreviousSetPerformance(
-                Weight.kilograms(40),
+                Weight.kilograms(40).toLoggedLoad(),
                 9,
             ),
         )
@@ -370,9 +379,12 @@ class WorkoutSessionTest {
                     exercise.copy(
                         sets = exercise.sets.mapIndexed { index, set ->
                             set.copy(
-                                weight = Weight.kilograms(60),
+                                weight = Weight.kilograms(60).toLoggedLoad(),
                                 reps = 10,
-                                previous = PreviousSetPerformance(Weight.kilograms(40 + index), 9),
+                                previous = PreviousSetPerformance(
+                                    Weight.kilograms(40 + index).toLoggedLoad(),
+                                    9,
+                                ),
                             )
                         },
                     )
@@ -382,9 +394,9 @@ class WorkoutSessionTest {
 
         val actual = session.resetSetToPrevious(session.exercises.first(), 0, isWarmup = false)
 
-        assert(actual.exercises.first().sets.first().weight == Weight.kilograms(40))
+        assert(actual.exercises.first().sets.first().weight == Weight.kilograms(40).toLoggedLoad())
         assert(actual.exercises.first().sets.first().reps == 9)
-        assert(actual.exercises.first().sets[1].weight == Weight.kilograms(60))
+        assert(actual.exercises.first().sets[1].weight == Weight.kilograms(60).toLoggedLoad())
     }
 
     @Test
@@ -395,9 +407,12 @@ class WorkoutSessionTest {
                     exercise.copy(
                         sets = exercise.sets.map { set ->
                             set.copy(
-                                weight = Weight.kilograms(60),
+                                weight = Weight.kilograms(60).toLoggedLoad(),
                                 reps = 10,
-                                previous = PreviousSetPerformance(Weight.kilograms(40), 9),
+                                previous = PreviousSetPerformance(
+                                    Weight.kilograms(40).toLoggedLoad(),
+                                    9,
+                                ),
                             )
                         },
                     )
@@ -408,9 +423,13 @@ class WorkoutSessionTest {
         val actual = session.resetExerciseToPrevious(session.exercises.first())
 
         assert(
-            actual.exercises.first().sets.all { it.weight == Weight.kilograms(40) && it.reps == 9 },
+            actual.exercises.first().sets.all {
+                it.weight == Weight.kilograms(
+                    40,
+                ).toLoggedLoad() && it.reps == 9
+            },
         )
-        assert(actual.exercises[1].sets.first().weight == Weight.kilograms(60))
+        assert(actual.exercises[1].sets.first().weight == Weight.kilograms(60).toLoggedLoad())
     }
 
     @Test
@@ -435,7 +454,7 @@ class WorkoutSessionTest {
     fun `estimated one RM is a Weight`() {
         val set = ExerciseSet(
             catalogExercise("bench-press"),
-            Weight.kilograms(60),
+            Weight.kilograms(60).toLoggedLoad(),
             8,
             SetState.Completed(),
         )
@@ -494,9 +513,9 @@ class WorkoutSessionTest {
         assert(warmupSets.size == 3)
         assert(
             warmupSets.map { it.weight } == listOf(
-                Weight.kilograms(20),
-                Weight.kilograms(20),
-                Weight.kilograms(20),
+                Weight.kilograms(20).toLoggedLoad(),
+                Weight.kilograms(20).toLoggedLoad(),
+                Weight.kilograms(20).toLoggedLoad(),
             ),
         )
         assert(warmupSets.map { it.reps } == listOf(8, 4, 3))
@@ -594,13 +613,28 @@ class WorkoutSessionTest {
         )
 
         val bench = actual.exercises.first { it.id == "bench-press" }
-        assert(bench.sets[0].previous == PreviousSetPerformance(Weight.kilograms(55), 7))
-        assert(bench.sets[0].weight == Weight.kilograms(55))
+        assert(
+            bench.sets[0].previous == PreviousSetPerformance(
+                Weight.kilograms(55).toLoggedLoad(),
+                7,
+            ),
+        )
+        assert(bench.sets[0].weight == Weight.kilograms(55).toLoggedLoad())
         assert(bench.sets[0].reps == 7)
-        assert(bench.sets[2].previous == PreviousSetPerformance(Weight.kilograms(55), 5))
+        assert(
+            bench.sets[2].previous == PreviousSetPerformance(
+                Weight.kilograms(55).toLoggedLoad(),
+                5,
+            ),
+        )
         val squat = actual.exercises.first { it.id == "squat" }
-        assert(squat.sets.first().previous == PreviousSetPerformance(Weight.kilograms(80), 8))
-        assert(squat.sets.first().weight == Weight.kilograms(80))
+        assert(
+            squat.sets.first().previous == PreviousSetPerformance(
+                Weight.kilograms(80).toLoggedLoad(),
+                8,
+            ),
+        )
+        assert(squat.sets.first().weight == Weight.kilograms(80).toLoggedLoad())
     }
 
     @Test
@@ -618,7 +652,7 @@ class WorkoutSessionTest {
         val bench = actual.exercises.first { it.id == "bench-press" }
 
         assert(bench.sets.all { it.previous == null })
-        assert(bench.sets.all { it.weight == Weight.kilograms(50) })
+        assert(bench.sets.all { it.weight == Weight.kilograms(50).toLoggedLoad() })
     }
 
     @Test
@@ -636,7 +670,7 @@ class WorkoutSessionTest {
                 exercises = session.exercises.map { exercise ->
                     exercise.copy(
                         sets = exercise.sets.map {
-                            it.copy(weight = Weight.kilograms(99), reps = 1)
+                            it.copy(weight = Weight.kilograms(99).toLoggedLoad(), reps = 1)
                         },
                     )
                 },
@@ -647,8 +681,13 @@ class WorkoutSessionTest {
         val actual = fullBodyA.toWorkoutSession(previousHistory = listOf(completed, draft))
         val bench = actual.exercises.first { it.id == "bench-press" }
 
-        assert(bench.sets[0].previous == PreviousSetPerformance(Weight.kilograms(40), 9))
-        assert(bench.sets[0].weight == Weight.kilograms(40))
+        assert(
+            bench.sets[0].previous == PreviousSetPerformance(
+                Weight.kilograms(40).toLoggedLoad(),
+                9,
+            ),
+        )
+        assert(bench.sets[0].weight == Weight.kilograms(40).toLoggedLoad())
         assert(bench.sets[0].reps == 9)
     }
 
@@ -659,7 +698,7 @@ class WorkoutSessionTest {
                 exercises = session.exercises.map { exercise ->
                     exercise.copy(
                         sets = exercise.sets.map {
-                            it.copy(weight = Weight.kilograms(99), reps = 1)
+                            it.copy(weight = Weight.kilograms(99).toLoggedLoad(), reps = 1)
                         },
                     )
                 },
@@ -670,7 +709,7 @@ class WorkoutSessionTest {
         val bench = actual.exercises.first { it.id == "bench-press" }
 
         assert(bench.sets.all { it.previous == null })
-        assert(bench.sets.all { it.weight == Weight.kilograms(50) })
+        assert(bench.sets.all { it.weight == Weight.kilograms(50).toLoggedLoad() })
     }
 }
 
