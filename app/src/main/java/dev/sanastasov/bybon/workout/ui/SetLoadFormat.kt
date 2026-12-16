@@ -1,6 +1,6 @@
 package dev.sanastasov.bybon.workout.ui
 
-import dev.sanastasov.bybon.workout.domain.LoadSign
+import dev.sanastasov.bybon.workout.domain.LoggedLoad
 import dev.sanastasov.bybon.workout.domain.OneRmChange
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.oneRmChange
@@ -10,10 +10,9 @@ const val MISSING_LOAD_LABEL = "-"
 
 fun formatOneRmKg(kg: Float): String = "%.2f".format(Locale.US, kg).trimEnd('0').trimEnd('.')
 
-fun Weight.toLoadLabel(sign: LoadSign = LoadSign.Added): String =
-    if (sign == LoadSign.Assistance) "-$kilograms" else kilograms
+fun LoggedLoad.toLoadLabel(): String = kilograms
 
-fun Weight.toContentLoadLabel(sign: LoadSign = LoadSign.Added): String = "${toLoadLabel(sign)} kg"
+fun LoggedLoad.toContentLoadLabel(): String = "$kilograms kg"
 
 fun Weight?.toOneRmColumnLabel(): String =
     this?.let { formatOneRmKg(it.kilogramsValue) } ?: MISSING_LOAD_LABEL
@@ -38,19 +37,13 @@ fun formatOneRmDelta(current: Weight?, previous: Weight?): String {
     }
 }
 
-fun formatLoadedSet(weight: Weight, reps: Int, sign: LoadSign = LoadSign.Added): String =
-    "${weight.toContentLoadLabel(sign)} x $reps"
+fun formatLoadedSet(load: LoggedLoad, reps: Int): String = "${load.toContentLoadLabel()} x $reps"
 
 fun formatLoadedSet(weightKg: String, reps: Int): String = "${weightKg.toDisplayLoad()} x $reps"
 
-fun formatSetPerformance(
-    weight: Weight,
-    reps: Int,
-    oneRm: Weight?,
-    sign: LoadSign = LoadSign.Added,
-): String {
+fun formatSetPerformance(load: LoggedLoad, reps: Int, oneRm: Weight?): String {
     val rm = oneRm?.let { "${it.kilograms} kg 1RM" } ?: MISSING_LOAD_LABEL
-    return "${formatLoadedSet(weight, reps, sign)} @ $rm"
+    return "${formatLoadedSet(load, reps)} @ $rm"
 }
 
 fun formatSetPerformance(weightKg: String, reps: Int, oneRm: Weight?): String {

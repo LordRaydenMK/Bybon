@@ -22,6 +22,7 @@ import dev.sanastasov.bybon.workout.domain.usesBodyWeightLoad
 import dev.sanastasov.bybon.workout.domain.volumeLoad
 import dev.sanastasov.bybon.workout.domain.withPreviousFrom
 import dev.sanastasov.bybon.workout.domain.workoutSessionSummary
+import dev.sanastasov.bybon.workout.ui.MISSING_LOAD_LABEL
 import dev.sanastasov.bybon.workout.ui.details.ExerciseOneRmPointUi
 import dev.sanastasov.bybon.workout.ui.details.PersonalRecordHighlight
 import dev.sanastasov.bybon.workout.ui.details.PersonalRecordUi
@@ -29,7 +30,7 @@ import dev.sanastasov.bybon.workout.ui.details.toOneRmTrend
 import dev.sanastasov.bybon.workout.ui.details.toPersonalRecordUi
 import dev.sanastasov.bybon.workout.ui.formatTrainingTime
 import dev.sanastasov.bybon.workout.ui.toLabel
-import dev.sanastasov.bybon.workout.ui.toLoadLabel
+import dev.sanastasov.bybon.workout.ui.toLoggedLabel
 import dev.sanastasov.bybon.workout.ui.toStartTimeLabel
 import java.time.LocalDateTime
 import kotlin.time.Duration
@@ -271,8 +272,8 @@ private fun ExerciseSet.toSummarySetUi(
     previousOneRm: Weight?,
     includeEffectiveLoad: Boolean,
 ): WorkoutSummarySetUi {
-    val logged = weight?.toLoadLabel(loadSign)
-        ?: "0".takeIf { exerciseDefinition.equipment.usesBodyWeightLoad }
+    val logged = weight.toLoggedLabel(exerciseDefinition.equipment.usesBodyWeightLoad)
+        .takeUnless { it == MISSING_LOAD_LABEL }
     return WorkoutSummarySetUi(
         number = number,
         weightKg = logged,

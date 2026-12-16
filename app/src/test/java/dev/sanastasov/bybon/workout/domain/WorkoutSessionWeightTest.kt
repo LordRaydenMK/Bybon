@@ -8,11 +8,15 @@ class WorkoutSessionWeightTest {
     fun `update first work set weight - first set weight updated`() {
         val session = fullBodyA.toWorkoutSession()
 
-        val actual = session.updateWeight(session.exercises.first(), 0, Weight.kilograms(100))
+        val actual = session.updateWeight(
+            session.exercises.first(),
+            0,
+            Weight.kilograms(100).toLoggedLoad(),
+        )
 
         val expected = ExerciseSet(
             session.exercises.first().exerciseDefinition,
-            Weight.kilograms(100),
+            Weight.kilograms(100).toLoggedLoad(),
             8,
             SetState.NotStated,
         )
@@ -25,11 +29,15 @@ class WorkoutSessionWeightTest {
     fun `update squat first work set weight`() {
         val session = fullBodyA.toWorkoutSession()
 
-        val actual = session.updateWeight(session.exercises[1], 0, Weight.kilograms(100))
+        val actual = session.updateWeight(
+            session.exercises[1],
+            0,
+            Weight.kilograms(100).toLoggedLoad(),
+        )
 
         val expected = ExerciseSet(
             session.exercises[1].exerciseDefinition,
-            Weight.kilograms(100),
+            Weight.kilograms(100).toLoggedLoad(),
             8,
             SetState.NotStated,
         )
@@ -45,7 +53,7 @@ class WorkoutSessionWeightTest {
             started.updateExercise(started.exercises.first().id) { exercise ->
                 exercise.copy(
                     sets = exercise.sets.mapIndexed { index, set ->
-                        set.copy(weight = Weight.kilograms(50 + index * 5f))
+                        set.copy(weight = Weight.kilograms(50 + index * 5f).toLoggedLoad())
                     },
                 )
             }
@@ -53,14 +61,14 @@ class WorkoutSessionWeightTest {
         val bench = session.exercises.first()
         val originalWarmups = checkNotNull(bench.warmupSets)
 
-        val actual = session.updateWeight(bench, 1, Weight.kilograms(80))
+        val actual = session.updateWeight(bench, 1, Weight.kilograms(80).toLoggedLoad())
         val actualBench = actual.exercises.first()
 
         assert(
             actualBench.sets.map { it.weight } == listOf(
-                Weight.kilograms(50),
-                Weight.kilograms(80),
-                Weight.kilograms(80),
+                Weight.kilograms(50).toLoggedLoad(),
+                Weight.kilograms(80).toLoggedLoad(),
+                Weight.kilograms(80).toLoggedLoad(),
             ),
         )
         assert(actualBench.warmupSets == originalWarmups)
@@ -86,18 +94,23 @@ class WorkoutSessionWeightTest {
         val originalWorkSets = bench.sets
         val originalWarmups = checkNotNull(bench.warmupSets)
 
-        val actual = session.updateWeight(bench, 1, Weight.kilograms(30), isWarmup = true)
+        val actual = session.updateWeight(
+            bench,
+            1,
+            Weight.kilograms(30).toLoggedLoad(),
+            isWarmup = true,
+        )
         val warmupSets = checkNotNull(actual.exercises.first().warmupSets)
 
         assert(warmupSets[0].weight == originalWarmups[0].weight)
-        assert(warmupSets[1].weight == Weight.kilograms(30))
+        assert(warmupSets[1].weight == Weight.kilograms(30).toLoggedLoad())
         assert(warmupSets[2].weight == originalWarmups[2].weight)
         assert(actual.exercises.first().sets == originalWorkSets)
     }
 
     @Test
     fun `update weight preserves previous set reference`() {
-        val previous = PreviousSetPerformance(Weight.kilograms(45), 12)
+        val previous = PreviousSetPerformance(Weight.kilograms(45).toLoggedLoad(), 12)
         val session = fullBodyA.toWorkoutSession().let { session ->
             session.copy(
                 exercises = session.exercises.mapIndexed { exerciseIndex, exercise ->
@@ -114,10 +127,20 @@ class WorkoutSessionWeightTest {
             )
         }
 
-        val actual = session.updateWeight(session.exercises.first(), 0, Weight.kilograms(52.5f))
+        val actual = session.updateWeight(
+            session.exercises.first(),
+            0,
+            Weight.kilograms(52.5f).toLoggedLoad(),
+        )
 
         assert(actual.exercises.first().sets.first().previous == previous)
-        assert(actual.exercises.first().sets.all { it.weight == Weight.kilograms(52.5f) })
+        assert(
+            actual.exercises.first().sets.all {
+                it.weight == Weight.kilograms(
+                    52.5f,
+                ).toLoggedLoad()
+            },
+        )
     }
 
     @Test
@@ -131,16 +154,20 @@ class WorkoutSessionWeightTest {
         assert(cleared.exercises.first().sets.drop(1).map { it.weight } == originalLater)
 
         val loaded = session.updateWeightFromField(bench, 0, "80")
-        assert(loaded.exercises.first().sets.all { it.weight == Weight.kilograms(80) })
+        assert(
+            loaded.exercises.first().sets.all { it.weight == Weight.kilograms(80).toLoggedLoad() },
+        )
 
         val zeroed = loaded.updateWeightFromField(loaded.exercises.first(), 0, "0")
         assert(zeroed.exercises.first().sets.first().weight == null)
         assert(
-            zeroed.exercises.first().sets.drop(1).all { it.weight == Weight.kilograms(80) },
+            zeroed.exercises.first().sets.drop(
+                1,
+            ).all { it.weight == Weight.kilograms(80).toLoggedLoad() },
         )
 
         val ignored = loaded.updateWeightFromField(loaded.exercises.first(), 0, "nope")
-        assert(ignored.exercises.first().sets.first().weight == Weight.kilograms(80))
+        assert(ignored.exercises.first().sets.first().weight == Weight.kilograms(80).toLoggedLoad())
     }
 
     @Test
@@ -151,11 +178,10 @@ class WorkoutSessionWeightTest {
         val actual = session.updateWeightFromField(pullUp, 0, "+5")
         val set = actual.exercises.first { it.id == "assisted-pull-ups" }.sets.first()
 
-        assert(set.weight == Weight.kilograms(5))
-        assert(set.loadSign == LoadSign.Added)
+        assert(set.weight == LoggedLoad.kilograms(5f))
         assert(
             actual.exercises.first { it.id == "assisted-pull-ups" }.sets.all {
-                it.loadSign == LoadSign.Added && it.weight == Weight.kilograms(5)
+                it.weight == LoggedLoad.kilograms(5f)
             },
         )
     }
@@ -182,33 +208,31 @@ class WorkoutSessionWeightTest {
         val actual = session.updateWeightFromField(exercise, 0, "-10")
         val sets = actual.exercises.single().sets
 
-        assert(sets[0].weight == Weight.kilograms(10))
-        assert(sets[0].loadSign == LoadSign.Assistance)
-        assert(sets[1].weight == Weight.kilograms(10))
-        assert(sets[1].loadSign == LoadSign.Assistance)
+        assert(sets[0].weight == LoggedLoad.kilograms(-10f))
+        assert(sets[1].weight == LoggedLoad.kilograms(-10f))
     }
 
     @Test
     fun `digits keep the current sign and a bare sign clears the magnitude`() {
         val session = fullBodyA.toWorkoutSession()
         val pullUp = session.exercises.first { it.id == "assisted-pull-ups" }
-        val assisted = session.updateWeightFromField(pullUp, 0, "20")
-        val first = assisted.exercises.first { it.id == "assisted-pull-ups" }.sets.first()
-        assert(first.weight == Weight.kilograms(20))
-        assert(first.loadSign == LoadSign.Assistance)
-
-        val cleared = assisted.updateWeightFromField(
+        val assisted = session.updateWeightFromField(pullUp, 0, "-20")
+        val kept = assisted.updateWeightFromField(
             assisted.exercises.first { it.id == "assisted-pull-ups" },
+            0,
+            "15",
+        )
+        val first = kept.exercises.first { it.id == "assisted-pull-ups" }.sets.first()
+        assert(first.weight == LoggedLoad.kilograms(-15f))
+
+        val cleared = kept.updateWeightFromField(
+            kept.exercises.first { it.id == "assisted-pull-ups" },
             0,
             "+",
         )
-        val signed = cleared.exercises.first { it.id == "assisted-pull-ups" }.sets.first()
-        assert(signed.weight == null)
-        assert(signed.loadSign == LoadSign.Added)
-        assert(
-            cleared.exercises.first { it.id == "assisted-pull-ups" }.sets[1].loadSign ==
-                LoadSign.Assistance,
-        )
+        val signed = cleared.exercises.first { it.id == "assisted-pull-ups" }.sets
+        assert(signed[0].weight == null)
+        assert(signed[1].weight == LoggedLoad.kilograms(-15f))
     }
 
     @Test
@@ -221,9 +245,9 @@ class WorkoutSessionWeightTest {
         val switched = loaded.switchLoadSign(exercise)
 
         assert(
-            switched.exercises.first { it.id == "assisted-pull-ups" }.orderedSets.all {
-                it.loadSign == LoadSign.Added
-            },
+            switched.exercises.first { it.id == "assisted-pull-ups" }.orderedSets
+                .filter { it.weight != null }
+                .all { it.weight == LoggedLoad.kilograms(-15f) },
         )
     }
 }

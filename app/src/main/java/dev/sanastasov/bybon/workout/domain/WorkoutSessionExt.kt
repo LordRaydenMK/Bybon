@@ -50,5 +50,5 @@ fun WorkoutSession.resetExerciseToPrevious(exercise: WorkoutExercise): WorkoutSe
 
 private fun ExerciseSet.withPreviousPerformance(): ExerciseSet {
     val previous = previous ?: return this
-    return copy(weight = previous.weight, reps = previous.reps, loadSign = previous.loadSign)
+    return copy(weight = previous.weight, reps = previous.reps)
 }

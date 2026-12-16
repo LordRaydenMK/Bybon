@@ -53,4 +53,4 @@ fun List<WorkoutSession>.latestCompletedExerciseOccurrence(
 }.maxByOrNull { it.startedAt }
 
 private fun ExerciseSet.toPreviousPerformance(): PreviousSetPerformance =
-    PreviousSetPerformance(weight, reps, bodyWeight, loadSign)
+    PreviousSetPerformance(weight, reps, bodyWeight)

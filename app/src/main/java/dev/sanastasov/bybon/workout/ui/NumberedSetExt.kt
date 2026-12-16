@@ -9,9 +9,9 @@ val NumberedSet.oneRmLabel: String
 
 val NumberedSet.previousLabel: String?
     get() = set.previous?.let { previous ->
-        val usesBodyWeight = set.exerciseDefinition.equipment.usesBodyWeightLoad
-        val load = previous.weight?.toLoadLabel(previous.loadSign)
-            ?: if (usesBodyWeight) "0" else MISSING_LOAD_LABEL
+        val load = previous.weight.toLoggedLabel(
+            set.exerciseDefinition.equipment.usesBodyWeightLoad,
+        )
         buildString {
             append("$load x ${previous.reps}")
             if (!isWarmup) {

@@ -16,12 +16,12 @@ class WorkoutProgressionTest {
         val after2 = after1.increase()
         val after3 = after2.increase()
 
-        assert(after1.weight == Weight.kilograms(50))
+        assert(after1.weight == Weight.kilograms(50).toLoggedLoad())
         assert(after1.reps == 9)
-        assert(after2.weight == Weight.kilograms(50))
+        assert(after2.weight == Weight.kilograms(50).toLoggedLoad())
         assert(after2.reps == 10)
         assert(Weight.kilograms(estimateOneRmKg(52.5f, 8)) < after2.requireOneRm)
-        assert(after3.weight == Weight.kilograms(52.5f))
+        assert(after3.weight == Weight.kilograms(52.5f).toLoggedLoad())
         assert(after3.reps == 9)
         assert(after1.requireOneRm > start.requireOneRm)
         assert(after2.requireOneRm > after1.requireOneRm)
@@ -37,18 +37,18 @@ class WorkoutProgressionTest {
         }
         assert(
             steps.map { it.weight to it.reps } == listOf(
-                Weight.kilograms(50) to 8,
-                Weight.kilograms(50) to 9,
-                Weight.kilograms(50) to 10,
-                Weight.kilograms(52.5f) to 9,
-                Weight.kilograms(52.5f) to 10,
-                Weight.kilograms(55) to 9,
-                Weight.kilograms(55) to 10,
-                Weight.kilograms(57.5f) to 9,
-                Weight.kilograms(57.5f) to 10,
-                Weight.kilograms(60) to 9,
-                Weight.kilograms(60) to 10,
-                Weight.kilograms(62.5f) to 9,
+                Weight.kilograms(50).toLoggedLoad() to 8,
+                Weight.kilograms(50).toLoggedLoad() to 9,
+                Weight.kilograms(50).toLoggedLoad() to 10,
+                Weight.kilograms(52.5f).toLoggedLoad() to 9,
+                Weight.kilograms(52.5f).toLoggedLoad() to 10,
+                Weight.kilograms(55).toLoggedLoad() to 9,
+                Weight.kilograms(55).toLoggedLoad() to 10,
+                Weight.kilograms(57.5f).toLoggedLoad() to 9,
+                Weight.kilograms(57.5f).toLoggedLoad() to 10,
+                Weight.kilograms(60).toLoggedLoad() to 9,
+                Weight.kilograms(60).toLoggedLoad() to 10,
+                Weight.kilograms(62.5f).toLoggedLoad() to 9,
             ),
         )
     }
@@ -60,12 +60,12 @@ class WorkoutProgressionTest {
         val after2 = after1.decrease()
         val after3 = after2.decrease()
 
-        assert(after1.weight == Weight.kilograms(50))
+        assert(after1.weight == Weight.kilograms(50).toLoggedLoad())
         assert(after1.reps == 9)
-        assert(after2.weight == Weight.kilograms(50))
+        assert(after2.weight == Weight.kilograms(50).toLoggedLoad())
         assert(after2.reps == 8)
         assert(Weight.kilograms(estimateOneRmKg(47.5f, 10)) > after2.requireOneRm)
-        assert(after3.weight == Weight.kilograms(47.5f))
+        assert(after3.weight == Weight.kilograms(47.5f).toLoggedLoad())
         assert(after3.reps == 9)
         assert(after1.requireOneRm < start.requireOneRm)
         assert(after2.requireOneRm < after1.requireOneRm)
@@ -88,14 +88,14 @@ class WorkoutProgressionTest {
 
         assert(
             steps.map { it.weight to it.reps } == listOf(
-                Weight.kilograms(10) to 10,
-                Weight.kilograms(10) to 11,
-                Weight.kilograms(10) to 12,
-                Weight.kilograms(10) to 13,
-                Weight.kilograms(10) to 14,
-                Weight.kilograms(10) to 15,
-                Weight.kilograms(10) to 16,
-                Weight.kilograms(12) to 10,
+                Weight.kilograms(10).toLoggedLoad() to 10,
+                Weight.kilograms(10).toLoggedLoad() to 11,
+                Weight.kilograms(10).toLoggedLoad() to 12,
+                Weight.kilograms(10).toLoggedLoad() to 13,
+                Weight.kilograms(10).toLoggedLoad() to 14,
+                Weight.kilograms(10).toLoggedLoad() to 15,
+                Weight.kilograms(10).toLoggedLoad() to 16,
+                Weight.kilograms(12).toLoggedLoad() to 10,
             ),
         )
         steps.zipWithNext().forEach { (previous, next) ->
@@ -117,7 +117,7 @@ class WorkoutProgressionTest {
         val start = lateralSet(12f, 10)
         val decreased = start.decreaseLateral()
 
-        assert(decreased.weight == Weight.kilograms(10))
+        assert(decreased.weight == Weight.kilograms(10).toLoggedLoad())
         assert(decreased.reps == 16)
         assert(decreased.requireOneRm < start.requireOneRm)
     }
@@ -128,13 +128,13 @@ class WorkoutProgressionTest {
 
         assert(
             steps.map { it.weight to it.reps } == listOf(
-                Weight.kilograms(10) to 16,
-                Weight.kilograms(10) to 15,
-                Weight.kilograms(10) to 14,
-                Weight.kilograms(10) to 13,
-                Weight.kilograms(10) to 12,
-                Weight.kilograms(10) to 11,
-                Weight.kilograms(10) to 10,
+                Weight.kilograms(10).toLoggedLoad() to 16,
+                Weight.kilograms(10).toLoggedLoad() to 15,
+                Weight.kilograms(10).toLoggedLoad() to 14,
+                Weight.kilograms(10).toLoggedLoad() to 13,
+                Weight.kilograms(10).toLoggedLoad() to 12,
+                Weight.kilograms(10).toLoggedLoad() to 11,
+                Weight.kilograms(10).toLoggedLoad() to 10,
             ),
         )
         steps.zipWithNext().forEach { (previous, next) ->
@@ -153,7 +153,7 @@ class WorkoutProgressionTest {
         )
         val set = ExerciseSet(
             definition,
-            Weight.kilograms(70),
+            Weight.kilograms(70).toLoggedLoad(),
             10,
             SetState.NotStated,
             bodyWeight = Weight.kilograms(80),
@@ -167,10 +167,9 @@ class WorkoutProgressionTest {
             increase = true,
         )
 
-        assert(atTop.weight == Weight.kilograms(72.5f))
-        assert(atTop.loadSign == LoadSign.Added)
+        assert(atTop.weight == Weight.kilograms(72.5f).toLoggedLoad())
         assert(atTop.requireOneRm > set.requireOneRm)
-        assert(within.weight == Weight.kilograms(70))
+        assert(within.weight == Weight.kilograms(70).toLoggedLoad())
         assert(within.reps == 9)
     }
 
@@ -199,7 +198,7 @@ class WorkoutProgressionTest {
         val actual = session.adjustExercise(benchExercise, increase = true)
         val sets = actual.exercises.first().sets
 
-        assert(sets[0].weight == Weight.kilograms(52.5f))
+        assert(sets[0].weight == Weight.kilograms(52.5f).toLoggedLoad())
         assert(sets[0].reps == 9)
         assert(sets[0].reps in benchRange)
         assert(sets.all { it.weight == sets[0].weight })
@@ -219,7 +218,7 @@ class WorkoutProgressionTest {
         val actual = session.adjustExercise(benchExercise, increase = true)
         val sets = actual.exercises.first().sets
 
-        assert(sets.all { it.weight == Weight.kilograms(50) })
+        assert(sets.all { it.weight == Weight.kilograms(50).toLoggedLoad() })
         assert(sets.all { it.reps == 9 })
         assert(sets[0].requireOneRm > benchExercise.sets[0].requireOneRm)
     }
@@ -234,7 +233,7 @@ class WorkoutProgressionTest {
         val actual = session.adjustExercise(session.exercises.first(), increase = true)
         val first = actual.exercises.first().sets.first()
 
-        assert(first.weight == Weight.kilograms(52.5f))
+        assert(first.weight == Weight.kilograms(52.5f).toLoggedLoad())
         assert(first.reps == 11)
         assert(first.reps !in benchRange)
         assert(first.requireOneRm > start.requireOneRm)
@@ -251,7 +250,7 @@ class WorkoutProgressionTest {
         val actual = session.adjustExercise(benchExercise, increase = false)
         val sets = actual.exercises.first().sets
 
-        assert(sets[0].weight == Weight.kilograms(47.5f))
+        assert(sets[0].weight == Weight.kilograms(47.5f).toLoggedLoad())
         assert(sets[0].reps == 9)
         assert(sets[0].reps in benchRange)
         assert(sets.all { it.weight == sets[0].weight })
@@ -266,7 +265,7 @@ class WorkoutProgressionTest {
         val start = assistedSet(Weight.kilograms(25), 10)
         val increased = start.increaseAssisted()
 
-        assert(increased.weight == Weight.kilograms(22.5f))
+        assert(increased.weight == LoggedLoad.kilograms(-22.5f))
         assert(increased.requireOneRm > start.requireOneRm)
         assert(increased.oneRm == Weight.kilograms(estimateOneRmKg(57.5f, increased.reps)))
     }
@@ -279,12 +278,11 @@ class WorkoutProgressionTest {
 
         assert(midRange.increaseAssisted().reps == 9)
         assert(midRange.increaseAssisted().weight == null)
-        assert(increased.weight == Weight.kilograms(2.5f))
-        assert(increased.loadSign == LoadSign.Added)
+        assert(increased.weight == LoggedLoad.kilograms(2.5f))
         assert(increased.reps == 10)
         assert(
             increased.requireOneRm > atTop.oneRmFor(
-                loggedWeight = null,
+                loggedLoad = null,
                 reps = 10,
                 blankIsBodyWeight = true,
             )!!,
@@ -297,12 +295,10 @@ class WorkoutProgressionTest {
         val increased = start.increaseAssisted()
 
         assert(increased.weight == null)
-        assert(increased.loadSign == LoadSign.Added)
         assert(
             increased.oneRmFor(
-                loggedWeight = null,
+                loggedLoad = null,
                 reps = increased.reps,
-                loadSign = LoadSign.Added,
                 blankIsBodyWeight = true,
             )!! > start.requireOneRm,
         )
@@ -325,11 +321,10 @@ class WorkoutProgressionTest {
         )
         val decreased = start.adjust(6..10, Equipment.Bodyweight.weightIncrement, increase = false)
 
-        assert(decreased.weight == Weight.kilograms(2.5f))
-        assert(decreased.loadSign == LoadSign.Assistance)
+        assert(decreased.weight == LoggedLoad.kilograms(-2.5f))
         assert(
             decreased.requireOneRm < start.oneRmFor(
-                loggedWeight = null,
+                loggedLoad = null,
                 reps = 6,
                 blankIsBodyWeight = true,
             )!!,
@@ -341,13 +336,13 @@ class WorkoutProgressionTest {
         val start = assistedSet(Weight.kilograms(25), 6)
         val decreased = start.decreaseAssisted()
 
-        assert(decreased.weight == Weight.kilograms(27.5f))
+        assert(decreased.weight == LoggedLoad.kilograms(-27.5f))
         assert(decreased.requireOneRm < start.requireOneRm)
     }
 
     @Test
     fun `adjust preserves previous performance`() {
-        val previous = PreviousSetPerformance(Weight.kilograms(45), 12)
+        val previous = PreviousSetPerformance(Weight.kilograms(45).toLoggedLoad(), 12)
         val session = fullBodyA.toOverviewSession().let { overview ->
             overview.copy(
                 exercises = overview.exercises.mapIndexed { index, exercise ->
@@ -372,14 +367,14 @@ class WorkoutProgressionTest {
 
     private fun benchSet(kg: Float, reps: Int) = ExerciseSet(
         bench,
-        Weight.kilograms(kg),
+        Weight.kilograms(kg).toLoggedLoad(),
         reps,
         SetState.NotStated,
     )
 
     private fun lateralSet(kg: Float, reps: Int) = ExerciseSet(
         lateralRaise,
-        Weight.kilograms(kg),
+        Weight.kilograms(kg).toLoggedLoad(),
         reps,
         SetState.NotStated,
     )
@@ -398,7 +393,7 @@ class WorkoutProgressionTest {
 
     private fun assistedSet(weight: Weight?, reps: Int) = ExerciseSet(
         catalogExercise("assisted-pull-ups"),
-        weight,
+        weight?.toLoggedLoad(Equipment.AssistedBodyWeight),
         reps,
         SetState.NotStated,
         bodyWeight = Weight.kilograms(80),

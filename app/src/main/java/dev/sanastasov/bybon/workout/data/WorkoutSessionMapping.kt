@@ -3,7 +3,7 @@ package dev.sanastasov.bybon.workout.data
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
 import dev.sanastasov.bybon.workout.domain.ExerciseSet
-import dev.sanastasov.bybon.workout.domain.LoadSign
+import dev.sanastasov.bybon.workout.domain.LoggedLoad
 import dev.sanastasov.bybon.workout.domain.PreviousSetPerformance
 import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
@@ -54,7 +54,7 @@ internal fun WorkoutSession.toWrite(sessionId: Long): WorkoutSessionWrite {
         val warmupCount = exercise.warmupSets?.size ?: 0
         val sets = exercise.orderedSets.mapIndexed { setPosition, set ->
             require(set.reps > 0) { "reps must be > 0" }
-            val previousWeight = set.previous?.weight?.toHundredths()
+            val previousWeight = set.previous?.weight?.hundredths
             val previousReps = set.previous?.reps
             require(previousReps != null || previousWeight == null) {
                 "previous_weight requires previous_reps"
@@ -63,14 +63,12 @@ internal fun WorkoutSession.toWrite(sessionId: Long): WorkoutSessionWrite {
                 sessionExerciseId = 0,
                 position = setPosition,
                 isWarmup = setPosition < warmupCount,
-                weight = set.weight?.toHundredths(),
+                weight = set.weight?.hundredths,
                 reps = set.reps,
                 setState = set.setState.storedName,
                 previousWeight = previousWeight,
                 previousReps = previousReps,
                 completedAt = set.completedAt,
-                loadSign = set.loadSign.toStoredSign(),
-                previousLoadSign = (set.previous?.loadSign ?: set.loadSign).toStoredSign(),
             )
         }
         WorkoutSessionExerciseWrite(entity, sets)
@@ -148,29 +146,17 @@ internal fun WorkoutSetEntity.toExerciseSet(definition: ExerciseDefinition): Exe
     }
     return ExerciseSet(
         exerciseDefinition = definition,
-        weight = weight?.toWeightOrNull(),
+        weight = weight?.let { LoggedLoad.fromHundredths(it) },
         reps = reps,
         setState = SetState.fromStored(setState, completedAt),
         previous = previousReps?.let { repsLogged ->
             PreviousSetPerformance(
-                weight = previousWeight?.toWeightOrNull(),
+                weight = previousWeight?.let { LoggedLoad.fromHundredths(it) },
                 reps = repsLogged,
-                loadSign = previousLoadSign.toLoadSign(),
             )
         },
-        loadSign = loadSign.toLoadSign(),
     )
 }
-
-internal fun LoadSign.toStoredSign(): Int = when (this) {
-    LoadSign.Added -> STORED_ADDED_SIGN
-    LoadSign.Assistance -> STORED_ASSISTANCE_SIGN
-}
-
-internal fun Int.toLoadSign(): LoadSign = if (this < 0) LoadSign.Assistance else LoadSign.Added
-
-private const val STORED_ADDED_SIGN = 1
-private const val STORED_ASSISTANCE_SIGN = -1
 
 internal fun Weight.toHundredths(): Int {
     val formatted = "%.2f".format(Locale.US, kilogramsValue)

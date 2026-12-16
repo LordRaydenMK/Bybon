@@ -16,18 +16,15 @@ fun estimatedOneRm(weight: Weight, reps: Int): Weight =
 
 fun bodyWeightExternalLoad(
     bodyWeight: Weight?,
-    external: Weight?,
-    sign: LoadSign,
+    external: LoggedLoad?,
     blankIsBodyWeight: Boolean,
 ): Weight? {
     val known = bodyWeight ?: return null
-    return if (external == null) {
-        if (blankIsBodyWeight) known else null
-    } else {
-        when (sign) {
-            LoadSign.Assistance -> known.minusOrNull(external)
-            LoadSign.Added -> known + external
-        }
+    return when {
+        external == null && blankIsBodyWeight -> known
+        external == null -> null
+        external.hundredths < 0 -> known.minusOrNull(external.magnitude)
+        else -> known + external.magnitude
     }
 }
 
@@ -37,8 +34,7 @@ fun assistedEffectiveLoad(
     blankIsUnassisted: Boolean,
 ): Weight? = bodyWeightExternalLoad(
     bodyWeight = bodyWeight,
-    external = assistance,
-    sign = LoadSign.Assistance,
+    external = assistance?.let { LoggedLoad(-it.hundredths) },
     blankIsBodyWeight = blankIsUnassisted,
 )
 

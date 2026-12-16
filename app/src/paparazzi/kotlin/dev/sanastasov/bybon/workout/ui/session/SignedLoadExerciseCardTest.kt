@@ -11,7 +11,7 @@ import dev.sanastasov.bybon.workout.domain.BodyPart
 import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
 import dev.sanastasov.bybon.workout.domain.ExerciseSet
-import dev.sanastasov.bybon.workout.domain.LoadSign
+import dev.sanastasov.bybon.workout.domain.LoggedLoad
 import dev.sanastasov.bybon.workout.domain.Mechanic
 import dev.sanastasov.bybon.workout.domain.PreviousSetPerformance
 import dev.sanastasov.bybon.workout.domain.SetState
@@ -46,18 +46,14 @@ class SignedLoadExerciseCardTest {
                             sets = listOf(
                                 signedSet(
                                     definition = pullUp,
-                                    weight = Weight.kilograms(12.5f),
-                                    sign = LoadSign.Assistance,
-                                    previousWeight = Weight.kilograms(15),
-                                    previousSign = LoadSign.Assistance,
+                                    weight = LoggedLoad.kilograms(-12.5f),
+                                    previousWeight = LoggedLoad.kilograms(-15f),
                                     bodyWeight = bodyWeight,
                                 ),
                                 signedSet(
                                     definition = pullUp,
-                                    weight = Weight.kilograms(5),
-                                    sign = LoadSign.Added,
+                                    weight = LoggedLoad.kilograms(5f),
                                     previousWeight = null,
-                                    previousSign = LoadSign.Added,
                                     bodyWeight = bodyWeight,
                                 ),
                             ),
@@ -75,10 +71,8 @@ class SignedLoadExerciseCardTest {
                             sets = listOf(
                                 signedSet(
                                     definition = dip,
-                                    weight = Weight.kilograms(10),
-                                    sign = LoadSign.Assistance,
-                                    previousWeight = Weight.kilograms(5),
-                                    previousSign = LoadSign.Added,
+                                    weight = LoggedLoad.kilograms(-10f),
+                                    previousWeight = LoggedLoad.kilograms(5f),
                                     bodyWeight = bodyWeight,
                                 ),
                             ),
@@ -134,10 +128,8 @@ private fun signedExercise(
 
 private fun signedSet(
     definition: ExerciseDefinition,
-    weight: Weight?,
-    sign: LoadSign,
-    previousWeight: Weight?,
-    previousSign: LoadSign,
+    weight: LoggedLoad?,
+    previousWeight: LoggedLoad?,
     bodyWeight: Weight,
 ): ExerciseSet = ExerciseSet(
     exerciseDefinition = definition,
@@ -148,8 +140,6 @@ private fun signedSet(
         weight = previousWeight,
         reps = 8,
         bodyWeight = bodyWeight,
-        loadSign = previousSign,
     ),
     bodyWeight = bodyWeight,
-    loadSign = sign,
 )
