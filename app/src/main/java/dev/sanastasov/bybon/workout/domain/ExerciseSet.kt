@@ -76,7 +76,7 @@ internal fun effectiveLoadOf(
     loggedLoad: LoggedLoad?,
     bodyWeight: Weight?,
     blankIsBodyWeight: Boolean,
-): Weight? = if (equipment.usesBodyWeightLoad) {
+): Weight? = if (equipment?.usesBodyWeightLoad == true) {
     bodyWeightExternalLoad(bodyWeight, loggedLoad, blankIsBodyWeight)
 } else {
     loggedLoad?.takeIf { it.hundredths > 0 }?.magnitude

@@ -18,7 +18,7 @@ fun ExerciseSet.performanceChange(previous: ExerciseSet): OneRmChange? {
         currentOneRm != null && previousOneRm != null ->
             oneRmChange(currentOneRm, previousOneRm)
 
-        exerciseDefinition.equipment.usesBodyWeightLoad -> externalLoadChange(previous)
+        exerciseDefinition.equipment?.usesBodyWeightLoad == true -> externalLoadChange(previous)
 
         else -> currentOneRm?.let { oneRmChange(it, previousOneRm) }
     }

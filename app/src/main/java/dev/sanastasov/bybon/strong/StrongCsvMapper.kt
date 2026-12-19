@@ -606,7 +606,7 @@ private fun StrongCsvRow.toCompletedSet(definition: ExerciseDefinition): Exercis
     val signed = kilograms?.let { value ->
         when {
             definition.equipment == Equipment.AssistedBodyWeight -> -abs(value)
-            definition.equipment.usesBodyWeightLoad -> value
+            definition.equipment?.usesBodyWeightLoad == true -> value
             else -> abs(value)
         }
     }

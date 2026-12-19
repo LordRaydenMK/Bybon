@@ -69,7 +69,7 @@ private fun externalLoadOrNull(
     cleared -> ParsedExternalLoad(null)
     kilograms == null || kilograms < 0f -> null
     kilograms == 0f -> ParsedExternalLoad(null)
-    negative && !equipment.usesBodyWeightLoad -> null
+    negative && equipment?.usesBodyWeightLoad != true -> null
     else -> ParsedExternalLoad(LoggedLoad.kilogramsOrNull(signedKilograms(kilograms, negative)))
 }
 

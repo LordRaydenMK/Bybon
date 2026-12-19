@@ -151,7 +151,7 @@ private fun ExerciseCardOverflow(
     onEvent: (ExerciseCardEvent) -> Unit,
 ) {
     val canRemoveWarmup = exercise.warmupSets != null
-    val canSwitchLoadSign = exercise.exerciseDefinition.equipment.usesBodyWeightLoad
+    val canSwitchLoadSign = exercise.exerciseDefinition.equipment?.usesBodyWeightLoad == true
     val canEditExercise = overflow != null || onRemoveExercise != null
     val hasWarmupOrSign = canRemoveWarmup || canSwitchLoadSign
     if (!canEditExercise && !hasWarmupOrSign) {
