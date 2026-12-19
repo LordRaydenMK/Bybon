@@ -1,17 +1,12 @@
 package dev.sanastasov.bybon.workout.data
 
-internal data class ExerciseSearch(
-    val escaped: String,
-    val compact: String,
-)
+import dev.sanastasov.bybon.workout.domain.ExerciseQuery
 
-internal fun String.toExerciseSearch(): ExerciseSearch {
-    val escaped = escapeLike()
-    return ExerciseSearch(
-        escaped = escaped,
-        compact = escaped.replace(" ", ""),
-    )
-}
+internal val ExerciseQuery.escapedQuery: String
+    get() = value.escapeLike()
+
+internal val ExerciseQuery.compactQuery: String
+    get() = escapedQuery.replace(" ", "")
 
 internal fun String.unescapeLike(): String = buildString {
     var index = 0

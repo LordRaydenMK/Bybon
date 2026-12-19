@@ -75,9 +75,8 @@ class WorkoutsRepositoryImpl internal constructor(
         query: ExerciseQuery?,
     ): Flow<List<ExerciseDefinition>> = flow {
         ensureCatalog()
-        val search = query?.value?.toExerciseSearch()
-        val escapedQuery = search?.escaped.orEmpty()
-        val compactQuery = search?.compact.orEmpty()
+        val escapedQuery = query?.escapedQuery.orEmpty()
+        val compactQuery = query?.compactQuery.orEmpty()
         val rows = when (sort) {
             ExerciseSort.Catalog -> if (exerciseIds == null) {
                 exerciseDao.observeAll(escapedQuery, compactQuery)
