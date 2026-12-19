@@ -3,13 +3,34 @@ package dev.sanastasov.bybon.workout.domain
 import java.util.Locale
 
 /**
- * A blank query matches everything. Matching is case-insensitive and covers the name,
- * body part, equipment, equipment slug, and primary and secondary muscles.
+ * A search query. The stored text is trimmed and never empty.
+ */
+@JvmInline
+value class ExerciseQuery(
+    val value: String,
+) {
+    init {
+        require(value.isNotEmpty()) { "Exercise query must not be empty" }
+        require(value == value.trim()) { "Exercise query must be trimmed" }
+    }
+}
+
+/**
+ * Trims [raw] and returns null when nothing is left. A query is never empty.
+ */
+fun String.toExerciseQueryOrNull(): ExerciseQuery? {
+    val trimmed = trim()
+    return if (trimmed.isEmpty()) null else ExerciseQuery(trimmed)
+}
+
+/**
+ * Matching is case-insensitive and covers the name, body part, equipment,
+ * equipment slug, and primary and secondary muscles.
  * Spaces in the query also match stored camel case and underscores.
  */
-fun ExerciseDefinition.matchesExerciseQuery(query: String): Boolean {
-    val needle = query.trim().lowercase(Locale.ROOT)
-    if (needle.isEmpty()) return true
+fun ExerciseDefinition.matchesExerciseQuery(query: ExerciseQuery): Boolean {
+    require(query.value.isNotEmpty())
+    val needle = query.value.lowercase(Locale.ROOT)
     val compactNeedle = needle.replace(" ", "")
     val inFields = name.matchesQuery(needle, compactNeedle, strip = ' ') ||
         listOfNotNull(bodyPart?.name, equipment?.name).any { field ->

@@ -1,8 +1,10 @@
 package dev.sanastasov.bybon.workout.ui.library
 
 import dev.sanastasov.bybon.ui.stateInWhileInForeground
+import dev.sanastasov.bybon.workout.domain.ExerciseQuery
 import dev.sanastasov.bybon.workout.domain.ExerciseSort
 import dev.sanastasov.bybon.workout.domain.WorkoutsRepository
+import dev.sanastasov.bybon.workout.domain.toExerciseQueryOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -33,7 +35,7 @@ class ExerciseLibraryViewModel(
     private val listedExercises = search.flatMapLatest { current ->
         repository.exercises(
             sort = ExerciseSort.TimesPerformed,
-            query = current.text,
+            query = current.query,
         ).map { exercises -> exercises to current }
     }
 
@@ -91,8 +93,8 @@ class ExerciseLibraryViewModel(
     }
 }
 
-private val ExerciseLibrarySearch.text: String
+private val ExerciseLibrarySearch.query: ExerciseQuery?
     get() = when (this) {
-        ExerciseLibrarySearch.Closed -> ""
-        is ExerciseLibrarySearch.Open -> query
+        ExerciseLibrarySearch.Closed -> null
+        is ExerciseLibrarySearch.Open -> this.query.toExerciseQueryOrNull()
     }

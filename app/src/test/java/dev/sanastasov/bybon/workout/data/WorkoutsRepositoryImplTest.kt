@@ -6,6 +6,7 @@ import dev.sanastasov.bybon.bodyweight.data.WeightEntryEntity
 import dev.sanastasov.bybon.workout.domain.BodyPart
 import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
+import dev.sanastasov.bybon.workout.domain.ExerciseQuery
 import dev.sanastasov.bybon.workout.domain.ExerciseSort
 import dev.sanastasov.bybon.workout.domain.Mechanic
 import dev.sanastasov.bybon.workout.domain.SetState
@@ -74,35 +75,35 @@ class WorkoutsRepositoryImplTest {
         val repository = repository()
         val all = repository.exercises().first()
 
-        assert(repository.exercises(query = "   ").first() == all)
-        val curls = repository.exercises(query = "curl").first()
+        assert(repository.exercises(query = null).first() == all)
+        val curls = repository.exercises(query = ExerciseQuery("curl")).first()
         assert(curls.any { it.id == "incline-db-curl" })
         assert(curls.none { it.id == "bench-press" })
-        assert(curls.all { it.matchesExerciseQuery("curl") })
+        assert(curls.all { it.matchesExerciseQuery(ExerciseQuery("curl")) })
 
-        val arms = repository.exercises(query = "upper arms").first()
+        val arms = repository.exercises(query = ExerciseQuery("upper arms")).first()
         assert(arms.any { it.bodyPart == BodyPart.UpperArms })
         assert(arms.none { it.id == "squat" })
 
-        val biceps = repository.exercises(query = "biceps brachii").first()
+        val biceps = repository.exercises(query = ExerciseQuery("biceps brachii")).first()
         assert(
             biceps.any { exercise ->
                 "biceps_brachii" in exercise.primaryMuscles ||
                     "biceps_brachii" in exercise.secondaryMuscles
             },
         )
-        assert(repository.exercises(query = "pin-loaded").first().isEmpty())
-        assert(repository.exercises(query = "%").first().isEmpty())
+        assert(repository.exercises(query = ExerciseQuery("pin-loaded")).first().isEmpty())
+        assert(repository.exercises(query = ExerciseQuery("%")).first().isEmpty())
 
         val ids = setOf("bench-press", "incline-db-curl")
         assert(
-            repository.exercises(ids, query = "curl").first().map { it.id } ==
+            repository.exercises(ids, query = ExerciseQuery("curl")).first().map { it.id } ==
                 listOf("incline-db-curl"),
         )
         val timesPerformed = repository.exercises(
             ids,
             ExerciseSort.TimesPerformed,
-            "curl",
+            ExerciseQuery("curl"),
         ).first().map { it.id }
         assert(timesPerformed == listOf("incline-db-curl"))
     }

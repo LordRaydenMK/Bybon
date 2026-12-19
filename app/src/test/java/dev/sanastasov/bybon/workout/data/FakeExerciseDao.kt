@@ -1,5 +1,6 @@
 package dev.sanastasov.bybon.workout.data
 
+import dev.sanastasov.bybon.workout.domain.ExerciseQuery
 import dev.sanastasov.bybon.workout.domain.matchesExerciseQuery
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,6 +74,6 @@ class FakeExerciseDao : ExerciseDao {
             return true
         }
         check(compactQuery.isNotEmpty())
-        return toDefinition().matchesExerciseQuery(escapedQuery.unescapeLike())
+        return toDefinition().matchesExerciseQuery(ExerciseQuery(escapedQuery.unescapeLike()))
     }
 }

@@ -6,6 +6,7 @@ import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.bodyweight.data.WeightDao
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
+import dev.sanastasov.bybon.workout.domain.ExerciseQuery
 import dev.sanastasov.bybon.workout.domain.ExerciseSort
 import dev.sanastasov.bybon.workout.domain.ImportHistoryResult
 import dev.sanastasov.bybon.workout.domain.Weight
@@ -71,10 +72,10 @@ class WorkoutsRepositoryImpl internal constructor(
     override fun exercises(
         exerciseIds: Set<String>?,
         sort: ExerciseSort,
-        query: String,
+        query: ExerciseQuery?,
     ): Flow<List<ExerciseDefinition>> = flow {
         ensureCatalog()
-        val search = query.trim().takeIf { it.isNotEmpty() }?.toExerciseSearch()
+        val search = query?.value?.toExerciseSearch()
         val escapedQuery = search?.escaped.orEmpty()
         val compactQuery = search?.compact.orEmpty()
         val rows = when (sort) {

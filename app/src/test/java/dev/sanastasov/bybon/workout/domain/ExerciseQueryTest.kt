@@ -1,37 +1,41 @@
 package dev.sanastasov.bybon.workout.domain
 
+import kotlin.test.assertFailsWith
 import org.junit.Test
 
 class ExerciseQueryTest {
 
     @Test
-    fun `blank query matches every exercise`() {
-        assert(row.matchesExerciseQuery(""))
-        assert(row.matchesExerciseQuery("   "))
-        assert(plank.matchesExerciseQuery(" "))
+    fun `query is trimmed and never empty`() {
+        assert("".toExerciseQueryOrNull() == null)
+        assert("   ".toExerciseQueryOrNull() == null)
+        assert("  curl  ".toExerciseQueryOrNull() == ExerciseQuery("curl"))
+        assertFailsWith<IllegalArgumentException> { ExerciseQuery("") }
+        assertFailsWith<IllegalArgumentException> { ExerciseQuery("   ") }
+        assertFailsWith<IllegalArgumentException> { ExerciseQuery(" curl") }
     }
 
     @Test
     fun `matches name body part equipment and muscles`() {
-        assert(row.matchesExerciseQuery("lateral row"))
-        assert(row.matchesExerciseQuery("MACHINE"))
-        assert(row.matchesExerciseQuery("biceps"))
-        assert(row.matchesExerciseQuery("biceps brachii"))
-        assert(row.matchesExerciseQuery("latissimus dorsi"))
-        assert(arms.matchesExerciseQuery("upper arms"))
-        assert(arms.matchesExerciseQuery("UPPERARMS"))
-        assert(pullUp.matchesExerciseQuery("assisted"))
-        assert(pullUp.matchesExerciseQuery("pull up"))
-        assert(!row.matchesExerciseQuery("pin-loaded"))
-        assert(!row.matchesExerciseQuery("pull day"))
-        assert(!arms.matchesExerciseQuery("bench"))
+        assert(row.matchesExerciseQuery(ExerciseQuery("lateral row")))
+        assert(row.matchesExerciseQuery(ExerciseQuery("MACHINE")))
+        assert(row.matchesExerciseQuery(ExerciseQuery("biceps")))
+        assert(row.matchesExerciseQuery(ExerciseQuery("biceps brachii")))
+        assert(row.matchesExerciseQuery(ExerciseQuery("latissimus dorsi")))
+        assert(arms.matchesExerciseQuery(ExerciseQuery("upper arms")))
+        assert(arms.matchesExerciseQuery(ExerciseQuery("UPPERARMS")))
+        assert(pullUp.matchesExerciseQuery(ExerciseQuery("assisted")))
+        assert(pullUp.matchesExerciseQuery(ExerciseQuery("pull up")))
+        assert(!row.matchesExerciseQuery(ExerciseQuery("pin-loaded")))
+        assert(!row.matchesExerciseQuery(ExerciseQuery("pull day")))
+        assert(!arms.matchesExerciseQuery(ExerciseQuery("bench")))
     }
 
     @Test
     fun `like wildcards are literal characters`() {
-        assert(!plank.matchesExerciseQuery("%"))
-        assert(!plank.matchesExerciseQuery("_"))
-        assert(row.matchesExerciseQuery("_"))
+        assert(!plank.matchesExerciseQuery(ExerciseQuery("%")))
+        assert(!plank.matchesExerciseQuery(ExerciseQuery("_")))
+        assert(row.matchesExerciseQuery(ExerciseQuery("_")))
     }
 
     private val row = ExerciseDefinition(

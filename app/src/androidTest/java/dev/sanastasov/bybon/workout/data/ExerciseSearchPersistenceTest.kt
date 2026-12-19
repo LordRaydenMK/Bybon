@@ -8,6 +8,7 @@ import dev.sanastasov.bybon.data.BybonDatabase
 import dev.sanastasov.bybon.data.OpenSessionIndexCallback
 import dev.sanastasov.bybon.workout.domain.BodyPart
 import dev.sanastasov.bybon.workout.domain.Equipment
+import dev.sanastasov.bybon.workout.domain.ExerciseQuery
 import dev.sanastasov.bybon.workout.domain.ExerciseSort
 import dev.sanastasov.bybon.workout.domain.matchesExerciseQuery
 import kotlin.test.assertEquals
@@ -34,62 +35,64 @@ class ExerciseSearchPersistenceTest {
     }
 
     @Test
-    fun blankQueryReturnsTheCatalog() {
-        runBlocking { assertSearch("") }
-    }
-
-    @Test
-    fun whitespaceQueryReturnsTheCatalog() {
-        runBlocking { assertSearch("   ") }
+    fun missingQueryReturnsTheCatalog() = runBlocking {
+        val repository = repository()
+        val catalog = repository.exercises().first().map { it.id }
+        val byTimes = repository.exercises(sort = ExerciseSort.TimesPerformed).first().map { it.id }
+        assertEquals(catalog, repository.exercises(query = null).first().map { it.id })
+        assertEquals(
+            byTimes,
+            repository.exercises(sort = ExerciseSort.TimesPerformed, query = null).first().map { it.id },
+        )
     }
 
     @Test
     fun curlMatchesExerciseNames() = runBlocking {
-        val ids = assertSearch("curl")
+        val ids = assertSearch(ExerciseQuery("curl"))
         assertTrue("incline-db-curl" in ids)
         assertTrue("bench-press" !in ids)
     }
 
     @Test
     fun nameMatchIsCaseInsensitive() = runBlocking {
-        val ids = assertSearch("CURL")
+        val ids = assertSearch(ExerciseQuery("CURL"))
         assertTrue("incline-db-curl" in ids)
         assertTrue("bench-press" !in ids)
     }
 
     @Test
     fun upperArmsMatchesTheBodyPartLabel() = runBlocking {
-        val ids = assertSearch("upper arms")
-        val matches = repository().exercises(query = "upper arms").first()
+        val ids = assertSearch(ExerciseQuery("upper arms"))
+        val matches = repository().exercises(query = ExerciseQuery("upper arms")).first()
         assertTrue(matches.any { it.bodyPart == BodyPart.UpperArms })
         assertTrue("squat" !in ids)
     }
 
     @Test
     fun upperArmsEnumNameMatchesTheBodyPart() = runBlocking {
-        val ids = assertSearch("UpperArms")
-        val matches = repository().exercises(query = "UpperArms").first()
+        val ids = assertSearch(ExerciseQuery("UpperArms"))
+        val matches = repository().exercises(query = ExerciseQuery("UpperArms")).first()
         assertTrue(matches.any { it.bodyPart == BodyPart.UpperArms })
         assertTrue("squat" !in ids)
     }
 
     @Test
     fun machineMatchesEquipment() = runBlocking {
-        val matches = repository().exercises(query = "machine").first()
-        assertSearch("machine")
+        val matches = repository().exercises(query = ExerciseQuery("machine")).first()
+        assertSearch(ExerciseQuery("machine"))
         assertTrue(matches.any { it.equipment == Equipment.Machine })
     }
 
     @Test
     fun assistedMatchesEquipment() = runBlocking {
-        val ids = assertSearch("assisted")
+        val ids = assertSearch(ExerciseQuery("assisted"))
         assertTrue("assisted-pull-ups" in ids)
     }
 
     @Test
     fun bicepsMatchesMuscles() = runBlocking {
-        val matches = repository().exercises(query = "biceps").first()
-        assertSearch("biceps")
+        val matches = repository().exercises(query = ExerciseQuery("biceps")).first()
+        assertSearch(ExerciseQuery("biceps"))
         assertTrue(
             matches.any { exercise ->
                 exercise.primaryMuscles.any { it.contains("biceps") } ||
@@ -100,8 +103,8 @@ class ExerciseSearchPersistenceTest {
 
     @Test
     fun bicepsBrachiiMatchesUnderscoredMuscles() = runBlocking {
-        val matches = repository().exercises(query = "biceps brachii").first()
-        assertSearch("biceps brachii")
+        val matches = repository().exercises(query = ExerciseQuery("biceps brachii")).first()
+        assertSearch(ExerciseQuery("biceps brachii"))
         assertTrue(
             matches.any { exercise ->
                 "biceps_brachii" in exercise.primaryMuscles ||
@@ -112,47 +115,47 @@ class ExerciseSearchPersistenceTest {
 
     @Test
     fun pectoralisMajorMatchesUnderscoredMuscles() = runBlocking {
-        val ids = assertSearch("pectoralis major")
+        val ids = assertSearch(ExerciseQuery("pectoralis major"))
         assertTrue("bench-press" in ids)
     }
 
     @Test
     fun pullUpMatchesTheEquipmentSlug() = runBlocking {
-        val ids = assertSearch("pull up")
+        val ids = assertSearch(ExerciseQuery("pull up"))
         assertTrue("assisted-pull-ups" in ids)
     }
 
     @Test
     fun smithMatchesTheEquipmentSlug() = runBlocking {
-        val ids = assertSearch("smith")
+        val ids = assertSearch(ExerciseQuery("smith"))
         assertTrue("smith-machine-squat" in ids)
     }
 
     @Test
     fun percentIsMatchedLiterally() = runBlocking {
-        assertEquals(emptyList(), assertSearch("%"))
+        assertEquals(emptyList(), assertSearch(ExerciseQuery("%")))
     }
 
     @Test
     fun underscoreIsMatchedLiterally() = runBlocking {
-        val ids = assertSearch("_")
+        val ids = assertSearch(ExerciseQuery("_"))
         assertTrue("iso-lat-row" in ids)
     }
 
     @Test
     fun backslashIsMatchedLiterally() = runBlocking {
-        assertEquals(emptyList(), assertSearch("\\"))
+        assertEquals(emptyList(), assertSearch(ExerciseQuery("\\")))
     }
 
     @Test
     fun descriptionIsNotSearched() = runBlocking {
-        val ids = assertSearch("pin-loaded")
+        val ids = assertSearch(ExerciseQuery("pin-loaded"))
         assertTrue("iso-lat-row" !in ids)
     }
 
     @Test
     fun tagsAreNotSearched() = runBlocking {
-        val ids = assertSearch("powerlifting")
+        val ids = assertSearch(ExerciseQuery("powerlifting"))
         assertTrue("bench-press" !in ids)
     }
 
@@ -162,8 +165,8 @@ class ExerciseSearchPersistenceTest {
         val catalog = repository.exercises().first()
         val ids = setOf("bench-press", "incline-db-curl", "squat")
         assertEquals(
-            catalog.filter { it.id in ids && it.matchesExerciseQuery("curl") }.map { it.id },
-            repository.exercises(ids, query = "curl").first().map { it.id },
+            catalog.filter { it.id in ids && it.matchesExerciseQuery(ExerciseQuery("curl")) }.map { it.id },
+            repository.exercises(ids, query = ExerciseQuery("curl")).first().map { it.id },
         )
     }
 
@@ -174,7 +177,7 @@ class ExerciseSearchPersistenceTest {
         db.weightEntryDao(),
     )
 
-    private suspend fun assertSearch(query: String): List<String> {
+    private suspend fun assertSearch(query: ExerciseQuery): List<String> {
         val repository = repository()
         val catalog = repository.exercises().first()
         val byTimes = repository.exercises(sort = ExerciseSort.TimesPerformed).first()
