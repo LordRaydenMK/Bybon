@@ -95,7 +95,7 @@ fun WorkoutSession.switchLoadSign(exercise: WorkoutExercise): WorkoutSession =
         current.copy(
             warmupSets = current.warmupSets?.map {
                 it.copy(
-                    weight = it.weight?.withSign(negative)
+                    weight = it.weight?.withSign(negative),
                 )
             },
             sets = current.sets.map { it.copy(weight = it.weight?.withSign(negative)) },
