@@ -28,20 +28,14 @@ class ShowAccountTest {
     }
 
     @Test
-    fun `a repeated request does not navigate again`() {
-        val backStack = mutableListOf<Screen>(
-            Screen.MainScreen,
-            Screen.Account,
-            Screen.WeightEntryScreen,
-        )
+    fun `a new account request opens and a repeat does not`() {
+        val opened = accountOpenDecision(OpenAccountRequest.Open(1), Int.MIN_VALUE)
+        val again = accountOpenDecision(OpenAccountRequest.Open(1), 1)
+        val idle = accountOpenDecision(OpenAccountRequest.None, 1)
 
-        val handled = openAccountIfRequested(OpenAccountRequest.Open(1), Int.MIN_VALUE, backStack)
-        backStack.add(Screen.WeightEntryScreen)
-        val again = openAccountIfRequested(OpenAccountRequest.Open(1), handled, backStack)
-
-        assert(handled == 1)
-        assert(again == 1)
-        assert(backStack.last() == Screen.WeightEntryScreen)
+        assert(opened == AccountOpenDecision.Open(1))
+        assert(again == AccountOpenDecision.None)
+        assert(idle == AccountOpenDecision.None)
     }
 
     @Test

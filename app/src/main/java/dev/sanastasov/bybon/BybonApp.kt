@@ -50,16 +50,7 @@ fun MainModule.BybonApp(
     openAccount: OpenAccountRequest = OpenAccountRequest.None,
 ) {
     val backStack: BackStack = rememberNavBackStack(Screen.MainScreen)
-    var handledAccountNonce by rememberSaveable { mutableIntStateOf(Int.MIN_VALUE) }
-    LaunchedEffect(openSession) {
-        when (openSession) {
-            OpenSessionRequest.None -> Unit
-            is OpenSessionRequest.Open -> openWorkoutSessionIfMissing(backStack, openSession.planId)
-        }
-    }
-    LaunchedEffect(openAccount) {
-        handledAccountNonce = openAccountIfRequested(openAccount, handledAccountNonce, backStack)
-    }
+    OpenFromIntent(openSession, openAccount, backStack)
     NavDisplay(
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
@@ -186,18 +177,49 @@ fun MainModule.BybonApp(
     )
 }
 
-internal fun openAccountIfRequested(
+@Composable
+private fun OpenFromIntent(
+    openSession: OpenSessionRequest,
+    openAccount: OpenAccountRequest,
+    backStack: BackStack,
+) {
+    var handledAccountNonce by rememberSaveable { mutableIntStateOf(Int.MIN_VALUE) }
+    LaunchedEffect(openSession) {
+        when (openSession) {
+            OpenSessionRequest.None -> Unit
+            is OpenSessionRequest.Open -> openWorkoutSessionIfMissing(backStack, openSession.planId)
+        }
+    }
+    LaunchedEffect(openAccount) {
+        when (val decision = accountOpenDecision(openAccount, handledAccountNonce)) {
+            AccountOpenDecision.None -> Unit
+
+            is AccountOpenDecision.Open -> {
+                showAccount(backStack)
+                handledAccountNonce = decision.nonce
+            }
+        }
+    }
+}
+
+internal sealed interface AccountOpenDecision {
+    data object None : AccountOpenDecision
+
+    data class Open(
+        val nonce: Int,
+    ) : AccountOpenDecision
+}
+
+internal fun accountOpenDecision(
     openAccount: OpenAccountRequest,
     handledNonce: Int,
-    backStack: MutableList<Screen>,
-): Int = when (openAccount) {
-    OpenAccountRequest.None -> handledNonce
+): AccountOpenDecision = when (openAccount) {
+    OpenAccountRequest.None -> AccountOpenDecision.None
 
     is OpenAccountRequest.Open -> if (openAccount.nonce == handledNonce) {
-        handledNonce
+        AccountOpenDecision.None
     } else {
-        showAccount(backStack)
-        openAccount.nonce
+        AccountOpenDecision.Open(openAccount.nonce)
     }
 }
 
