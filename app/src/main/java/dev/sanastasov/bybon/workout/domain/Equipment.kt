@@ -50,5 +50,5 @@ val Equipment.label: String
         else -> name
     }
 
-val Equipment?.usesBodyWeightLoad: Boolean
+val Equipment.usesBodyWeightLoad: Boolean
     get() = this == Equipment.AssistedBodyWeight || this == Equipment.Bodyweight

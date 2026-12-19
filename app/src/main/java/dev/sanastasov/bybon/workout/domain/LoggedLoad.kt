@@ -42,5 +42,3 @@ fun Weight.toLoggedLoad(): LoggedLoad = LoggedLoad(hundredths)
 
 fun Weight.toLoggedLoad(equipment: Equipment?): LoggedLoad =
     if (equipment == Equipment.AssistedBodyWeight) LoggedLoad(-hundredths) else toLoggedLoad()
-
-fun LoggedLoad?.withSign(negative: Boolean): LoggedLoad? = this?.withSign(negative)

@@ -2,16 +2,13 @@ package dev.sanastasov.bybon.workout.ui
 
 import dev.sanastasov.bybon.workout.domain.NumberedSet
 import dev.sanastasov.bybon.workout.domain.SetState
-import dev.sanastasov.bybon.workout.domain.usesBodyWeightLoad
 
 val NumberedSet.oneRmLabel: String
     get() = set.oneRm.toOneRmLabel()
 
 val NumberedSet.previousLabel: String?
     get() = set.previous?.let { previous ->
-        val load = previous.weight.toLoggedLabel(
-            set.exerciseDefinition.equipment.usesBodyWeightLoad,
-        )
+        val load = set.loggedLoadLabel(previous.weight)
         buildString {
             append("$load x ${previous.reps}")
             if (!isWarmup) {

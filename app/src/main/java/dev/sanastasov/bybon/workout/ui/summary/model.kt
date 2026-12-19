@@ -29,8 +29,8 @@ import dev.sanastasov.bybon.workout.ui.details.PersonalRecordUi
 import dev.sanastasov.bybon.workout.ui.details.toOneRmTrend
 import dev.sanastasov.bybon.workout.ui.details.toPersonalRecordUi
 import dev.sanastasov.bybon.workout.ui.formatTrainingTime
+import dev.sanastasov.bybon.workout.ui.loggedLoadLabel
 import dev.sanastasov.bybon.workout.ui.toLabel
-import dev.sanastasov.bybon.workout.ui.toLoggedLabel
 import dev.sanastasov.bybon.workout.ui.toStartTimeLabel
 import java.time.LocalDateTime
 import kotlin.time.Duration
@@ -216,7 +216,7 @@ private fun WorkoutExercise.toSummaryExerciseUi(
     val warmups = matched.warmupSets.orEmpty().map { it.toWarmupSummaryUi() }
     val work = matched.sets.mapIndexed { index, set -> set.toWorkSummaryUi(index + 1) }
     val performance = completedSessions.exercisePerformance(id, now)
-    val usesBodyWeight = exerciseDefinition.equipment.usesBodyWeightLoad
+    val usesBodyWeight = exerciseDefinition.equipment?.usesBodyWeightLoad == true
     val bodyWeight = matched.orderedSets.mapNotNull { it.bodyWeight }.firstOrNull()
     return WorkoutSummaryExerciseUi(
         id = id,
@@ -262,7 +262,7 @@ private fun ExerciseSet.toWorkSummaryUi(number: Int): WorkoutSummarySetUi = toSu
     isWarmup = false,
     oneRm = oneRm,
     previousOneRm = previousOneRm,
-    includeEffectiveLoad = exerciseDefinition.equipment.usesBodyWeightLoad,
+    includeEffectiveLoad = exerciseDefinition.equipment?.usesBodyWeightLoad == true,
 )
 
 private fun ExerciseSet.toSummarySetUi(
@@ -272,8 +272,7 @@ private fun ExerciseSet.toSummarySetUi(
     previousOneRm: Weight?,
     includeEffectiveLoad: Boolean,
 ): WorkoutSummarySetUi {
-    val logged = weight.toLoggedLabel(exerciseDefinition.equipment.usesBodyWeightLoad)
-        .takeUnless { it == MISSING_LOAD_LABEL }
+    val logged = loggedLoadLabel().takeUnless { it == MISSING_LOAD_LABEL }
     return WorkoutSummarySetUi(
         number = number,
         weightKg = logged,

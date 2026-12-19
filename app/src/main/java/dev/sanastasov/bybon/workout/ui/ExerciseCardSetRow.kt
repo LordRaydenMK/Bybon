@@ -140,9 +140,7 @@ private fun PreviousColumn(numbered: NumberedSet, onResetSet: () -> Unit) {
     ) {
         Text(
             previous?.let {
-                val load = it.weight.toLoggedLabel(
-                    numbered.set.exerciseDefinition.equipment.usesBodyWeightLoad,
-                )
+                val load = numbered.set.loggedLoadLabel(it.weight)
                 "$load x ${it.reps}"
             }.orEmpty(),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
@@ -192,7 +190,7 @@ internal fun EditableWeight(
     numbered: NumberedSet,
     onEvent: (ExerciseCardEvent) -> Unit,
 ) {
-    val usesBodyWeight = exercise.exerciseDefinition.equipment.usesBodyWeightLoad
+    val usesBodyWeight = exercise.exerciseDefinition.equipment?.usesBodyWeightLoad == true
     val showMinus = (numbered.set.weight?.hundredths ?: 0) < 0
     val field = @Composable {
         WeightField(exercise, numbered) { weight ->

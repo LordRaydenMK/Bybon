@@ -93,8 +93,12 @@ fun WorkoutSession.switchLoadSign(exercise: WorkoutExercise): WorkoutSession =
     updateExercise(exercise.id) { current ->
         val negative = (current.sets.first().weight?.hundredths ?: 0) >= 0
         current.copy(
-            warmupSets = current.warmupSets?.map { it.copy(weight = it.weight.withSign(negative)) },
-            sets = current.sets.map { it.copy(weight = it.weight.withSign(negative)) },
+            warmupSets = current.warmupSets?.map {
+                it.copy(
+                    weight = it.weight?.withSign(negative)
+                )
+            },
+            sets = current.sets.map { it.copy(weight = it.weight?.withSign(negative)) },
         )
     }
 

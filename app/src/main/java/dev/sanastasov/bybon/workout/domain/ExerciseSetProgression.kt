@@ -8,7 +8,7 @@ fun ExerciseSet.adjust(repRange: IntRange, increment: Weight?, increase: Boolean
 
         increment == null -> this
 
-        exerciseDefinition.equipment.usesBodyWeightLoad ->
+        exerciseDefinition.equipment?.usesBodyWeightLoad == true ->
             adjustExternalLoad(repRange, increment, increase)
 
         weight == null -> this
@@ -34,7 +34,7 @@ internal fun ExerciseSet.followFirstWorkSet(
         val delta = adjustedFirst.reps - originalFirst.reps
         return copy(reps = (reps + delta).coerceIn(expandedRange))
     }
-    return if (exerciseDefinition.equipment.usesBodyWeightLoad) {
+    return if (exerciseDefinition.equipment?.usesBodyWeightLoad == true) {
         withExternalLoadPreservingOneRm(
             load = adjustedFirst.weight,
             preferredRange = expandedRange,
