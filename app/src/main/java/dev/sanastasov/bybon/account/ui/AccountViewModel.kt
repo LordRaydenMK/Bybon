@@ -40,6 +40,7 @@ class AccountViewModel(
                 backup = backupStatus.toBackupUi(weights.size),
                 confirmSignOut = sessionUi.confirmSignOut,
                 syncIssue = backupStatus.syncIssue,
+                syncFailed = backupStatus.syncFailure != null,
                 summary = backupStatus.summary,
             )
 

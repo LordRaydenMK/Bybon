@@ -6,6 +6,7 @@ import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncException
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncIssue
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
@@ -169,11 +170,11 @@ class BodyWeightSyncTest {
         repository.insert(entry(jan1, 6500))
 
         val before = syncDao.observeState().first()
-        val result = repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
+        val failure = syncFailure(repository)
 
-        assert(result == WeightSyncResult.Unavailable)
+        assert(failure.cause is IOException)
         assert(repository.backupStatus().first().pending)
-        assert(repository.backupStatus().first().syncIssue == WeightSyncIssue.Failed)
+        assert(repository.backupStatus().first().syncFailure?.cause is IOException)
         assert(repository.entries().first().single().weight.value == 6500)
         assert(syncDao.observeState().first() == before)
     }
@@ -184,14 +185,15 @@ class BodyWeightSyncTest {
         val repository = repository(FakeWeightSyncDao(), cloud)
         repository.insert(entry(jan1, 6500))
         cloud.fail = true
-        repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
-        assert(repository.backupStatus().first().syncIssue == WeightSyncIssue.Failed)
+        syncFailure(repository)
+        assert(repository.backupStatus().first().syncFailure != null)
 
         cloud.fail = false
         val result = repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
 
         assert(result == WeightSyncResult.Completed)
         assert(repository.backupStatus().first().syncIssue == null)
+        assert(repository.backupStatus().first().syncFailure == null)
         assert(repository.entries().first().size == 1)
     }
 
@@ -261,14 +263,21 @@ class BodyWeightSyncTest {
     }
 
     @Test
-    fun `unavailable retries and a finished sync does not`() {
-        assert(WeightSyncResult.Unavailable.toWorkResult() == Result.retry())
+    fun `a finished sync and a conflict do not retry`() {
         assert(WeightSyncResult.Completed.toWorkResult() == Result.success())
         assert(
             WeightSyncResult.Conflict(WeightConflict.OverlappingDates).toWorkResult() ==
                 Result.success(),
         )
     }
+
+    private suspend fun syncFailure(repository: BodyWeightRepositoryImpl): WeightSyncException =
+        try {
+            repository.sync(WeightSyncCommand(UserId("uid"), WeightSyncStart.SignIn))
+            error("Expected the remote miss to throw")
+        } catch (failure: WeightSyncException) {
+            failure
+        }
 
     private fun TestScope.repository(syncDao: WeightSyncDao, cloud: WeightCloud) =
         BodyWeightRepositoryImpl(

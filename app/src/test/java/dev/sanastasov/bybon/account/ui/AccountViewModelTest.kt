@@ -13,11 +13,13 @@ import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightDateSpan
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncException
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncIssue
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncNotifier
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.test.BackgroundFailures
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -207,11 +209,13 @@ class AccountViewModelTest {
     @Test
     fun `a failed sync and a conflict stay on the account`() = runTest {
         val weights = FakeBodyWeightRepository()
-        weights.backup.value = WeightBackupStatus(syncIssue = WeightSyncIssue.Failed)
+        weights.backup.value = WeightBackupStatus(
+            syncFailure = WeightSyncException(IOException("offline")),
+        )
         val viewModel = viewModel(auth = signedInAuth(), weights = weights)
 
-        val failed = viewModel.uiState.signedIn { it.syncIssue == WeightSyncIssue.Failed }
-        assert(failed.syncIssue == WeightSyncIssue.Failed)
+        val failed = viewModel.uiState.signedIn { it.syncFailed }
+        assert(failed.syncFailed)
 
         val conflict = WeightSyncIssue.Conflict(WeightConflict.OverlappingDates)
         weights.backup.value = WeightBackupStatus(syncIssue = conflict)

@@ -17,6 +17,7 @@ sealed class AccountUiState {
         val backup: BackupUi,
         val confirmSignOut: Boolean = false,
         val syncIssue: WeightSyncIssue? = null,
+        val syncFailed: Boolean = false,
         val summary: WeightImportSummary? = null,
     ) : AccountUiState()
 }
@@ -37,8 +38,9 @@ sealed class BackupUi {
     ) : BackupUi()
 }
 
+internal const val BACKUP_FAILED_TEXT = "Backup failed"
+
 internal fun WeightSyncIssue.detail(): String = when (this) {
-    WeightSyncIssue.Failed -> "Backup failed"
     is WeightSyncIssue.Conflict -> conflict.detail()
 }
 

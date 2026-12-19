@@ -20,6 +20,17 @@ class NotificationWeightSyncNotifier(
         context.getSystemService() ?: error("Failed to get NotificationManager")
 
     override fun show(issue: WeightSyncIssue) {
+        post(issue.title(), issue.body())
+    }
+
+    override fun showFailure() {
+        post(
+            context.getString(R.string.weight_sync_failed_notification_title),
+            context.getString(R.string.weight_sync_failed_notification_text),
+        )
+    }
+
+    private fun post(title: String, body: String) {
         notificationManager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
@@ -35,8 +46,8 @@ class NotificationWeightSyncNotifier(
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_weight_backup)
-            .setContentTitle(issue.title())
-            .setContentText(issue.body())
+            .setContentTitle(title)
+            .setContentText(body)
             .setContentIntent(openAccount)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
@@ -49,16 +60,12 @@ class NotificationWeightSyncNotifier(
     }
 
     private fun WeightSyncIssue.title(): String = when (this) {
-        WeightSyncIssue.Failed -> context.getString(R.string.weight_sync_failed_notification_title)
-
         is WeightSyncIssue.Conflict -> context.getString(
             R.string.weight_sync_conflict_notification_title,
         )
     }
 
     private fun WeightSyncIssue.body(): String = when (this) {
-        WeightSyncIssue.Failed -> context.getString(R.string.weight_sync_failed_notification_text)
-
         is WeightSyncIssue.Conflict -> when (conflict) {
             is WeightConflict.DifferentAccount -> context.getString(
                 R.string.weight_sync_conflict_different_account,

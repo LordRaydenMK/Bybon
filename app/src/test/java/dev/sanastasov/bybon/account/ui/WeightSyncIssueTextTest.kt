@@ -9,7 +9,7 @@ class WeightSyncIssueTextTest {
 
     @Test
     fun `backup failure and a date clash keep their own sentences`() {
-        assert(WeightSyncIssue.Failed.detail() == "Backup failed")
+        assert(BACKUP_FAILED_TEXT == "Backup failed")
         assert(
             WeightSyncIssue.Conflict(WeightConflict.OverlappingDates).detail() ==
                 "The backup and this phone have different weights.",

@@ -109,7 +109,7 @@ class AccountScreenTest {
                 AccountUiState.SignedIn(
                     email = "john.doe@example.com",
                     backup = BackupUi.Pending,
-                    syncIssue = WeightSyncIssue.Failed,
+                    syncFailed = true,
                 ),
                 {},
                 {},

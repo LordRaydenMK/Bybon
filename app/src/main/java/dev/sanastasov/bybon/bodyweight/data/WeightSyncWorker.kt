@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncException
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncNotifier
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
@@ -37,7 +38,12 @@ class WeightSyncWorker(
                 "Signed-in user is missing"
             },
         )
-        val result = bodyWeightRepository.sync(WeightSyncCommand(uid, start))
+        val result = try {
+            bodyWeightRepository.sync(WeightSyncCommand(uid, start))
+        } catch (_: WeightSyncException) {
+            weightSyncNotifier.showFailure()
+            return Result.retry()
+        }
         val issue = result.toSyncIssue()
         if (issue == null) {
             weightSyncNotifier.cancel()
@@ -52,8 +58,6 @@ internal fun WeightSyncResult.toWorkResult(): Result = when (this) {
     WeightSyncResult.Completed,
     is WeightSyncResult.Conflict,
     -> Result.success()
-
-    WeightSyncResult.Unavailable -> Result.retry()
 }
 
 private fun String.toSyncStart(): WeightSyncStart? =

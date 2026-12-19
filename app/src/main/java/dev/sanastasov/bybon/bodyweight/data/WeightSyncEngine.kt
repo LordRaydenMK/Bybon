@@ -8,6 +8,7 @@ import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
 import dev.sanastasov.bybon.bodyweight.domain.WeightDateSpan
 import dev.sanastasov.bybon.bodyweight.domain.WeightImportSummary
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncCommand
+import dev.sanastasov.bybon.bodyweight.domain.WeightSyncException
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncIssue
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncOp
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncResult
@@ -36,30 +37,41 @@ internal class WeightSyncEngine(
 ) {
     private val gate = Mutex()
     private val syncIssue = MutableStateFlow<WeightSyncIssue?>(null)
+    private val syncFailure = MutableStateFlow<WeightSyncException?>(null)
 
     fun status(): Flow<WeightBackupStatus> = combine(
         syncDao.observeOps(),
         syncDao.observeState(),
         syncIssue,
-    ) { ops, state, issue ->
+        syncFailure,
+    ) { ops, state, issue, failure ->
         WeightBackupStatus(
             pending = ops.isNotEmpty(),
             lastSuccess = state?.lastSuccessMillis?.let(Instant::ofEpochMilli),
             summary = state?.toSummary(),
             syncIssue = issue,
+            syncFailure = failure,
         )
     }
 
     suspend fun sync(command: WeightSyncCommand): WeightSyncResult = gate.withLock {
-        val result = try {
-            pull(command)
-        } catch (_: FirebaseException) {
-            WeightSyncResult.Unavailable
-        } catch (_: IOException) {
-            WeightSyncResult.Unavailable
+        try {
+            val result = pull(command)
+            syncFailure.value = null
+            syncIssue.value = result.toSyncIssue()
+            result
+        } catch (cause: FirebaseException) {
+            rememberFailure(cause)
+        } catch (cause: IOException) {
+            rememberFailure(cause)
         }
-        syncIssue.value = result.toSyncIssue()
-        result
+    }
+
+    private fun rememberFailure(cause: Exception): Nothing {
+        val failure = WeightSyncException(cause)
+        syncIssue.value = null
+        syncFailure.value = failure
+        throw failure
     }
 
     suspend fun dismissSummary() {
@@ -124,6 +136,7 @@ internal class WeightSyncEngine(
         pending: List<WeightSyncOp>,
     ): WeightSyncResult {
         syncIssue.value = null
+        syncFailure.value = null
         val summary = when (plan) {
             is WeightSyncPlan.UploadPhone -> {
                 uploadPhone(uid, plan)

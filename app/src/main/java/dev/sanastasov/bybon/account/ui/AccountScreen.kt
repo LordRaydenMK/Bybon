@@ -119,6 +119,9 @@ fun AccountScreenContent(
 @Composable
 private fun SignedInContent(uiState: AccountUiState.SignedIn, onAction: (AccountAction) -> Unit) {
     BackupStatus(uiState.backup)
+    if (uiState.syncFailed) {
+        Text(BACKUP_FAILED_TEXT, style = MaterialTheme.typography.bodyMedium)
+    }
     uiState.syncIssue?.let { issue ->
         Text(issue.detail(), style = MaterialTheme.typography.bodyMedium)
     }
