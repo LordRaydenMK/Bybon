@@ -21,8 +21,23 @@ fun BybonTopAppBar(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    TopAppBar(
+    BybonTopAppBar(
+        onBackClicked = onBackClicked,
+        modifier = modifier,
+        actions = actions,
         title = { Text(title) },
+    )
+}
+
+@Composable
+fun BybonTopAppBar(
+    onBackClicked: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
+    title: @Composable () -> Unit,
+) {
+    TopAppBar(
+        title = title,
         navigationIcon = {
             IconButton(
                 onClick = { onBackClicked() },

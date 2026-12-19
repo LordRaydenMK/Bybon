@@ -47,8 +47,8 @@ class ExerciseCatalogPersistenceTest {
         assert(stored.toSet() == catalogExercises.toSet())
         assert(stored.size == catalogExercises.size)
         assert(dao.catalogCommit() == repdbCatalogCommit)
-        assert(dao.observeAll().first().all { it.source == ExerciseSource.SHIPPED })
-        assert(dao.observeAll().first().all { !it.isArchived })
+        assert(dao.observeAll("", "").first().all { it.source == ExerciseSource.SHIPPED })
+        assert(dao.observeAll("", "").first().all { !it.isArchived })
     }
 
     @Test
@@ -80,7 +80,7 @@ class ExerciseCatalogPersistenceTest {
         val stored = repository.exercises().first()
         assert(stored.last() == crunch)
         assert(stored.single { it.id == bench.id } == bench)
-        val entities = dao.observeAll().first()
+        val entities = dao.observeAll("", "").first()
         assert(entities.single { it.id == crunch.id }.source == ExerciseSource.IMPORT)
         assert(entities.single { it.id == bench.id }.source == ExerciseSource.SHIPPED)
 

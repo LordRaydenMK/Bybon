@@ -1,5 +1,8 @@
 package dev.sanastasov.bybon.workout.ui.library
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -30,8 +33,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,11 +49,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import dev.marcellogalhardo.retained.compose.retain
 import dev.sanastasov.bybon.ui.collectEffectWithLifecycle
-import dev.sanastasov.bybon.ui.components.BybonTopAppBar
 import dev.sanastasov.bybon.ui.defaultScope
 import dev.sanastasov.bybon.ui.icons.icon
 import dev.sanastasov.bybon.workout.WorkoutModule
@@ -94,7 +101,7 @@ internal fun ExerciseLibraryContent(
 ) {
     Scaffold(
         Modifier.fillMaxSize(),
-        topBar = { BybonTopAppBar("Exercise Library", onNavigateBack) },
+        topBar = { ExerciseLibraryTopBar(state, onAction, onNavigateBack) },
         bottomBar = {
             if (state.picker) {
                 AddExerciseBar(state.addEnabled) {
@@ -370,31 +377,44 @@ private fun ExerciseArtwork(exercise: ExerciseLibraryItemUi) {
 @Preview
 @Composable
 private fun ExerciseLibraryContentPreview() {
-    Surface {
-        ExerciseLibraryContent(
-            catalogExercises.toLibraryUiState(
-                selectedExerciseId = "incline-db-curl",
-                existingExerciseIds = fullBodyA.sets.map { it.exercise.id },
-            ),
-            {},
-            {},
-        )
+    val backDispatcher = remember { PreviewOnBackPressedDispatcherOwner() }
+    CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides backDispatcher) {
+        Surface {
+            ExerciseLibraryContent(
+                catalogExercises.toLibraryUiState(
+                    selectedExerciseId = "incline-db-curl",
+                    existingExerciseIds = fullBodyA.sets.map { it.exercise.id },
+                ),
+                {},
+                {},
+            )
+        }
     }
 }
 
 @Preview
 @Composable
 private fun ExerciseLibraryEmptyFilterPreview() {
-    Surface {
-        ExerciseLibraryContent(
-            catalogExercises.toLibraryUiState(
-                filters = ExerciseLibraryFilters(
-                    bodyParts = setOf(BodyPart.LowerArms),
-                    equipment = setOf(Equipment.AssistedBodyWeight),
+    val backDispatcher = remember { PreviewOnBackPressedDispatcherOwner() }
+    CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides backDispatcher) {
+        Surface {
+            ExerciseLibraryContent(
+                catalogExercises.toLibraryUiState(
+                    filters = ExerciseLibraryFilters(
+                        bodyParts = setOf(BodyPart.LowerArms),
+                        equipment = setOf(Equipment.AssistedBodyWeight),
+                    ),
                 ),
-            ),
-            {},
-            {},
-        )
+                {},
+                {},
+            )
+        }
     }
+}
+
+private class PreviewOnBackPressedDispatcherOwner : OnBackPressedDispatcherOwner {
+    override val lifecycle: Lifecycle = LifecycleRegistry(this).also { registry ->
+        registry.currentState = Lifecycle.State.RESUMED
+    }
+    override val onBackPressedDispatcher: OnBackPressedDispatcher = OnBackPressedDispatcher()
 }

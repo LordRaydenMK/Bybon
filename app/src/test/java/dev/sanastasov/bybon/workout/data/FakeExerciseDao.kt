@@ -1,5 +1,7 @@
 package dev.sanastasov.bybon.workout.data
 
+import dev.sanastasov.bybon.workout.domain.ExerciseQuery
+import dev.sanastasov.bybon.workout.domain.matchesExerciseQuery
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -12,18 +14,31 @@ class FakeExerciseDao : ExerciseDao {
     private var catalogCommit: String? = null
     var timesPerformed: Flow<Map<String, Int>> = flowOf(emptyMap())
 
-    override fun observeAll(): Flow<List<ExerciseEntity>> = rows
+    override fun observeAll(
+        escapedQuery: String,
+        compactQuery: String,
+    ): Flow<List<ExerciseEntity>> = rows.map { list ->
+        list.filter { it.matchesStoredSearch(escapedQuery, compactQuery) }
+    }
 
-    override fun observeExercisesByIds(exerciseIds: List<String>): Flow<List<ExerciseEntity>> =
-        rows.map { list ->
-            val wanted = exerciseIds.toSet()
-            list.filter { it.id in wanted }
+    override fun observeExercisesByIds(
+        exerciseIds: List<String>,
+        escapedQuery: String,
+        compactQuery: String,
+    ): Flow<List<ExerciseEntity>> = rows.map { list ->
+        val wanted = exerciseIds.toSet()
+        list.filter { entity ->
+            entity.id in wanted && entity.matchesStoredSearch(escapedQuery, compactQuery)
         }
+    }
 
-    override fun observeAllByTimesPerformed(): Flow<List<ExerciseEntity>> =
-        combine(rows, timesPerformed) { list, counts ->
-            list.sortedWith(compareByDescending { counts[it.id] ?: 0 })
-        }
+    override fun observeAllByTimesPerformed(
+        escapedQuery: String,
+        compactQuery: String,
+    ): Flow<List<ExerciseEntity>> = combine(rows, timesPerformed) { list, counts ->
+        list.filter { it.matchesStoredSearch(escapedQuery, compactQuery) }
+            .sortedWith(compareByDescending { counts[it.id] ?: 0 })
+    }
 
     override suspend fun ids(): List<String> = rows.value.map { it.id }
 
@@ -48,5 +63,17 @@ class FakeExerciseDao : ExerciseDao {
 
     override suspend fun insertCatalog(catalog: RepdbCatalogEntity) {
         catalogCommit = catalog.commit
+    }
+
+    private fun ExerciseEntity.matchesStoredSearch(
+        escapedQuery: String,
+        compactQuery: String,
+    ): Boolean {
+        if (escapedQuery.isEmpty()) {
+            check(compactQuery.isEmpty())
+            return true
+        }
+        check(compactQuery.isNotEmpty())
+        return toDefinition().matchesExerciseQuery(ExerciseQuery(escapedQuery.unescapeLike()))
     }
 }

@@ -6,6 +6,7 @@ import dev.sanastasov.bybon.bodyweight.data.WeightEntryEntity
 import dev.sanastasov.bybon.workout.domain.BodyPart
 import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
+import dev.sanastasov.bybon.workout.domain.ExerciseQuery
 import dev.sanastasov.bybon.workout.domain.ExerciseSort
 import dev.sanastasov.bybon.workout.domain.Mechanic
 import dev.sanastasov.bybon.workout.domain.SetState
@@ -20,6 +21,7 @@ import dev.sanastasov.bybon.workout.domain.catalogExercises
 import dev.sanastasov.bybon.workout.domain.estimateOneRmKg
 import dev.sanastasov.bybon.workout.domain.fullBodyA
 import dev.sanastasov.bybon.workout.domain.fullBodyB
+import dev.sanastasov.bybon.workout.domain.matchesExerciseQuery
 import dev.sanastasov.bybon.workout.domain.removeLastWarmupSet
 import dev.sanastasov.bybon.workout.domain.repdbCatalogCommit
 import dev.sanastasov.bybon.workout.domain.startWorkout
@@ -66,6 +68,44 @@ class WorkoutsRepositoryImplTest {
     @Test
     fun `exercises returns nothing for an empty id set`() = runTest {
         assert(repository().exercises(emptySet()).first().isEmpty())
+    }
+
+    @Test
+    fun `exercises query matches name muscle group and equipment`() = runTest {
+        val repository = repository()
+        val all = repository.exercises().first()
+
+        assert(repository.exercises(query = null).first() == all)
+        val curls = repository.exercises(query = ExerciseQuery("curl")).first()
+        assert(curls.any { it.id == "incline-db-curl" })
+        assert(curls.none { it.id == "bench-press" })
+        assert(curls.all { it.matchesExerciseQuery(ExerciseQuery("curl")) })
+
+        val arms = repository.exercises(query = ExerciseQuery("upper arms")).first()
+        assert(arms.any { it.bodyPart == BodyPart.UpperArms })
+        assert(arms.none { it.id == "squat" })
+
+        val biceps = repository.exercises(query = ExerciseQuery("biceps brachii")).first()
+        assert(
+            biceps.any { exercise ->
+                "biceps_brachii" in exercise.primaryMuscles ||
+                    "biceps_brachii" in exercise.secondaryMuscles
+            },
+        )
+        assert(repository.exercises(query = ExerciseQuery("pin-loaded")).first().isEmpty())
+        assert(repository.exercises(query = ExerciseQuery("%")).first().isEmpty())
+
+        val ids = setOf("bench-press", "incline-db-curl")
+        assert(
+            repository.exercises(ids, query = ExerciseQuery("curl")).first().map { it.id } ==
+                listOf("incline-db-curl"),
+        )
+        val timesPerformed = repository.exercises(
+            ids,
+            ExerciseSort.TimesPerformed,
+            ExerciseQuery("curl"),
+        ).first().map { it.id }
+        assert(timesPerformed == listOf("incline-db-curl"))
     }
 
     @Test
@@ -483,7 +523,10 @@ class WorkoutsRepositoryImplTest {
         repository.workoutPlans().first()
 
         assert(dao.catalogCommit() == "commit-a")
-        assert(dao.observeAll().first().map { it.toDefinition() } == catalogAfterBuiltInPlans())
+        assert(
+            dao.observeAll("", "").first().map { it.toDefinition() } ==
+                catalogAfterBuiltInPlans(),
+        )
         assert(repository.exercises().first() == catalogAfterBuiltInPlans())
     }
 
@@ -542,7 +585,7 @@ class WorkoutsRepositoryImplTest {
         assert(stored.single { it.id == bench.id }.name == "Updated Bench")
         assert(stored.single { it.id == imported.id } == imported)
         assert(stored.single { it.id == user.id } == user)
-        val entities = dao.observeAll().first()
+        val entities = dao.observeAll("", "").first()
         assert(entities.single { it.id == bench.id }.source == ExerciseSource.SHIPPED)
         assert(entities.single { it.id == bench.id }.isArchived == false)
         assert(entities.single { it.id == imported.id }.source == ExerciseSource.IMPORT)

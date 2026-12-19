@@ -415,6 +415,96 @@ class ExerciseLibraryViewModelTest {
     }
 
     @Test
+    fun `search query filters the repository and closing search restores the selection`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.uiState.first { it.groups.isNotEmpty() }
+            viewModel.onAction(ExerciseLibraryAction.OnToggleExercise("incline-db-curl"))
+            viewModel.uiState.first { it.addEnabled }
+
+            viewModel.onAction(ExerciseLibraryAction.OnOpenSearch)
+            viewModel.onAction(ExerciseLibraryAction.OnSearchQueryChanged("pectoralis"))
+
+            val filtered = viewModel.uiState.first { state ->
+                state.search == ExerciseLibrarySearch.Open("pectoralis") &&
+                    state.existingExercises.any { it.id == "bench-press" }
+            }
+            assert(filtered.groups.flatMap { it.exercises }.none { it.id == "incline-db-curl" })
+            assert(filtered.existingExercises.none { it.id == "incline-db-curl" })
+            assert(filtered.selectedExerciseId == null)
+            assert(!filtered.addEnabled)
+
+            viewModel.onAction(ExerciseLibraryAction.OnCloseSearch)
+
+            val restored = viewModel.uiState.first { state ->
+                state.search == ExerciseLibrarySearch.Closed &&
+                    state.selectedExerciseId == "incline-db-curl"
+            }
+            assert(restored.addEnabled)
+            assert(restored.existingExercises.last().id == "incline-db-curl")
+            assert(restored.existingExercises.last().selected)
+            assert(restored.groups.flatMap { it.exercises }.none { it.id == "incline-db-curl" })
+        }
+
+    @Test
+    fun `a blank search query does not filter`() = runTest {
+        val viewModel = viewModel()
+        val loaded = viewModel.uiState.first { it.groups.isNotEmpty() }
+
+        viewModel.onAction(ExerciseLibraryAction.OnOpenSearch)
+        viewModel.onAction(ExerciseLibraryAction.OnSearchQueryChanged("   "))
+
+        val state = viewModel.uiState.first { it.search == ExerciseLibrarySearch.Open("   ") }
+        assert(state.groups.map { it.bodyPart } == loaded.groups.map { it.bodyPart })
+        assert(!state.showEmptyState)
+    }
+
+    @Test
+    fun `search and equipment chips both apply`() = runTest {
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.groups.isNotEmpty() }
+        viewModel.onAction(ExerciseLibraryAction.OnOpenSearch)
+        viewModel.onAction(ExerciseLibraryAction.OnSearchQueryChanged("curl"))
+        viewModel.uiState.first { state ->
+            val exercises = state.groups.flatMap { it.exercises }
+            state.search == ExerciseLibrarySearch.Open("curl") &&
+                exercises.any { it.id == "incline-db-curl" } &&
+                exercises.any { it.id == "machine-bicep-curl" }
+        }
+
+        viewModel.onAction(
+            ExerciseLibraryAction.OnToggleFilter(
+                ExerciseLibraryFilterId.EquipmentFilter(Equipment.Dumbbell),
+            ),
+        )
+
+        val state = viewModel.uiState.first { current ->
+            val exercises = current.groups.flatMap { it.exercises }
+            current.search == ExerciseLibrarySearch.Open("curl") &&
+                exercises.any { it.id == "incline-db-curl" } &&
+                exercises.none { it.id == "machine-bicep-curl" }
+        }
+        assert(state.search == ExerciseLibrarySearch.Open("curl"))
+        assert(state.groups.flatMap { it.exercises }.all { it.equipment == Equipment.Dumbbell })
+    }
+
+    @Test
+    fun `a search with no matches shows the empty state`() = runTest {
+        val viewModel = viewModel()
+        viewModel.uiState.first { it.groups.isNotEmpty() }
+        viewModel.onAction(ExerciseLibraryAction.OnOpenSearch)
+        viewModel.onAction(ExerciseLibraryAction.OnSearchQueryChanged("zzzz-not-an-exercise"))
+
+        val state = viewModel.uiState.first {
+            it.showEmptyState && it.search == ExerciseLibrarySearch.Open("zzzz-not-an-exercise")
+        }
+        assert(state.groups.isEmpty())
+        assert(state.existingExercises.isEmpty())
+        assert(!state.showClearBodyParts)
+        assert(!state.showClearEquipment)
+    }
+
+    @Test
     fun `selected exercise stays enabled after it is filtered out`() = runTest {
         val viewModel = viewModel()
         viewModel.uiState.first { it.groups.isNotEmpty() }

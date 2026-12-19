@@ -6,6 +6,7 @@ import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.bodyweight.data.WeightDao
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
+import dev.sanastasov.bybon.workout.domain.ExerciseQuery
 import dev.sanastasov.bybon.workout.domain.ExerciseSort
 import dev.sanastasov.bybon.workout.domain.ImportHistoryResult
 import dev.sanastasov.bybon.workout.domain.Weight
@@ -71,16 +72,24 @@ class WorkoutsRepositoryImpl internal constructor(
     override fun exercises(
         exerciseIds: Set<String>?,
         sort: ExerciseSort,
+        query: ExerciseQuery?,
     ): Flow<List<ExerciseDefinition>> = flow {
         ensureCatalog()
+        val escapedQuery = query?.escapedQuery.orEmpty()
+        val compactQuery = query?.compactQuery.orEmpty()
         val rows = when (sort) {
             ExerciseSort.Catalog -> if (exerciseIds == null) {
-                exerciseDao.observeAll()
+                exerciseDao.observeAll(escapedQuery, compactQuery)
             } else {
-                exerciseDao.observeExercisesByIds(exerciseIds.toList())
+                exerciseDao.observeExercisesByIds(
+                    exerciseIds.toList(),
+                    escapedQuery,
+                    compactQuery,
+                )
             }
 
-            ExerciseSort.TimesPerformed -> exerciseDao.observeAllByTimesPerformed()
+            ExerciseSort.TimesPerformed ->
+                exerciseDao.observeAllByTimesPerformed(escapedQuery, compactQuery)
         }
         emitAll(
             rows.map { entities ->
@@ -104,7 +113,7 @@ class WorkoutsRepositoryImpl internal constructor(
             combine(
                 workoutPlanDao.observePlans(id),
                 workoutPlanDao.observePlanExercises(id),
-                exerciseDao.observeAll(),
+                exerciseDao.observeAll("", ""),
             ) { plans, lines, exercises ->
                 val mapped = plans.toDomainPlans(lines, exercises)
                 when (filter) {
@@ -148,7 +157,7 @@ class WorkoutsRepositoryImpl internal constructor(
                     "Plan ${planId.id} does not exist"
                 }
                 val lines = workoutPlanDao.exercisesForPlan(planId.id)
-                val exercises = exerciseDao.observeAll().first()
+                val exercises = exerciseDao.observeAll("", "").first()
                     .map { it.toDefinition() }
                     .associateBy { it.id }
                 val current = entity.toDomain(lines, exercises)
@@ -169,7 +178,7 @@ class WorkoutsRepositoryImpl internal constructor(
                     "Plan ${planId.id} does not exist"
                 }
                 val lines = workoutPlanDao.exercisesForPlan(planId.id)
-                val exercises = exerciseDao.observeAll().first()
+                val exercises = exerciseDao.observeAll("", "").first()
                     .map { it.toDefinition() }
                     .associateBy { it.id }
                 val current = entity.toDomain(lines, exercises)
@@ -225,7 +234,7 @@ class WorkoutsRepositoryImpl internal constructor(
                 workoutSessionDao.observeSessions(planId?.id, state?.name),
                 workoutSessionDao.observeSessionExercises(),
                 workoutSessionDao.observeSets(),
-                exerciseDao.observeAll(),
+                exerciseDao.observeAll("", ""),
                 bodyWeightEntries(),
             ) { sessions, lines, sets, exercises, weights ->
                 sessions.toDomainSessions(lines, sets, exercises, weights)
@@ -257,7 +266,7 @@ class WorkoutsRepositoryImpl internal constructor(
                     val previous = previousBodyWeights(header.startedAt, exerciseIds, entries)
                     combine(
                         workoutSessionDao.observeSetsForExercises(lines.map { it.id }),
-                        exerciseDao.observeExercisesByIds(exerciseIds),
+                        exerciseDao.observeExercisesByIds(exerciseIds, "", ""),
                     ) { sets, definitions ->
                         header.toActiveSession(lines, sets, definitions, entries, previous)
                     }
@@ -371,7 +380,7 @@ class WorkoutsRepositoryImpl internal constructor(
         } else {
             workoutSessionDao.setsForExercises(lines.map { it.id })
         }
-        val exercises = exerciseDao.observeAll().first()
+        val exercises = exerciseDao.observeAll("", "").first()
         val weights = bodyWeightEntries().first()
         return checkNotNull(
             listOf(this).toDomainSessions(lines, sets, exercises, weights).singleOrNull(),
