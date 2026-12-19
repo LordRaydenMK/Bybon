@@ -6,25 +6,33 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import dev.sanastasov.bybon.ui.theme.BybonTheme
 import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
 
 class MainActivity : ComponentActivity() {
-    private var openSessionNonce = 0
-    private var openSessionRequest by mutableStateOf<OpenSessionRequest>(OpenSessionRequest.None)
+    private val openSession = PendingOpen(
+        owner = this,
+        key = "openSessionNonce",
+        none = OpenSessionRequest.None,
+        fromIntent = OpenSessionRequest::from,
+    )
+    private val openAccount = PendingOpen(
+        owner = this,
+        key = "openAccountNonce",
+        none = OpenAccountRequest.None,
+        fromIntent = OpenAccountRequest::from,
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        openSessionRequest = OpenSessionRequest.from(intent, openSessionNonce)
+        openSession.restore(intent)
+        openAccount.restore(intent)
         val module = mainModule
         setContent {
             BybonTheme {
                 with(module) {
-                    BybonApp(openSessionRequest)
+                    BybonApp(openSession.request, openAccount.request)
                 }
             }
         }
@@ -33,19 +41,28 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        openSessionNonce++
-        openSessionRequest = OpenSessionRequest.from(intent, openSessionNonce)
+        openSession.deliver(intent)
+        openAccount.deliver(intent)
     }
 
     companion object {
         const val EXTRA_PLAN_ID = "dev.sanastasov.bybon.extra.PLAN_ID"
+        const val EXTRA_OPEN_ACCOUNT = "dev.sanastasov.bybon.extra.OPEN_ACCOUNT"
 
         fun create(context: Context, planId: WorkoutPlanId): Intent =
             Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+                flags = launchFlags()
                 putExtra(EXTRA_PLAN_ID, planId.id)
             }
+
+        fun createAccount(context: Context): Intent =
+            Intent(context, MainActivity::class.java).apply {
+                flags = launchFlags()
+                putExtra(EXTRA_OPEN_ACCOUNT, true)
+            }
+
+        private fun launchFlags(): Int = Intent.FLAG_ACTIVITY_NEW_TASK or
+            Intent.FLAG_ACTIVITY_SINGLE_TOP or
+            Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
 }

@@ -7,6 +7,7 @@ import dev.sanastasov.bybon.account.AccountModule
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.BodyWeightModule
 import dev.sanastasov.bybon.bodyweight.data.FirestoreWeightCloud
+import dev.sanastasov.bybon.bodyweight.data.NotificationWeightSyncNotifier
 import dev.sanastasov.bybon.bodyweight.data.WorkManagerWeightSyncScheduler
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.data.DbModule
@@ -27,12 +28,14 @@ class BybonApplication : Application() {
         val dbModule = DbModule.create(this)
         val accountModule = AccountModule.create(backend.auth, backend.signIn)
         val weightSyncScheduler = WorkManagerWeightSyncScheduler(WorkManager.getInstance(this))
+        val weightSyncNotifier = NotificationWeightSyncNotifier(this)
         MainModule.create(
             appScope,
             BodyWeightModule.create(
                 dbModule,
                 FirestoreWeightCloud(backend.firestore),
                 weightSyncScheduler,
+                weightSyncNotifier,
             ),
             WorkoutModule.create(dbModule, this),
             accountModule,

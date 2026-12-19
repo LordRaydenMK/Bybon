@@ -2,7 +2,11 @@ package dev.sanastasov.bybon
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSerializable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
@@ -41,14 +45,12 @@ fun <T : NavKey> rememberNavBackStack(vararg elements: NavKey): NavBackStack<T> 
 
 @Suppress("LongMethod")
 @Composable
-fun MainModule.BybonApp(openSession: OpenSessionRequest = OpenSessionRequest.None) {
+fun MainModule.BybonApp(
+    openSession: OpenSessionRequest = OpenSessionRequest.None,
+    openAccount: OpenAccountRequest = OpenAccountRequest.None,
+) {
     val backStack: BackStack = rememberNavBackStack(Screen.MainScreen)
-    LaunchedEffect(openSession) {
-        when (openSession) {
-            OpenSessionRequest.None -> Unit
-            is OpenSessionRequest.Open -> openWorkoutSessionIfMissing(backStack, openSession.planId)
-        }
-    }
+    OpenFromIntent(openSession, openAccount, backStack)
     NavDisplay(
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
@@ -173,6 +175,63 @@ fun MainModule.BybonApp(openSession: OpenSessionRequest = OpenSessionRequest.Non
             }
         },
     )
+}
+
+@Composable
+private fun OpenFromIntent(
+    openSession: OpenSessionRequest,
+    openAccount: OpenAccountRequest,
+    backStack: BackStack,
+) {
+    var handledAccountNonce by rememberSaveable { mutableIntStateOf(Int.MIN_VALUE) }
+    LaunchedEffect(openSession) {
+        when (openSession) {
+            OpenSessionRequest.None -> Unit
+            is OpenSessionRequest.Open -> openWorkoutSessionIfMissing(backStack, openSession.planId)
+        }
+    }
+    LaunchedEffect(openAccount) {
+        when (val decision = accountOpenDecision(openAccount, handledAccountNonce)) {
+            AccountOpenDecision.None -> Unit
+
+            is AccountOpenDecision.Open -> {
+                showAccount(backStack)
+                handledAccountNonce = decision.nonce
+            }
+        }
+    }
+}
+
+internal sealed interface AccountOpenDecision {
+    data object None : AccountOpenDecision
+
+    data class Open(
+        val nonce: Int,
+    ) : AccountOpenDecision
+}
+
+internal fun accountOpenDecision(
+    openAccount: OpenAccountRequest,
+    handledNonce: Int,
+): AccountOpenDecision = when (openAccount) {
+    OpenAccountRequest.None -> AccountOpenDecision.None
+
+    is OpenAccountRequest.Open -> if (openAccount.nonce == handledNonce) {
+        AccountOpenDecision.None
+    } else {
+        AccountOpenDecision.Open(openAccount.nonce)
+    }
+}
+
+internal fun showAccount(backStack: MutableList<Screen>) {
+    val index = backStack.indexOfLast { it == Screen.Account }
+    if (index < 0) {
+        backStack.add(Screen.Account)
+        return
+    }
+    while (backStack.lastIndex > index) {
+        backStack.removeAt(backStack.lastIndex)
+    }
 }
 
 internal fun openWorkoutSessionIfMissing(backStack: MutableList<Screen>, planId: WorkoutPlanId) {
