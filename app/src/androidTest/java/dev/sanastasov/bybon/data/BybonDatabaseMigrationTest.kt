@@ -378,10 +378,102 @@ class BybonDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrateFrom9To10NegatesAssistedWeights() = runBlocking {
+        helper.createDatabase(9).use { connection ->
+            connection.execSQL(
+                """
+                INSERT INTO exercise (
+                    id, name, body_part, equipment, mechanic, primary_muscles, secondary_muscles,
+                    equipment_slug, force_type, difficulty, tags, description, instructions, tips,
+                    image_start, image_peak, image_main, source, is_archived
+                ) VALUES (
+                    'assisted-pull-ups', 'Assisted Pull Ups', 'Back', 'AssistedBodyWeight',
+                    'Compound', '[]', '[]',
+                    'assisted_pullup_machine', NULL, NULL, '[]', NULL, NULL, NULL,
+                    NULL, NULL, NULL, 'shipped', 0
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                """
+                INSERT INTO exercise (
+                    id, name, body_part, equipment, mechanic, primary_muscles, secondary_muscles,
+                    equipment_slug, force_type, difficulty, tags, description, instructions, tips,
+                    image_start, image_peak, image_main, source, is_archived
+                ) VALUES (
+                    'chest-dip', 'Chest Dip', 'Chest', 'Bodyweight', 'Compound', '[]', '[]',
+                    NULL, NULL, NULL, '[]', NULL, NULL, NULL,
+                    NULL, NULL, NULL, 'shipped', 0
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                """
+                INSERT INTO workout_plan (id, name, description, is_archived, position)
+                VALUES ('full-body-a', 'Full Body A', NULL, 0, 0)
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                """
+                INSERT INTO workout_session (
+                    id, plan_id, plan_name, note, started_at, duration_seconds, body_weight
+                ) VALUES (1, 'full-body-a', 'Full Body A', NULL, '2026-08-20T17:59:34', 2400, 8000)
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                """
+                INSERT INTO workout_session_exercise (
+                    id, session_id, exercise_id, exercise_name, position, rep_min, rep_max,
+                    rest_after_work_set_seconds, notes
+                ) VALUES (1, 1, 'assisted-pull-ups', 'Assisted Pull Ups', 0, 6, 10, 120, '[]')
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                """
+                INSERT INTO workout_session_exercise (
+                    id, session_id, exercise_id, exercise_name, position, rep_min, rep_max,
+                    rest_after_work_set_seconds, notes
+                ) VALUES (2, 1, 'chest-dip', 'Chest Dip', 1, 6, 10, 120, '[]')
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                """
+                INSERT INTO workout_set (
+                    session_exercise_id, position, is_warmup, weight, reps, set_state,
+                    previous_weight, previous_reps, completed_at
+                ) VALUES (1, 0, 0, 2500, 8, 'Completed', 3000, 8, '2026-08-20T18:10:00')
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                """
+                INSERT INTO workout_set (
+                    session_exercise_id, position, is_warmup, weight, reps, set_state,
+                    previous_weight, previous_reps, completed_at
+                ) VALUES (2, 0, 0, 1000, 8, 'Completed', NULL, NULL, '2026-08-20T18:20:00')
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(10, listOf(Migration9To10)).close()
+
+        val db = openMigratedDatabase()
+        try {
+            val sets = db.workoutSessionDao().observeSets().first().sortedBy { it.sessionExerciseId }
+            val assisted = sets.first { it.sessionExerciseId == 1L }
+            val dip = sets.first { it.sessionExerciseId == 2L }
+            assert(assisted.weight == -2500)
+            assert(assisted.previousWeight == -3000)
+            assert(dip.weight == 1000)
+            assert(dip.previousWeight == null)
+        } finally {
+            db.close()
+        }
+    }
+
     private fun openMigratedDatabase(): BybonDatabase =
         Room.databaseBuilder<BybonDatabase>(instrumentation.targetContext, TEST_DB)
             .setDriver(AndroidSQLiteDriver())
-            .addMigrations(Migration5To6, Migration7To8)
+            .addMigrations(Migration5To6, Migration7To8, Migration9To10)
             .addCallback(OpenSessionIndexCallback())
             .build()
 

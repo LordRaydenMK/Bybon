@@ -3,6 +3,7 @@ package dev.sanastasov.bybon.workout.ui.history
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import dev.sanastasov.bybon.paparazzi.bybonSnapshot
+import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.OneRmChange
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
@@ -10,7 +11,6 @@ import dev.sanastasov.bybon.workout.domain.WorkoutSessionId
 import dev.sanastasov.bybon.workout.domain.catalogExercise
 import dev.sanastasov.bybon.workout.domain.estimateOneRmKg
 import dev.sanastasov.bybon.workout.ui.formatElapsedClock
-import dev.sanastasov.bybon.workout.ui.toLoadLabel
 import dev.sanastasov.bybon.workout.ui.toStartTimeLabel
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -207,10 +207,15 @@ private fun topSet(
     oneRmChange: OneRmChange? = null,
 ): ExerciseTopSetUi {
     val exercise = catalogExercise(exerciseId)
-    val weight = Weight.kilograms(kg)
+    val kilograms = Weight.kilograms(kg).kilograms
+    val weightKg = if (exercise.equipment == Equipment.AssistedBodyWeight) {
+        "-$kilograms"
+    } else {
+        kilograms
+    }
     return ExerciseTopSetUi(
         name = exercise.name,
-        weightKg = weight.toLoadLabel(exercise.equipment),
+        weightKg = weightKg,
         reps = reps,
         oneRm = Weight.kilograms(estimateOneRmKg(kg, reps)),
         oneRmChange = oneRmChange,

@@ -2,16 +2,13 @@ package dev.sanastasov.bybon.workout.ui
 
 import dev.sanastasov.bybon.workout.domain.NumberedSet
 import dev.sanastasov.bybon.workout.domain.SetState
-import dev.sanastasov.bybon.workout.domain.isAssisted
 
 val NumberedSet.oneRmLabel: String
     get() = set.oneRm.toOneRmLabel()
 
 val NumberedSet.previousLabel: String?
     get() = set.previous?.let { previous ->
-        val equipment = set.exerciseDefinition.equipment
-        val load = previous.weight?.toLoadLabel(equipment)
-            ?: if (equipment?.isAssisted == true) "0" else MISSING_LOAD_LABEL
+        val load = set.loggedLoadLabel(previous.weight)
         buildString {
             append("$load x ${previous.reps}")
             if (!isWarmup) {

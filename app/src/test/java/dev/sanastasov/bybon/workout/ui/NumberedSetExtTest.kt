@@ -1,11 +1,13 @@
 package dev.sanastasov.bybon.workout.ui
 
 import dev.sanastasov.bybon.workout.domain.ExerciseSet
+import dev.sanastasov.bybon.workout.domain.LoggedLoad
 import dev.sanastasov.bybon.workout.domain.NumberedSet
 import dev.sanastasov.bybon.workout.domain.PreviousSetPerformance
 import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.catalogExercise
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import org.junit.Test
 
 class NumberedSetExtTest {
@@ -17,10 +19,10 @@ class NumberedSetExtTest {
         val numbered = NumberedSet(
             set = ExerciseSet(
                 bench,
-                Weight.kilograms(50),
+                Weight.kilograms(50).toLoggedLoad(),
                 8,
                 SetState.NotStated,
-                PreviousSetPerformance(Weight.kilograms(45), 9),
+                PreviousSetPerformance(Weight.kilograms(45).toLoggedLoad(), 9),
             ),
             isWarmup = false,
             index = 0,
@@ -45,7 +47,7 @@ class NumberedSetExtTest {
         val numbered = NumberedSet(
             set = ExerciseSet(
                 catalogExercise("assisted-pull-ups"),
-                Weight.kilograms(25),
+                LoggedLoad.kilograms(-25f),
                 8,
                 SetState.NotStated,
                 bodyWeight = Weight.kilograms(80),
@@ -63,7 +65,7 @@ class NumberedSetExtTest {
         val numbered = NumberedSet(
             set = ExerciseSet(
                 catalogExercise("assisted-pull-ups"),
-                Weight.kilograms(20),
+                Weight.kilograms(20).toLoggedLoad(),
                 8,
                 SetState.NotStated,
                 PreviousSetPerformance(null, 8),
@@ -100,7 +102,7 @@ class NumberedSetExtTest {
         val numbered = NumberedSet(
             set = ExerciseSet(
                 bench,
-                Weight.kilograms(20),
+                Weight.kilograms(20).toLoggedLoad(),
                 8,
                 SetState.InProgress,
             ),
@@ -124,7 +126,7 @@ class NumberedSetExtTest {
         val numbered = NumberedSet(
             set = ExerciseSet(
                 bench,
-                Weight.kilograms(50),
+                Weight.kilograms(50).toLoggedLoad(),
                 8,
                 SetState.InProgress,
             ),
@@ -146,7 +148,7 @@ class NumberedSetExtTest {
         val numbered = NumberedSet(
             set = ExerciseSet(
                 bench,
-                Weight.kilograms(40),
+                Weight.kilograms(40).toLoggedLoad(),
                 8,
                 SetState.InProgress,
             ),
@@ -162,7 +164,7 @@ class NumberedSetExtTest {
         val numbered = NumberedSet(
             set = ExerciseSet(
                 bench,
-                Weight.kilograms(40),
+                Weight.kilograms(40).toLoggedLoad(),
                 4,
                 SetState.InProgress,
             ),
@@ -179,7 +181,7 @@ class NumberedSetExtTest {
         val numbered = NumberedSet(
             set = ExerciseSet(
                 bench,
-                Weight.kilograms(50),
+                Weight.kilograms(50).toLoggedLoad(),
                 9,
                 SetState.InProgress,
             ),
@@ -195,7 +197,7 @@ class NumberedSetExtTest {
         val numbered = NumberedSet(
             set = ExerciseSet(
                 bench,
-                Weight.kilograms(50),
+                Weight.kilograms(50).toLoggedLoad(),
                 9,
                 SetState.InProgress,
             ),

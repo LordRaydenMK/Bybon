@@ -7,6 +7,7 @@ import dev.sanastasov.bybon.workout.domain.PreviousSetPerformance
 import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.fullBodyA
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.toWorkoutSession
 import java.time.LocalDateTime
 import kotlin.time.Duration
@@ -23,19 +24,19 @@ class WorkoutOverviewPreviousTest {
                     exercise.copy(
                         sets = exercise.sets.mapIndexed { index, set ->
                             set.copy(
-                                weight = Weight.kilograms(80 + index),
+                                weight = Weight.kilograms(80 + index).toLoggedLoad(),
                                 reps = 8 + index,
                                 setState = SetState.Completed(),
                             )
                         } + ExerciseSet(
                             exercise.exerciseDefinition,
-                            Weight.kilograms(83),
+                            Weight.kilograms(83).toLoggedLoad(),
                             11,
                             SetState.Completed(),
                         ),
                         warmupSets = exercise.warmupSets?.mapIndexed { index, set ->
                             set.copy(
-                                weight = Weight.kilograms(20 + index),
+                                weight = Weight.kilograms(20 + index).toLoggedLoad(),
                                 reps = 8,
                                 setState = SetState.Completed(),
                             )
@@ -60,7 +61,7 @@ class WorkoutOverviewPreviousTest {
             assert(added.exercises.first().sets.size == 4)
             assert(
                 added.exercises.first().sets.last().previous ==
-                    PreviousSetPerformance(Weight.kilograms(83), 11),
+                    PreviousSetPerformance(Weight.kilograms(83).toLoggedLoad(), 11),
             )
         }
     }

@@ -173,7 +173,7 @@ class WorkoutSessionStateTest {
                 repRange = 8..10,
                 warmupSets = emptyList(),
                 sets = listOf(
-                    ExerciseSet(bench, Weight.kilograms(50), 8, SetState.NotStated),
+                    ExerciseSet(bench, Weight.kilograms(50).toLoggedLoad(), 8, SetState.NotStated),
                 ),
             )
         }
@@ -198,7 +198,7 @@ class WorkoutSessionStateTest {
     fun `reps must be positive`() {
         val bench = catalogExercise("bench-press")
         val error = assertFailsWith<IllegalArgumentException> {
-            ExerciseSet(bench, Weight.kilograms(50), 0, SetState.NotStated)
+            ExerciseSet(bench, Weight.kilograms(50).toLoggedLoad(), 0, SetState.NotStated)
         }
         assert(error.message == "reps must be positive")
     }

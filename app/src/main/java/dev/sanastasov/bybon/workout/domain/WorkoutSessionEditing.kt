@@ -67,15 +67,16 @@ private fun WorkoutSession.restoreInProgressIfNeeded(hadInProgress: Boolean): Wo
 fun WorkoutSession.updateWeight(
     exercise: WorkoutExercise,
     setIndex: Int,
-    weight: Weight?,
+    weight: LoggedLoad?,
     isWarmup: Boolean = false,
 ): WorkoutSession {
     if (isWarmup) {
-        return updateExerciseSet(exercise, setIndex, isWarmup = true) {
-            it.copy(weight = weight)
+        return updateExerciseSet(exercise, setIndex, isWarmup = true) { set ->
+            set.copy(weight = weight)
         }
     }
     return updateExercise(exercise.id) { current ->
+        if (current.sets.getOrNull(setIndex) == null) return@updateExercise current
         current.copy(
             sets = current.sets.mapIndexed { index, set ->
                 when {
@@ -87,6 +88,19 @@ fun WorkoutSession.updateWeight(
         )
     }
 }
+
+fun WorkoutSession.switchLoadSign(exercise: WorkoutExercise): WorkoutSession =
+    updateExercise(exercise.id) { current ->
+        val negative = (current.sets.first().weight?.hundredths ?: 0) >= 0
+        current.copy(
+            warmupSets = current.warmupSets?.map {
+                it.copy(
+                    weight = it.weight?.withSign(negative),
+                )
+            },
+            sets = current.sets.map { it.copy(weight = it.weight?.withSign(negative)) },
+        )
+    }
 
 fun WorkoutSession.updateReps(
     exercise: WorkoutExercise,

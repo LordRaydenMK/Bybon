@@ -15,7 +15,7 @@ class ExercisePerformanceTest {
     fun `top set is the working set with the highest estimated 1RM`() {
         val exercise = completedExercise("bench-press", 50f to 5, 45f to 12)
 
-        assert(exercise.topSet.weight == Weight.kilograms(45f))
+        assert(exercise.topSet.weight == Weight.kilograms(45f).toLoggedLoad())
         assert(exercise.topSet.reps == 12)
         assert(exercise.topSet.oneRm == Weight.kilograms(estimateOneRmKg(45f, 12)))
     }
@@ -29,7 +29,7 @@ class ExercisePerformanceTest {
             20f to 8,
         )
 
-        assert(exercise.topSet.weight == Weight.kilograms(20))
+        assert(exercise.topSet.weight == LoggedLoad.kilograms(-20f))
         assert(exercise.topSet.oneRm == Weight.kilograms(estimateOneRmKg(60f, 8)))
     }
 
@@ -54,14 +54,14 @@ class ExercisePerformanceTest {
             warmupSets = listOf(
                 ExerciseSet(
                     exerciseDefinition = catalogExercise("bench-press"),
-                    weight = Weight.kilograms(200),
+                    weight = Weight.kilograms(200).toLoggedLoad(),
                     reps = 1,
                     setState = SetState.Completed(),
                 ),
             ),
         )
 
-        assert(bench.topSet.weight == Weight.kilograms(80))
+        assert(bench.topSet.weight == Weight.kilograms(80).toLoggedLoad())
         assert(bench.topSet.reps == 8)
     }
 
@@ -84,7 +84,7 @@ class ExercisePerformanceTest {
 
         assert(performance.personalRecordOneRm == Weight.kilograms(estimateOneRmKg(80f, 8)))
         assert(performance.personalRecord?.achievedAt == olderBetter.startedAt)
-        assert(performance.personalRecord?.set?.weight == Weight.kilograms(80f))
+        assert(performance.personalRecord?.set?.weight == Weight.kilograms(80f).toLoggedLoad())
         assert(performance.personalRecord?.set?.reps == 8)
         assert(performance.historyWindow == ExerciseHistoryWindow.LastTwelveSessions)
         assert(
@@ -103,7 +103,7 @@ class ExercisePerformanceTest {
             warmupSets = listOf(
                 ExerciseSet(
                     exerciseDefinition = catalogExercise("bench-press"),
-                    weight = Weight.kilograms(200),
+                    weight = Weight.kilograms(200).toLoggedLoad(),
                     reps = 1,
                     setState = SetState.Completed(),
                 ),

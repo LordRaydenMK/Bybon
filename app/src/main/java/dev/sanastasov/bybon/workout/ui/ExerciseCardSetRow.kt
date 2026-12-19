@@ -27,7 +27,7 @@ import dev.sanastasov.bybon.ui.components.NumberInputRepsMinWidth
 import dev.sanastasov.bybon.ui.components.NumberInputWeightMinWidth
 import dev.sanastasov.bybon.workout.domain.NumberedSet
 import dev.sanastasov.bybon.workout.domain.WorkoutExercise
-import dev.sanastasov.bybon.workout.domain.isAssisted
+import dev.sanastasov.bybon.workout.domain.usesBodyWeightLoad
 import kotlin.time.Duration
 
 @Composable
@@ -140,9 +140,7 @@ private fun PreviousColumn(numbered: NumberedSet, onResetSet: () -> Unit) {
     ) {
         Text(
             previous?.let {
-                val equipment = numbered.set.exerciseDefinition.equipment
-                val load = it.weight?.toLoadLabel(equipment)
-                    ?: if (equipment?.isAssisted == true) "0" else MISSING_LOAD_LABEL
+                val load = numbered.set.loggedLoadLabel(it.weight)
                 "$load x ${it.reps}"
             }.orEmpty(),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
@@ -192,19 +190,27 @@ internal fun EditableWeight(
     numbered: NumberedSet,
     onEvent: (ExerciseCardEvent) -> Unit,
 ) {
-    val assisted = exercise.exerciseDefinition.equipment?.isAssisted == true
+    val usesBodyWeight = exercise.exerciseDefinition.equipment?.usesBodyWeightLoad == true
+    val showMinus = (numbered.set.weight?.hundredths ?: 0) < 0
+    val field = @Composable {
+        WeightField(exercise, numbered) { weight ->
+            onEvent(
+                ExerciseCardEvent.OnWeightUpdated(weight, numbered.index, numbered.isWarmup),
+            )
+        }
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (assisted) {
+        if (showMinus) {
             Text(
                 "-",
                 style = MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center,
             )
         }
-        WeightField(exercise, numbered) { weight ->
-            onEvent(
-                ExerciseCardEvent.OnWeightUpdated(weight, numbered.index, numbered.isWarmup),
-            )
+        if (usesBodyWeight) {
+            SignedDecimalInput(field)
+        } else {
+            field()
         }
     }
 }
@@ -241,7 +247,7 @@ private fun WeightField(
     val slot = if (numbered.isWarmup) "w" else "s"
     NumberInputField(
         key = "${exercise.id}-$slot${numbered.index}-weight",
-        initialText = numbered.set.weight?.kilograms.orEmpty(),
+        initialText = numbered.set.weight?.magnitude?.kilograms.orEmpty(),
         minWidth = NumberInputWeightMinWidth,
         onTextChanged = onWeightChanged,
         contentDescription = numbered.weightFieldContentDescription,

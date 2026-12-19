@@ -18,6 +18,7 @@ import dev.sanastasov.bybon.workout.domain.catalogExercise
 import dev.sanastasov.bybon.workout.domain.estimateOneRmKg
 import dev.sanastasov.bybon.workout.domain.exercisePerformance
 import dev.sanastasov.bybon.workout.domain.fullBodyA
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.toWorkoutSession
 import dev.sanastasov.bybon.workout.domain.workoutSessionSummary
 import dev.sanastasov.bybon.workout.ui.details.toOneRmTrend
@@ -247,7 +248,7 @@ class WorkoutSummaryViewModelTest {
                     warmupSets = listOf(
                         ExerciseSet(
                             catalogExercise("bench-press"),
-                            Weight.kilograms(40),
+                            Weight.kilograms(40).toLoggedLoad(),
                             5,
                             SetState.Completed(),
                         ),
@@ -264,13 +265,13 @@ class WorkoutSummaryViewModelTest {
                     warmupSets = listOf(
                         ExerciseSet(
                             catalogExercise("bench-press"),
-                            Weight.kilograms(45),
+                            Weight.kilograms(45).toLoggedLoad(),
                             5,
                             SetState.Completed(),
                         ),
                         ExerciseSet(
                             catalogExercise("bench-press"),
-                            Weight.kilograms(55),
+                            Weight.kilograms(55).toLoggedLoad(),
                             3,
                             SetState.Completed(),
                         ),
@@ -355,7 +356,7 @@ class WorkoutSummaryViewModelTest {
                     warmupSets = listOf(
                         ExerciseSet(
                             catalogExercise("incline-db-press"),
-                            Weight.kilograms(10),
+                            Weight.kilograms(10).toLoggedLoad(),
                             8,
                             SetState.Completed(),
                         ),
@@ -425,7 +426,7 @@ class WorkoutSummaryViewModelTest {
                     warmupSets = listOf(
                         ExerciseSet(
                             exerciseDefinition = catalogExercise("bench-press"),
-                            weight = Weight.kilograms(40),
+                            weight = Weight.kilograms(40).toLoggedLoad(),
                             reps = 5,
                             setState = SetState.Completed(),
                         ),

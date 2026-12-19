@@ -7,6 +7,7 @@ import dev.sanastasov.bybon.workout.domain.WorkoutExercise
 import dev.sanastasov.bybon.workout.domain.WorkoutSession
 import dev.sanastasov.bybon.workout.domain.catalogExercise
 import dev.sanastasov.bybon.workout.domain.fullBodyB
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import java.time.LocalDateTime
 import kotlin.time.Duration.Companion.seconds
 
@@ -51,7 +52,7 @@ private fun completedExercise(
         sets = weightAndReps.map { (kg, reps) ->
             ExerciseSet(
                 exerciseDefinition = definition,
-                weight = Weight.kilograms(kg),
+                weight = Weight.kilograms(kg).toLoggedLoad(),
                 reps = reps,
                 setState = SetState.Completed(),
             )

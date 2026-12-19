@@ -56,6 +56,7 @@ import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.WorkoutExercise
 import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
 import dev.sanastasov.bybon.workout.domain.fullBodyA
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.toOverviewSession
 import dev.sanastasov.bybon.workout.ui.ExerciseCard
 import dev.sanastasov.bybon.workout.ui.ExerciseCardEvent
@@ -312,6 +313,8 @@ private fun ExerciseCardEvent.toOverviewAction(exercise: WorkoutExercise): Worko
 
         ExerciseCardEvent.OnConvertToWorkSet -> WorkoutOverviewAction.OnConvertToWorkSet(exercise)
 
+        ExerciseCardEvent.OnSwitchLoadSign -> WorkoutOverviewAction.OnSwitchLoadSign(exercise)
+
         is ExerciseCardEvent.OnCompleteSet -> error("Complete set is not supported in overview")
     }
 
@@ -347,10 +350,15 @@ private fun OverviewScreenContentPreview() {
                 exercise.copy(
                     sets = exercise.sets.map { set ->
                         set.copy(
-                            weight = Weight.kilograms(45),
+                            weight = Weight.kilograms(45)
+                                .toLoggedLoad(exercise.exerciseDefinition.equipment),
                             reps = 9,
                             setState = SetState.Completed(),
-                            previous = PreviousSetPerformance(Weight.kilograms(45), 9),
+                            previous = PreviousSetPerformance(
+                                Weight.kilograms(45)
+                                    .toLoggedLoad(exercise.exerciseDefinition.equipment),
+                                9,
+                            ),
                         )
                     },
                     warmupSets = exercise.warmupSets?.map { set ->

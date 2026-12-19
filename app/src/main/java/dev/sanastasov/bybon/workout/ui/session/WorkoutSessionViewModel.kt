@@ -25,6 +25,7 @@ import dev.sanastasov.bybon.workout.domain.requireExercise
 import dev.sanastasov.bybon.workout.domain.resetExerciseToPrevious
 import dev.sanastasov.bybon.workout.domain.resetSetToPrevious
 import dev.sanastasov.bybon.workout.domain.startWorkout
+import dev.sanastasov.bybon.workout.domain.switchLoadSign
 import dev.sanastasov.bybon.workout.domain.toWorkoutSession
 import dev.sanastasov.bybon.workout.domain.updateReps
 import dev.sanastasov.bybon.workout.domain.updateWeightFromField
@@ -270,6 +271,8 @@ class WorkoutSessionViewModel(
 
         is WorkoutSessionAction.OnConvertToWorkSet ->
             session.convertLastWarmupToWorkSet(action.exercise)
+
+        is WorkoutSessionAction.OnSwitchLoadSign -> session.switchLoadSign(action.exercise)
 
         is WorkoutSessionAction.OnMoveExerciseUp ->
             session.moveExercise(action.exercise.id, ReorderDirection.Up)

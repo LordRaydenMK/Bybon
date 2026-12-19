@@ -20,13 +20,13 @@ class WorkoutSessionPreviousTest {
 
         assert(
             actual.sets.map { it.previous } == listOf(
-                PreviousSetPerformance(Weight.kilograms(80), 8),
-                PreviousSetPerformance(Weight.kilograms(81), 9),
+                PreviousSetPerformance(Weight.kilograms(80).toLoggedLoad(), 8),
+                PreviousSetPerformance(Weight.kilograms(81).toLoggedLoad(), 9),
             ),
         )
         assert(
             checkNotNull(actual.warmupSets).map { it.previous } == listOf(
-                PreviousSetPerformance(Weight.kilograms(20), 8),
+                PreviousSetPerformance(Weight.kilograms(20).toLoggedLoad(), 8),
             ),
         )
         assert(
@@ -51,8 +51,8 @@ class WorkoutSessionPreviousTest {
         assert(actual.sets.map { it.previous } == previousWorkPerformance())
         assert(
             checkNotNull(actual.warmupSets).map { it.previous } == listOf(
-                PreviousSetPerformance(Weight.kilograms(20), 8),
-                PreviousSetPerformance(Weight.kilograms(21), 8),
+                PreviousSetPerformance(Weight.kilograms(20).toLoggedLoad(), 8),
+                PreviousSetPerformance(Weight.kilograms(21).toLoggedLoad(), 8),
                 null,
             ),
         )
@@ -73,8 +73,8 @@ class WorkoutSessionPreviousTest {
 
         assert(
             actual.sets.map { it.previous } == listOf(
-                PreviousSetPerformance(Weight.kilograms(80), 8),
-                PreviousSetPerformance(Weight.kilograms(81), 9),
+                PreviousSetPerformance(Weight.kilograms(80).toLoggedLoad(), 8),
+                PreviousSetPerformance(Weight.kilograms(81).toLoggedLoad(), 9),
                 null,
             ),
         )
@@ -90,10 +90,10 @@ class WorkoutSessionPreviousTest {
             sets = listOf(
                 ExerciseSet(
                     catalogExercise("bench-press"),
-                    Weight.kilograms(85),
+                    Weight.kilograms(85).toLoggedLoad(),
                     8,
                     SetState.NotStated,
-                    PreviousSetPerformance(Weight.kilograms(80), 8),
+                    PreviousSetPerformance(Weight.kilograms(80).toLoggedLoad(), 8),
                 ),
             ),
         )
@@ -118,10 +118,10 @@ class WorkoutSessionPreviousTest {
             before = current.startedAt,
         )
 
-        assert(matched?.sets?.first()?.weight == Weight.kilograms(80))
+        assert(matched?.sets?.first()?.weight == Weight.kilograms(80).toLoggedLoad())
         assert(
             history.latestCompletedExercise("bench-press")?.sets?.first()?.weight ==
-                Weight.kilograms(90),
+                Weight.kilograms(90).toLoggedLoad(),
         )
     }
 
@@ -134,15 +134,15 @@ class WorkoutSessionPreviousTest {
 
         assert(
             actual.exercises.first().sets.first().previous ==
-                PreviousSetPerformance(Weight.kilograms(80), 8),
+                PreviousSetPerformance(Weight.kilograms(80).toLoggedLoad(), 8),
         )
     }
 }
 
 private fun previousWorkPerformance() = listOf(
-    PreviousSetPerformance(Weight.kilograms(80), 8),
-    PreviousSetPerformance(Weight.kilograms(81), 9),
-    PreviousSetPerformance(Weight.kilograms(82), 10),
+    PreviousSetPerformance(Weight.kilograms(80).toLoggedLoad(), 8),
+    PreviousSetPerformance(Weight.kilograms(81).toLoggedLoad(), 9),
+    PreviousSetPerformance(Weight.kilograms(82).toLoggedLoad(), 10),
 )
 
 private fun benchExercise(
@@ -154,10 +154,10 @@ private fun benchExercise(
         exerciseDefinition = definition,
         repRange = 8..10,
         warmupSets = warmups.map { (kg, reps) ->
-            ExerciseSet(definition, Weight.kilograms(kg), reps, SetState.NotStated)
+            ExerciseSet(definition, Weight.kilograms(kg).toLoggedLoad(), reps, SetState.NotStated)
         }.takeIf { it.isNotEmpty() },
         sets = work.map { (kg, reps) ->
-            ExerciseSet(definition, Weight.kilograms(kg), reps, SetState.NotStated)
+            ExerciseSet(definition, Weight.kilograms(kg).toLoggedLoad(), reps, SetState.NotStated)
         },
     )
 }

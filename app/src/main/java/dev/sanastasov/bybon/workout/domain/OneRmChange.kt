@@ -20,6 +20,10 @@ sealed interface OneRmChange {
             val delta: Weight,
         ) : How
 
+        data class ExternalLoad(
+            val delta: Weight,
+        ) : How
+
         data object Reps : How
     }
 }
