@@ -121,6 +121,34 @@ private fun benchPressDetails(): ExerciseDetailsUiState.Content =
                     ),
                 ),
             ),
+            ExerciseDetailsSessionUi(
+                dateLabel = "2 Aug 2026",
+                planName = "Full Body B",
+                sets = listOf(
+                    ExerciseDetailsSetUi(
+                        1,
+                        "58",
+                        8,
+                        Weight.kilograms(74f),
+                        OneRmChange.Improved(OneRmChange.How.OneRm(Weight.kilograms(4f))),
+                    ),
+                    ExerciseDetailsSetUi(
+                        2,
+                        "58",
+                        7,
+                        Weight.kilograms(72f),
+                        OneRmChange.Improved(OneRmChange.How.OneRm(Weight.kilograms(4f))),
+                    ),
+                ),
+            ),
+            ExerciseDetailsSessionUi(
+                dateLabel = "12 Jul 2026",
+                planName = "Full Body A",
+                sets = listOf(
+                    ExerciseDetailsSetUi(1, "55", 8, Weight.kilograms(70f)),
+                    ExerciseDetailsSetUi(2, "55", 7, Weight.kilograms(68f)),
+                ),
+            ),
         ),
     )
 
@@ -169,6 +197,14 @@ private fun assistedPullUpsDetails(): ExerciseDetailsUiState.Content =
                         Weight.kilograms(92.9f),
                         OneRmChange.Maintained,
                     ),
+                ),
+            ),
+            ExerciseDetailsSessionUi(
+                dateLabel = "10 Aug 2026",
+                planName = "Full Body B",
+                sets = listOf(
+                    ExerciseDetailsSetUi(1, "-30", 8, Weight.kilograms(63.4f)),
+                    ExerciseDetailsSetUi(2, "0", 6, Weight.kilograms(92.9f)),
                 ),
             ),
         ),
