@@ -86,8 +86,10 @@ internal fun LazyListScope.detailsRecentSessions(
                     }
                 }
             }
-            TextButton(onSeeAll) {
-                Text(SEE_ALL_HISTORY_LABEL)
+            if (showsSeeAllHistory(sessions)) {
+                TextButton(onSeeAll) {
+                    Text(SEE_ALL_HISTORY_LABEL)
+                }
             }
         }
     }

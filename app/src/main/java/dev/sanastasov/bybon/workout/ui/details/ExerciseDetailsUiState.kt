@@ -137,6 +137,9 @@ internal const val RECENT_SESSIONS_TITLE = "Last 12 sessions"
 internal const val EMPTY_RECENT_SESSIONS_MESSAGE = "No working sets in the last 12 sessions."
 internal const val SEE_ALL_HISTORY_LABEL = "See All"
 
+internal fun showsSeeAllHistory(sessions: List<ExerciseDetailsSessionUi>): Boolean =
+    sessions.isNotEmpty()
+
 internal fun oneRmTrendPopupText(points: List<ExerciseOneRmPointUi>, index: Int): String {
     val point = points.getOrNull(index) ?: return ""
     val load = "${point.dateLabel}  ${formatLoadedSet(point.weightKg, point.reps)}"

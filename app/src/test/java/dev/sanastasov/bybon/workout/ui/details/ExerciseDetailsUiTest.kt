@@ -327,6 +327,14 @@ class ExerciseDetailsUiTest {
     }
 
     @Test
+    fun `shows See All only when there is at least one session`() {
+        val ui = benchDetailsUi()
+
+        assert(!showsSeeAllHistory(emptyList()))
+        assert(showsSeeAllHistory(ui.recentSessions))
+    }
+
+    @Test
     fun `estimated 1RM header names the record estimate and its load`() {
         val oneRm = Weight.kilograms(estimateOneRmKg(45f, 12))
         assert(

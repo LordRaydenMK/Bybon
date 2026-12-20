@@ -34,7 +34,6 @@ class ExerciseHistoryUiTest {
         assert(newest.oneRmChange == oneRmChange(oneRm(50f, 8), oneRm(50f, 8)))
         assert(newest.oneRmChange == OneRmChange.Maintained)
         assert(history[11].sets.single().oneRmChange is OneRmChange.Improved)
-        assert(EMPTY_EXERCISE_HISTORY_MESSAGE == "No working sets yet.")
     }
 
     private fun benchSession(startedAt: LocalDateTime, vararg weightAndReps: Pair<Float, Int>) =

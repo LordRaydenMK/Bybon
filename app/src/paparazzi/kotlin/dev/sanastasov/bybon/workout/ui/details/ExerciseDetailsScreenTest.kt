@@ -64,6 +64,13 @@ class ExerciseDetailsScreenTest {
             ExerciseDetailsContent(lastTwelveSessionsDetails(), {}, {})
         }
     }
+
+    @Test
+    fun noRecentSessions() {
+        paparazzi.bybonSnapshot {
+            ExerciseDetailsContent(catalogExercise("iso-lat-row").toDetailsUi(), {}, {})
+        }
+    }
 }
 
 private fun benchPressDetails(): ExerciseDetailsUiState.Content =

@@ -20,16 +20,6 @@ class ExerciseHistoryScreenTest {
     )
 
     @Test
-    fun empty() {
-        paparazzi.bybonSnapshot {
-            ExerciseHistoryContent(
-                ExerciseHistoryUiState.Content(name = "Barbell Bench Press"),
-                {},
-            )
-        }
-    }
-
-    @Test
     fun sessions() {
         paparazzi.bybonSnapshot {
             ExerciseHistoryContent(benchPressHistory(), {})
