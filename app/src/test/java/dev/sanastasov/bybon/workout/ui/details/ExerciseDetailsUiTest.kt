@@ -5,7 +5,6 @@ import dev.sanastasov.bybon.workout.data.completedAssistedExercise
 import dev.sanastasov.bybon.workout.data.completedExercise
 import dev.sanastasov.bybon.workout.data.completedSession
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
-import dev.sanastasov.bybon.workout.domain.ExerciseHistoryWindow
 import dev.sanastasov.bybon.workout.domain.ExerciseImages
 import dev.sanastasov.bybon.workout.domain.ExerciseSessionLog
 import dev.sanastasov.bybon.workout.domain.ExerciseSet
@@ -108,7 +107,6 @@ class ExerciseDetailsUiTest {
             "80",
             8,
         )
-        assert(ui.historyWindow == ExerciseHistoryWindow.LastTwelveSessions)
         assert(ui.personalRecord == personalRecord)
         assert(
             personalRecordOneRmLabel(personalRecord) == "${newerOneRm.kilograms} kg · 80 kg x 8",
@@ -219,9 +217,9 @@ class ExerciseDetailsUiTest {
     @Test
     fun `oldest visible session still compares with the session before the window`() {
         val now = LocalDateTime.of(2026, 10, 22, 18, 0)
-        val beforeWindow = benchSession(now.minusMonths(4), 40f to 8)
-        val oldestVisible = benchSession(now.minusMonths(2), 50f to 8)
-        val recent = (1..3).map { index ->
+        val beforeWindow = benchSession(now.minusDays(13), 40f to 8)
+        val oldestVisible = benchSession(now.minusDays(12), 50f to 8)
+        val recent = (1..11).map { index ->
             benchSession(now.minusDays(index.toLong()), 60f to 8)
         }
         val ui = catalogExercise("bench-press").toDetailsUi(
@@ -229,8 +227,7 @@ class ExerciseDetailsUiTest {
             now,
         )
 
-        assert(ui.historyWindow == ExerciseHistoryWindow.LastThreeMonths)
-        assert(ui.recentSessions.size == 4)
+        assert(ui.recentSessions.size == 12)
         assert(
             ui.recentSessions.last().dateLabel ==
                 oldestVisible.startedAt.toLocalDate().toDisplayDate(),
@@ -322,25 +319,10 @@ class ExerciseDetailsUiTest {
         assert(completeAverageValues(points) == null)
         assert(
             oneRmTrendCaption(points, hasPersonalRecord = false) ==
-                "Last 3 months · top-set 1RM",
+                "Last 12 sessions · top-set 1RM",
         )
-        assert(
-            oneRmTrendCaption(
-                points,
-                hasPersonalRecord = false,
-                historyWindow = ExerciseHistoryWindow.LastTwelveSessions,
-            ) == "Last 12 sessions · top-set 1RM",
-        )
-        assert(ExerciseHistoryWindow.LastThreeMonths.label() == "Last 3 months")
-        assert(
-            ExerciseHistoryWindow.LastThreeMonths.emptyHistoryMessage() ==
-                "No working sets in the last 3 months.",
-        )
-        assert(ExerciseHistoryWindow.LastTwelveSessions.label() == "Last 12 sessions")
-        assert(
-            ExerciseHistoryWindow.LastTwelveSessions.emptyHistoryMessage() ==
-                "No working sets in the last 12 sessions.",
-        )
+        assert(RECENT_SESSIONS_TITLE == "Last 12 sessions")
+        assert(EMPTY_RECENT_SESSIONS_MESSAGE == "No working sets in the last 12 sessions.")
     }
 
     @Test

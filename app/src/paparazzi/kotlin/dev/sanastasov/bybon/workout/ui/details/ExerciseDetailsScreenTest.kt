@@ -9,7 +9,6 @@ import coil3.test.FakeImageLoaderEngine
 import dev.sanastasov.bybon.paparazzi.bybonSnapshot
 import dev.sanastasov.bybon.paparazzi.installFakeCoil
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
-import dev.sanastasov.bybon.workout.domain.ExerciseHistoryWindow
 import dev.sanastasov.bybon.workout.domain.OneRmChange
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.catalogExercise
@@ -69,7 +68,6 @@ class ExerciseDetailsScreenTest {
 
 private fun benchPressDetails(): ExerciseDetailsUiState.Content =
     catalogExercise("bench-press").toDetailsUi().copy(
-        historyWindow = ExerciseHistoryWindow.LastThreeMonths,
         personalRecord = PersonalRecordUi(
             Weight.kilograms(78f),
             "20 Sep 2026",
@@ -123,12 +121,39 @@ private fun benchPressDetails(): ExerciseDetailsUiState.Content =
                     ),
                 ),
             ),
+            ExerciseDetailsSessionUi(
+                dateLabel = "2 Aug 2026",
+                planName = "Full Body B",
+                sets = listOf(
+                    ExerciseDetailsSetUi(
+                        1,
+                        "58",
+                        8,
+                        Weight.kilograms(74f),
+                        OneRmChange.Improved(OneRmChange.How.OneRm(Weight.kilograms(4f))),
+                    ),
+                    ExerciseDetailsSetUi(
+                        2,
+                        "58",
+                        7,
+                        Weight.kilograms(72f),
+                        OneRmChange.Improved(OneRmChange.How.OneRm(Weight.kilograms(4f))),
+                    ),
+                ),
+            ),
+            ExerciseDetailsSessionUi(
+                dateLabel = "12 Jul 2026",
+                planName = "Full Body A",
+                sets = listOf(
+                    ExerciseDetailsSetUi(1, "55", 8, Weight.kilograms(70f)),
+                    ExerciseDetailsSetUi(2, "55", 7, Weight.kilograms(68f)),
+                ),
+            ),
         ),
     )
 
 private fun assistedPullUpsDetails(): ExerciseDetailsUiState.Content =
     catalogExercise("assisted-pull-ups").toDetailsUi().copy(
-        historyWindow = ExerciseHistoryWindow.LastThreeMonths,
         personalRecord = PersonalRecordUi(
             Weight.kilograms(92.9f),
             "1 Oct 2026",
@@ -174,12 +199,19 @@ private fun assistedPullUpsDetails(): ExerciseDetailsUiState.Content =
                     ),
                 ),
             ),
+            ExerciseDetailsSessionUi(
+                dateLabel = "10 Aug 2026",
+                planName = "Full Body B",
+                sets = listOf(
+                    ExerciseDetailsSetUi(1, "-30", 8, Weight.kilograms(63.4f)),
+                    ExerciseDetailsSetUi(2, "0", 6, Weight.kilograms(92.9f)),
+                ),
+            ),
         ),
     )
 
 private fun lastTwelveSessionsDetails(): ExerciseDetailsUiState.Content =
     ExerciseDefinition(id = "custom-curl", name = "Custom Curl").toDetailsUi().copy(
-        historyWindow = ExerciseHistoryWindow.LastTwelveSessions,
         personalRecord = PersonalRecordUi(
             Weight.kilograms(56.25f),
             "18 Oct 2026",

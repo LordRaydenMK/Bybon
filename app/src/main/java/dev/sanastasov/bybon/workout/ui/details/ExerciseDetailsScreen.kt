@@ -21,7 +21,6 @@ import dev.marcellogalhardo.retained.compose.retain
 import dev.sanastasov.bybon.ui.components.BybonTopAppBar
 import dev.sanastasov.bybon.ui.defaultScope
 import dev.sanastasov.bybon.workout.WorkoutModule
-import dev.sanastasov.bybon.workout.domain.ExerciseHistoryWindow
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.catalogExercise
 
@@ -86,10 +85,9 @@ private fun DetailsList(state: ExerciseDetailsUiState.Content) {
             detailsOneRmTrend(
                 state.oneRmTrend,
                 state.personalRecord?.oneRm,
-                state.historyWindow,
             )
         }
-        detailsRecentSessions(state.recentSessions, state.historyWindow)
+        detailsRecentSessions(state.recentSessions)
         detailsMuscleGroup("Primary muscles", state.primaryMuscles)
         detailsMuscleGroup("Secondary muscles", state.secondaryMuscles)
         state.description?.let { description ->
@@ -111,7 +109,6 @@ private fun ExerciseDetailsContentPreview() {
     Surface {
         ExerciseDetailsContent(
             catalogExercise("bench-press").toDetailsUi().copy(
-                historyWindow = ExerciseHistoryWindow.LastThreeMonths,
                 personalRecord = PersonalRecordUi(
                     Weight.kilograms(78f),
                     "20 Sep 2026",
