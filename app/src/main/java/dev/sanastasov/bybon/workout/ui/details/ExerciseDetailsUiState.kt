@@ -135,6 +135,7 @@ internal fun List<ExerciseSessionLog>.toOneRmTrend(): List<ExerciseOneRmPointUi>
 
 internal const val RECENT_SESSIONS_TITLE = "Last 12 sessions"
 internal const val EMPTY_RECENT_SESSIONS_MESSAGE = "No working sets in the last 12 sessions."
+internal const val SEE_ALL_HISTORY_LABEL = "See All"
 
 internal fun oneRmTrendPopupText(points: List<ExerciseOneRmPointUi>, index: Int): String {
     val point = points.getOrNull(index) ?: return ""
@@ -147,7 +148,7 @@ internal fun oneRmTrendPopupText(points: List<ExerciseOneRmPointUi>, index: Int)
     return load + estimated + average
 }
 
-private fun ExerciseSessionLog.toSessionUi(): ExerciseDetailsSessionUi = ExerciseDetailsSessionUi(
+internal fun ExerciseSessionLog.toSessionUi(): ExerciseDetailsSessionUi = ExerciseDetailsSessionUi(
     dateLabel = startedAt.toLocalDate().toDisplayDate(),
     planName = planName,
     sets = workSets.mapIndexed { index, set ->

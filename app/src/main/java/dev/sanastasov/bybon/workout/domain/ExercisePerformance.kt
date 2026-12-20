@@ -41,29 +41,20 @@ fun List<WorkoutSession>.exercisePerformance(
     require(all { it.state is WorkoutState.Completed }) {
         "exercisePerformance requires completed sessions"
     }
-    val matching = mapNotNull { session ->
-        val exercise = session.exercises.firstOrNull { candidate ->
-            candidate.id == exerciseId
-        } ?: return@mapNotNull null
-        session to exercise
-    }
+    val matching = matchingExercises(exerciseId)
     val personalRecord = matching.personalRecord()
-    val selected = matching.recentHistory(now)
-    val sessions = this
-    val recentSessions = selected.map { (session, exercise) ->
-        val previousSets = sessions
-            .latestCompletedExercise(exerciseId, before = session.startedAt)
-            ?.sets
-            .orEmpty()
-        ExerciseSessionLog(
-            startedAt = session.startedAt,
-            planName = session.planName,
-            topSet = exercise.topSet,
-            workSets = exercise.sets,
-            workSetChanges = exercise.sets.changesFrom(previousSets),
-        )
-    }
+    val recentSessions = matching.recentHistory(now).toSessionLogs(this, exerciseId)
     return ExercisePerformance(personalRecord, recentSessions)
+}
+
+fun List<WorkoutSession>.exerciseSessionHistory(
+    exerciseId: String,
+    now: LocalDateTime,
+): List<ExerciseSessionLog> {
+    require(all { it.state is WorkoutState.Completed }) {
+        "exerciseSessionHistory requires completed sessions"
+    }
+    return matchingExercises(exerciseId).history(now).toSessionLogs(this, exerciseId)
 }
 
 private fun List<ExerciseSet>.changesFrom(previousSets: List<ExerciseSet>): List<OneRmChange?> =
@@ -73,12 +64,41 @@ private fun List<ExerciseSet>.changesFrom(previousSets: List<ExerciseSet>): List
 
 private const val SESSION_HISTORY_LIMIT = 12
 
+private fun List<WorkoutSession>.matchingExercises(
+    exerciseId: String,
+): List<Pair<WorkoutSession, WorkoutExercise>> = mapNotNull { session ->
+    val exercise = session.exercises.firstOrNull { candidate ->
+        candidate.id == exerciseId
+    } ?: return@mapNotNull null
+    session to exercise
+}
+
+private fun List<Pair<WorkoutSession, WorkoutExercise>>.toSessionLogs(
+    sessions: List<WorkoutSession>,
+    exerciseId: String,
+): List<ExerciseSessionLog> = map { (session, exercise) ->
+    val previousSets = sessions
+        .latestCompletedExercise(exerciseId, before = session.startedAt)
+        ?.sets
+        .orEmpty()
+    ExerciseSessionLog(
+        startedAt = session.startedAt,
+        planName = session.planName,
+        topSet = exercise.topSet,
+        workSets = exercise.sets,
+        workSetChanges = exercise.sets.changesFrom(previousSets),
+    )
+}
+
 private fun List<Pair<WorkoutSession, WorkoutExercise>>.recentHistory(
+    now: LocalDateTime,
+): List<Pair<WorkoutSession, WorkoutExercise>> = history(now).take(SESSION_HISTORY_LIMIT)
+
+private fun List<Pair<WorkoutSession, WorkoutExercise>>.history(
     now: LocalDateTime,
 ): List<Pair<WorkoutSession, WorkoutExercise>> =
     filter { (session, _) -> !session.startedAt.isAfter(now) }
         .sortedByDescending { it.first.startedAt }
-        .take(SESSION_HISTORY_LIMIT)
 
 private fun List<Pair<WorkoutSession, WorkoutExercise>>.personalRecord(): PersonalRecord? {
     val oneRm = flatMap { it.second.sets }.mapNotNull { it.oneRm }.maxOrNull() ?: return null

@@ -47,21 +47,21 @@ class ExerciseDetailsScreenTest {
     @Test
     fun benchPress() {
         paparazzi.bybonSnapshot {
-            ExerciseDetailsContent(benchPressDetails(), {})
+            ExerciseDetailsContent(benchPressDetails(), {}, {})
         }
     }
 
     @Test
     fun assistedPullUps() {
         paparazzi.bybonSnapshot {
-            ExerciseDetailsContent(assistedPullUpsDetails(), {})
+            ExerciseDetailsContent(assistedPullUpsDetails(), {}, {})
         }
     }
 
     @Test
     fun lastTwelveSessions() {
         paparazzi.bybonSnapshot {
-            ExerciseDetailsContent(lastTwelveSessionsDetails(), {})
+            ExerciseDetailsContent(lastTwelveSessionsDetails(), {}, {})
         }
     }
 }

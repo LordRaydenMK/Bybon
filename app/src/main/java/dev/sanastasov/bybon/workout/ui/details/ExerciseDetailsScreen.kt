@@ -25,18 +25,23 @@ import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.catalogExercise
 
 @Composable
-fun WorkoutModule.ExerciseDetailsScreen(exerciseId: String, onNavigateBack: () -> Unit) {
+fun WorkoutModule.ExerciseDetailsScreen(
+    exerciseId: String,
+    onNavigateBack: () -> Unit,
+    onSeeAllHistory: () -> Unit,
+) {
     val viewModel = retain {
         ExerciseDetailsViewModel(exerciseId, workoutsRepository, it.defaultScope())
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    ExerciseDetailsContent(uiState, onNavigateBack)
+    ExerciseDetailsContent(uiState, onNavigateBack, onSeeAllHistory)
 }
 
 @Composable
 internal fun ExerciseDetailsContent(
     uiState: ExerciseDetailsUiState,
     onNavigateBack: () -> Unit,
+    onSeeAllHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val title = when (uiState) {
@@ -54,7 +59,7 @@ internal fun ExerciseDetailsContent(
         ) {
             when (uiState) {
                 ExerciseDetailsUiState.Loading -> LoadingIndicator()
-                is ExerciseDetailsUiState.Content -> DetailsList(uiState)
+                is ExerciseDetailsUiState.Content -> DetailsList(uiState, onSeeAllHistory)
             }
         }
     }
@@ -71,7 +76,7 @@ private fun LoadingIndicator() {
 }
 
 @Composable
-private fun DetailsList(state: ExerciseDetailsUiState.Content) {
+private fun DetailsList(state: ExerciseDetailsUiState.Content, onSeeAllHistory: () -> Unit) {
     LazyColumn(
         Modifier
             .fillMaxSize()
@@ -87,7 +92,7 @@ private fun DetailsList(state: ExerciseDetailsUiState.Content) {
                 state.personalRecord?.oneRm,
             )
         }
-        detailsRecentSessions(state.recentSessions)
+        detailsRecentSessions(state.recentSessions, onSeeAllHistory)
         detailsMuscleGroup("Primary muscles", state.primaryMuscles)
         detailsMuscleGroup("Secondary muscles", state.secondaryMuscles)
         state.description?.let { description ->
@@ -153,6 +158,7 @@ private fun ExerciseDetailsContentPreview() {
                 ),
             ),
             {},
+            {},
         )
     }
 }
@@ -161,6 +167,6 @@ private fun ExerciseDetailsContentPreview() {
 @Composable
 private fun ExerciseDetailsBybonPreview() {
     Surface {
-        ExerciseDetailsContent(catalogExercise("iso-lat-row").toDetailsUi(), {})
+        ExerciseDetailsContent(catalogExercise("iso-lat-row").toDetailsUi(), {}, {})
     }
 }
