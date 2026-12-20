@@ -66,9 +66,7 @@ internal fun LazyListScope.detailsOneRmTrend(
     }
 }
 
-internal fun LazyListScope.detailsRecentSessions(
-    sessions: List<ExerciseDetailsSessionUi>,
-) {
+internal fun LazyListScope.detailsRecentSessions(sessions: List<ExerciseDetailsSessionUi>) {
     item(key = "recent-history") {
         DetailsSection(RECENT_SESSIONS_TITLE) {
             if (sessions.isEmpty()) {
