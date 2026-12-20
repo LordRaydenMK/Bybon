@@ -1,17 +1,10 @@
 package dev.sanastasov.bybon.workout.domain
 
 import java.time.LocalDateTime
-import java.time.Period
-
-enum class ExerciseHistoryWindow {
-    LastThreeMonths,
-    LastTwelveSessions,
-}
 
 data class ExercisePerformance(
     val personalRecord: PersonalRecord?,
     val recentSessions: List<ExerciseSessionLog>,
-    val historyWindow: ExerciseHistoryWindow,
 ) {
     val personalRecordOneRm: Weight? get() = personalRecord?.oneRm
 }
@@ -55,7 +48,7 @@ fun List<WorkoutSession>.exercisePerformance(
         session to exercise
     }
     val personalRecord = matching.personalRecord()
-    val (historyWindow, selected) = matching.recentHistory(now)
+    val selected = matching.recentHistory(now)
     val sessions = this
     val recentSessions = selected.map { (session, exercise) ->
         val previousSets = sessions
@@ -70,7 +63,7 @@ fun List<WorkoutSession>.exercisePerformance(
             workSetChanges = exercise.sets.changesFrom(previousSets),
         )
     }
-    return ExercisePerformance(personalRecord, recentSessions, historyWindow)
+    return ExercisePerformance(personalRecord, recentSessions)
 }
 
 private fun List<ExerciseSet>.changesFrom(previousSets: List<ExerciseSet>): List<OneRmChange?> =
@@ -78,24 +71,14 @@ private fun List<ExerciseSet>.changesFrom(previousSets: List<ExerciseSet>): List
         previousSets.getOrNull(index)?.let(set::performanceChange)
     }
 
-private const val THREE_MONTH_MINIMUM_SESSIONS = 4
 private const val SESSION_HISTORY_LIMIT = 12
 
 private fun List<Pair<WorkoutSession, WorkoutExercise>>.recentHistory(
     now: LocalDateTime,
-): Pair<ExerciseHistoryWindow, List<Pair<WorkoutSession, WorkoutExercise>>> {
-    val eligible = filter { (session, _) -> !session.startedAt.isAfter(now) }
+): List<Pair<WorkoutSession, WorkoutExercise>> =
+    filter { (session, _) -> !session.startedAt.isAfter(now) }
         .sortedByDescending { it.first.startedAt }
-    val windowStart = now.minus(Period.ofMonths(3))
-    val inLastThreeMonths = eligible.filter { (session, _) ->
-        !session.startedAt.isBefore(windowStart)
-    }
-    return if (inLastThreeMonths.size >= THREE_MONTH_MINIMUM_SESSIONS) {
-        ExerciseHistoryWindow.LastThreeMonths to inLastThreeMonths
-    } else {
-        ExerciseHistoryWindow.LastTwelveSessions to eligible.take(SESSION_HISTORY_LIMIT)
-    }
-}
+        .take(SESSION_HISTORY_LIMIT)
 
 private fun List<Pair<WorkoutSession, WorkoutExercise>>.personalRecord(): PersonalRecord? {
     val oneRm = flatMap { it.second.sets }.mapNotNull { it.oneRm }.maxOrNull() ?: return null

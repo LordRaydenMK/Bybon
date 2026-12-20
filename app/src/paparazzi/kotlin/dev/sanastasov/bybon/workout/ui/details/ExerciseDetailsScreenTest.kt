@@ -9,7 +9,6 @@ import coil3.test.FakeImageLoaderEngine
 import dev.sanastasov.bybon.paparazzi.bybonSnapshot
 import dev.sanastasov.bybon.paparazzi.installFakeCoil
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
-import dev.sanastasov.bybon.workout.domain.ExerciseHistoryWindow
 import dev.sanastasov.bybon.workout.domain.OneRmChange
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.catalogExercise
@@ -69,7 +68,6 @@ class ExerciseDetailsScreenTest {
 
 private fun benchPressDetails(): ExerciseDetailsUiState.Content =
     catalogExercise("bench-press").toDetailsUi().copy(
-        historyWindow = ExerciseHistoryWindow.LastThreeMonths,
         personalRecord = PersonalRecordUi(
             Weight.kilograms(78f),
             "20 Sep 2026",
@@ -128,7 +126,6 @@ private fun benchPressDetails(): ExerciseDetailsUiState.Content =
 
 private fun assistedPullUpsDetails(): ExerciseDetailsUiState.Content =
     catalogExercise("assisted-pull-ups").toDetailsUi().copy(
-        historyWindow = ExerciseHistoryWindow.LastThreeMonths,
         personalRecord = PersonalRecordUi(
             Weight.kilograms(92.9f),
             "1 Oct 2026",
@@ -179,7 +176,6 @@ private fun assistedPullUpsDetails(): ExerciseDetailsUiState.Content =
 
 private fun lastTwelveSessionsDetails(): ExerciseDetailsUiState.Content =
     ExerciseDefinition(id = "custom-curl", name = "Custom Curl").toDetailsUi().copy(
-        historyWindow = ExerciseHistoryWindow.LastTwelveSessions,
         personalRecord = PersonalRecordUi(
             Weight.kilograms(56.25f),
             "18 Oct 2026",

@@ -86,7 +86,6 @@ class ExercisePerformanceTest {
         assert(performance.personalRecord?.achievedAt == olderBetter.startedAt)
         assert(performance.personalRecord?.set?.weight == Weight.kilograms(80f))
         assert(performance.personalRecord?.set?.reps == 8)
-        assert(performance.historyWindow == ExerciseHistoryWindow.LastTwelveSessions)
         assert(
             performance.recentSessions.map { it.startedAt } ==
                 listOf(recent.startedAt, olderBetter.startedAt),
@@ -138,49 +137,34 @@ class ExercisePerformanceTest {
     }
 
     @Test
-    fun `recent history is limited to three months and newest first`() {
-        val included = completedSession(
-            planId = "full-body-a",
-            planName = "Full Body A",
-            startedAt = now.minusMonths(3),
-            exercises = listOf(completedExercise("bench-press", 55f to 8)),
-        )
+    fun `recent history is limited to the last twelve sessions and newest first`() {
         val excluded = completedSession(
             planId = "full-body-a",
             planName = "Full Body A",
-            startedAt = now.minusMonths(3).minusDays(1),
+            startedAt = now.minusDays(20),
             exercises = listOf(completedExercise("bench-press", 90f to 5)),
         )
         val newest = completedSession(
             planId = "full-body-b",
             planName = "Full Body B",
-            startedAt = now.minusDays(2),
+            startedAt = now.minusDays(1),
             exercises = listOf(completedExercise("bench-press", 60f to 8, 60f to 7)),
         )
-        val alsoRecent = listOf(now.minusDays(10), now.minusDays(40)).map { startedAt ->
-            completedSession(
-                planId = "full-body-a",
-                planName = "Full Body A",
-                startedAt = startedAt,
-                exercises = listOf(completedExercise("bench-press", 50f to 8)),
-            )
+        val included = (0 until 11).map { index ->
+            benchSession(now.minusDays(index.toLong() + 2))
         }
 
-        val performance = (listOf(included, excluded, newest) + alsoRecent)
+        val performance = (listOf(excluded, newest) + included)
             .exercisePerformance("bench-press", now)
 
-        assert(performance.historyWindow == ExerciseHistoryWindow.LastThreeMonths)
         assert(performance.personalRecordOneRm == Weight.kilograms(estimateOneRmKg(90f, 5)))
         assert(performance.personalRecord?.achievedAt == excluded.startedAt)
+        assert(performance.recentSessions.size == 12)
         assert(
             performance.recentSessions.map { it.startedAt } ==
-                listOf(
-                    newest.startedAt,
-                    alsoRecent[0].startedAt,
-                    alsoRecent[1].startedAt,
-                    included.startedAt,
-                ),
+                (listOf(newest) + included).map { it.startedAt },
         )
+        assert(performance.recentSessions.none { it.startedAt == excluded.startedAt })
         assert(performance.recentSessions.first().planName == "Full Body B")
         assert(performance.recentSessions.first().workSets.map { it.reps } == listOf(8, 7))
         val newestAverage = listOf(
@@ -198,31 +182,11 @@ class ExercisePerformanceTest {
     }
 
     @Test
-    fun `no sessions uses the last twelve sessions window`() {
+    fun `no sessions has empty recent history`() {
         val performance = emptyList<WorkoutSession>().exercisePerformance("bench-press", now)
 
-        assert(performance.historyWindow == ExerciseHistoryWindow.LastTwelveSessions)
         assert(performance.recentSessions.isEmpty())
         assert(performance.personalRecord == null)
-    }
-
-    @Test
-    fun `fewer than four sessions in three months uses the last twelve sessions`() {
-        val inWindow = (0 until 3).map { index ->
-            benchSession(now.minusDays(index.toLong() + 1))
-        }
-        val older = (0 until 12).map { index ->
-            benchSession(now.minusMonths(4).minusDays(index.toLong()))
-        }
-
-        val performance = (inWindow + older).exercisePerformance("bench-press", now)
-
-        assert(performance.historyWindow == ExerciseHistoryWindow.LastTwelveSessions)
-        assert(performance.recentSessions.size == 12)
-        assert(
-            performance.recentSessions.map { it.startedAt } ==
-                (inWindow + older.take(9)).map { it.startedAt },
-        )
     }
 
     @Test
@@ -232,7 +196,6 @@ class ExercisePerformanceTest {
 
         val performance = listOf(future, past).exercisePerformance("bench-press", now)
 
-        assert(performance.historyWindow == ExerciseHistoryWindow.LastTwelveSessions)
         assert(performance.recentSessions.map { it.startedAt } == listOf(past.startedAt))
         assert(performance.personalRecord?.achievedAt == future.startedAt)
     }

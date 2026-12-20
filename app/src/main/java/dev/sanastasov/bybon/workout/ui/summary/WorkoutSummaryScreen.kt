@@ -193,7 +193,6 @@ private fun SummaryList(
                         exercise.oneRmTrend,
                         exercise.personalRecord?.oneRm,
                         highlightedRecord = exercise.recordHighlight,
-                        historyWindow = exercise.historyWindow,
                     )
                 }
             }
