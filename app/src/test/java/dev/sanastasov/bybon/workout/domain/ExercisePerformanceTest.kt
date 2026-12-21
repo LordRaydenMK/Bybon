@@ -182,6 +182,64 @@ class ExercisePerformanceTest {
     }
 
     @Test
+    fun `session history includes every completed session newest first`() {
+        val excludedFromRecent = completedSession(
+            planId = "full-body-a",
+            planName = "Full Body A",
+            startedAt = now.minusDays(20),
+            exercises = listOf(completedExercise("bench-press", 90f to 5)),
+        )
+        val newest = completedSession(
+            planId = "full-body-b",
+            planName = "Full Body B",
+            startedAt = now.minusDays(1),
+            exercises = listOf(completedExercise("bench-press", 60f to 8, 60f to 7)),
+        )
+        val included = (0 until 11).map { index ->
+            benchSession(now.minusDays(index.toLong() + 2))
+        }
+        val sessions = listOf(excludedFromRecent, newest) + included
+
+        val history = sessions.exerciseSessionHistory("bench-press", now)
+
+        assert(history.size == 13)
+        assert(
+            history.map { it.startedAt } ==
+                (listOf(newest) + included + listOf(excludedFromRecent)).map { it.startedAt },
+        )
+        assert(history.first().planName == "Full Body B")
+        assert(history.first().workSets.map { it.reps } == listOf(8, 7))
+        assert(history.last().startedAt == excludedFromRecent.startedAt)
+        assert(history.last().workSetChanges == listOf(null))
+    }
+
+    @Test
+    fun `session history ignores sessions after now`() {
+        val future = benchSession(now.plusDays(1), weight = 100f)
+        val past = benchSession(now.minusDays(1))
+
+        val history = listOf(future, past).exerciseSessionHistory("bench-press", now)
+
+        assert(history.map { it.startedAt } == listOf(past.startedAt))
+    }
+
+    @Test
+    fun `session history rejects incomplete sessions`() {
+        val inProgress = fullBodyA.toWorkoutSession(startedAt = now.minusDays(1))
+        val completed = completedSession(
+            planId = "full-body-a",
+            planName = "Full Body A",
+            startedAt = now.minusDays(4),
+            exercises = listOf(completedExercise("bench-press", 70f to 8)),
+        )
+
+        val error = assertFailsWith<IllegalArgumentException> {
+            listOf(inProgress, completed).exerciseSessionHistory("bench-press", now)
+        }
+        assert(error.message == "exerciseSessionHistory requires completed sessions")
+    }
+
+    @Test
     fun `no sessions has empty recent history`() {
         val performance = emptyList<WorkoutSession>().exercisePerformance("bench-press", now)
 

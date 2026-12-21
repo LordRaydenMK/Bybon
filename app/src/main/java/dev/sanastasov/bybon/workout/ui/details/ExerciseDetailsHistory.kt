@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,7 +67,10 @@ internal fun LazyListScope.detailsOneRmTrend(
     }
 }
 
-internal fun LazyListScope.detailsRecentSessions(sessions: List<ExerciseDetailsSessionUi>) {
+internal fun LazyListScope.detailsRecentSessions(
+    sessions: List<ExerciseDetailsSessionUi>,
+    onSeeAll: () -> Unit,
+) {
     item(key = "recent-history") {
         DetailsSection(RECENT_SESSIONS_TITLE) {
             if (sessions.isEmpty()) {
@@ -82,12 +86,17 @@ internal fun LazyListScope.detailsRecentSessions(sessions: List<ExerciseDetailsS
                     }
                 }
             }
+            if (showsSeeAllHistory(sessions)) {
+                TextButton(onSeeAll) {
+                    Text(SEE_ALL_HISTORY_LABEL)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun RecentSessionBlock(session: ExerciseDetailsSessionUi) {
+internal fun RecentSessionBlock(session: ExerciseDetailsSessionUi) {
     Column(
         Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),

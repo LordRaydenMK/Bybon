@@ -323,6 +323,15 @@ class ExerciseDetailsUiTest {
         )
         assert(RECENT_SESSIONS_TITLE == "Last 12 sessions")
         assert(EMPTY_RECENT_SESSIONS_MESSAGE == "No working sets in the last 12 sessions.")
+        assert(SEE_ALL_HISTORY_LABEL == "See All")
+    }
+
+    @Test
+    fun `shows See All only when there is at least one session`() {
+        val ui = benchDetailsUi()
+
+        assert(!showsSeeAllHistory(emptyList()))
+        assert(showsSeeAllHistory(ui.recentSessions))
     }
 
     @Test
