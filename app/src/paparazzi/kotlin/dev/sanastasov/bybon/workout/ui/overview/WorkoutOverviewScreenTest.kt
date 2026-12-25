@@ -7,6 +7,7 @@ import dev.sanastasov.bybon.workout.domain.PreviousSetPerformance
 import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.fullBodyA
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.toOverviewSession
 import java.time.LocalDateTime
 import kotlin.time.Duration
@@ -48,13 +49,20 @@ private fun overviewUiState(canDiscardDraft: Boolean = false): WorkoutOverviewUi
     val previous = fullBodyA.toOverviewSession().let { session ->
         session.copy(
             exercises = session.exercises.map { exercise ->
+                val equipment = exercise.exerciseDefinition.equipment
+                val load = Weight.kilograms(45)
+                val logged = if (equipment == null) {
+                    load.toLoggedLoad()
+                } else {
+                    load.toLoggedLoad(equipment)
+                }
                 exercise.copy(
                     sets = exercise.sets.map { set ->
                         set.copy(
-                            weight = Weight.kilograms(45),
+                            weight = logged,
                             reps = 9,
                             setState = SetState.Completed(),
-                            previous = PreviousSetPerformance(Weight.kilograms(45), 9),
+                            previous = PreviousSetPerformance(logged, 9),
                         )
                     },
                     warmupSets = exercise.warmupSets?.map { set ->

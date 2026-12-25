@@ -17,6 +17,7 @@ import dev.sanastasov.bybon.workout.domain.catalogExercise
 import dev.sanastasov.bybon.workout.domain.formatRestClock
 import dev.sanastasov.bybon.workout.domain.fullBodyA
 import dev.sanastasov.bybon.workout.domain.restTimer
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.toOverviewSession
 import dev.sanastasov.bybon.workout.domain.toWorkoutSession
 import dev.sanastasov.bybon.workout.domain.updateExercise
@@ -44,9 +45,9 @@ class WorkoutSessionViewModelTest {
             assert(warmupSets.size == 3)
             assert(
                 warmupSets.map { it.weight } == listOf(
-                    Weight.kilograms(20),
-                    Weight.kilograms(20),
-                    Weight.kilograms(20),
+                    Weight.kilograms(20).toLoggedLoad(),
+                    Weight.kilograms(20).toLoggedLoad(),
+                    Weight.kilograms(20).toLoggedLoad(),
                 ),
             )
             assert(warmupSets.map { it.reps } == listOf(8, 4, 3))
@@ -134,9 +135,9 @@ class WorkoutSessionViewModelTest {
             assert(updated.sets.size == 3)
             assert(
                 updated.sets.map { it.previous } == listOf(
-                    PreviousSetPerformance(Weight.kilograms(80), 8),
-                    PreviousSetPerformance(Weight.kilograms(81), 9),
-                    PreviousSetPerformance(Weight.kilograms(82), 10),
+                    PreviousSetPerformance(Weight.kilograms(80).toLoggedLoad(), 8),
+                    PreviousSetPerformance(Weight.kilograms(81).toLoggedLoad(), 9),
+                    PreviousSetPerformance(Weight.kilograms(82).toLoggedLoad(), 10),
                 ),
             )
         }
@@ -149,7 +150,7 @@ class WorkoutSessionViewModelTest {
                 bench.copy(
                     sets = bench.sets + ExerciseSet(
                         bench.exerciseDefinition,
-                        Weight.kilograms(83),
+                        Weight.kilograms(83).toLoggedLoad(),
                         11,
                         SetState.Completed(),
                     ),
@@ -171,7 +172,10 @@ class WorkoutSessionViewModelTest {
 
             assert(bench.sets.size == 4)
             assert(
-                bench.sets.last().previous == PreviousSetPerformance(Weight.kilograms(83), 11),
+                bench.sets.last().previous == PreviousSetPerformance(
+                    Weight.kilograms(83).toLoggedLoad(),
+                    11,
+                ),
             )
         }
     }
@@ -374,7 +378,12 @@ class WorkoutSessionViewModelTest {
                     exerciseDefinition = bench,
                     repRange = 8..10,
                     sets = listOf(
-                        ExerciseSet(bench, Weight.kilograms(50), 8, SetState.InProgress),
+                        ExerciseSet(
+                            bench,
+                            Weight.kilograms(50).toLoggedLoad(),
+                            8,
+                            SetState.InProgress,
+                        ),
                     ),
                 ),
             ),
@@ -621,14 +630,14 @@ private fun completedSessionWithDistinctSets(): WorkoutSession =
                 exercise.copy(
                     sets = exercise.sets.mapIndexed { index, set ->
                         set.copy(
-                            weight = Weight.kilograms(80 + index),
+                            weight = Weight.kilograms(80 + index).toLoggedLoad(),
                             reps = 8 + index,
                             setState = SetState.Completed(),
                         )
                     },
                     warmupSets = exercise.warmupSets?.mapIndexed { index, set ->
                         set.copy(
-                            weight = Weight.kilograms(20 + index),
+                            weight = Weight.kilograms(20 + index).toLoggedLoad(),
                             reps = 8,
                             setState = SetState.Completed(),
                         )
@@ -651,12 +660,16 @@ internal fun twoExerciseSession(firstState: SetState, secondState: SetState): Wo
             WorkoutExercise(
                 exerciseDefinition = bench,
                 repRange = 8..10,
-                sets = listOf(ExerciseSet(bench, Weight.kilograms(50), 8, firstState)),
+                sets = listOf(
+                    ExerciseSet(bench, Weight.kilograms(50).toLoggedLoad(), 8, firstState),
+                ),
             ),
             WorkoutExercise(
                 exerciseDefinition = curl,
                 repRange = 8..12,
-                sets = listOf(ExerciseSet(curl, Weight.kilograms(12), 8, secondState)),
+                sets = listOf(
+                    ExerciseSet(curl, Weight.kilograms(12).toLoggedLoad(), 8, secondState),
+                ),
             ),
         ),
         startedAt = LocalDateTime.of(2026, 1, 1, 12, 0),

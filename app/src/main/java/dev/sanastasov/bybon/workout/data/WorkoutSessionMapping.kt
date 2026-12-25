@@ -3,6 +3,7 @@ package dev.sanastasov.bybon.workout.data
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
 import dev.sanastasov.bybon.workout.domain.ExerciseSet
+import dev.sanastasov.bybon.workout.domain.LoggedLoad
 import dev.sanastasov.bybon.workout.domain.PreviousSetPerformance
 import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
@@ -53,7 +54,7 @@ internal fun WorkoutSession.toWrite(sessionId: Long): WorkoutSessionWrite {
         val warmupCount = exercise.warmupSets?.size ?: 0
         val sets = exercise.orderedSets.mapIndexed { setPosition, set ->
             require(set.reps > 0) { "reps must be > 0" }
-            val previousWeight = set.previous?.weight?.toHundredths()
+            val previousWeight = set.previous?.weight?.hundredths
             val previousReps = set.previous?.reps
             require(previousReps != null || previousWeight == null) {
                 "previous_weight requires previous_reps"
@@ -62,7 +63,7 @@ internal fun WorkoutSession.toWrite(sessionId: Long): WorkoutSessionWrite {
                 sessionExerciseId = 0,
                 position = setPosition,
                 isWarmup = setPosition < warmupCount,
-                weight = set.weight?.toHundredths(),
+                weight = set.weight?.hundredths,
                 reps = set.reps,
                 setState = set.setState.storedName,
                 previousWeight = previousWeight,
@@ -145,11 +146,14 @@ internal fun WorkoutSetEntity.toExerciseSet(definition: ExerciseDefinition): Exe
     }
     return ExerciseSet(
         exerciseDefinition = definition,
-        weight = weight?.toWeightOrNull(),
+        weight = weight?.let { LoggedLoad.fromHundredths(it) },
         reps = reps,
         setState = SetState.fromStored(setState, completedAt),
         previous = previousReps?.let { repsLogged ->
-            PreviousSetPerformance(previousWeight?.toWeightOrNull(), repsLogged)
+            PreviousSetPerformance(
+                weight = previousWeight?.let { LoggedLoad.fromHundredths(it) },
+                reps = repsLogged,
+            )
         },
     )
 }

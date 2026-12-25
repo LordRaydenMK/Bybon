@@ -79,7 +79,7 @@ class WorkoutSessionConvertTest {
                 bench.copy(
                     sets = bench.sets + ExerciseSet(
                         bench.exerciseDefinition,
-                        Weight.kilograms(83),
+                        Weight.kilograms(83).toLoggedLoad(),
                         11,
                         SetState.Completed(),
                     ),
@@ -96,7 +96,7 @@ class WorkoutSessionConvertTest {
         assert(bench.sets.size == 4)
         assert(
             bench.sets.map { it.previous } == previousWorkPerformance() +
-                PreviousSetPerformance(Weight.kilograms(83), 11),
+                PreviousSetPerformance(Weight.kilograms(83).toLoggedLoad(), 11),
         )
     }
 
@@ -124,9 +124,9 @@ class WorkoutSessionConvertTest {
         )
         assert(
             bench.sets.map { it.weight to it.reps } == listOf(
-                Weight.kilograms(80) to 8,
-                Weight.kilograms(81) to 9,
-                Weight.kilograms(82) to 10,
+                Weight.kilograms(80).toLoggedLoad() to 8,
+                Weight.kilograms(81).toLoggedLoad() to 9,
+                Weight.kilograms(82).toLoggedLoad() to 10,
             ),
         )
     }
@@ -146,15 +146,15 @@ class WorkoutSessionConvertTest {
 }
 
 private fun previousWorkPerformance() = listOf(
-    PreviousSetPerformance(Weight.kilograms(80), 8),
-    PreviousSetPerformance(Weight.kilograms(81), 9),
-    PreviousSetPerformance(Weight.kilograms(82), 10),
+    PreviousSetPerformance(Weight.kilograms(80).toLoggedLoad(), 8),
+    PreviousSetPerformance(Weight.kilograms(81).toLoggedLoad(), 9),
+    PreviousSetPerformance(Weight.kilograms(82).toLoggedLoad(), 10),
 )
 
 private fun previousWarmupPerformance() = listOf(
-    PreviousSetPerformance(Weight.kilograms(20), 8),
-    PreviousSetPerformance(Weight.kilograms(21), 8),
-    PreviousSetPerformance(Weight.kilograms(22), 8),
+    PreviousSetPerformance(Weight.kilograms(20).toLoggedLoad(), 8),
+    PreviousSetPerformance(Weight.kilograms(21).toLoggedLoad(), 8),
+    PreviousSetPerformance(Weight.kilograms(22).toLoggedLoad(), 8),
 )
 
 private fun completedBenchWithDistinctSets(): WorkoutSession =
@@ -164,14 +164,14 @@ private fun completedBenchWithDistinctSets(): WorkoutSession =
                 exercise.copy(
                     sets = exercise.sets.mapIndexed { index, set ->
                         set.copy(
-                            weight = Weight.kilograms(80 + index),
+                            weight = Weight.kilograms(80 + index).toLoggedLoad(),
                             reps = 8 + index,
                             setState = SetState.Completed(),
                         )
                     },
                     warmupSets = exercise.warmupSets?.mapIndexed { index, set ->
                         set.copy(
-                            weight = Weight.kilograms(20 + index),
+                            weight = Weight.kilograms(20 + index).toLoggedLoad(),
                             reps = 8,
                             setState = SetState.Completed(),
                         )

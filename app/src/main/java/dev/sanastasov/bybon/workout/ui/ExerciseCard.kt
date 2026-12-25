@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import dev.sanastasov.bybon.ui.components.NumberInputRepsMinWidth
 import dev.sanastasov.bybon.ui.components.NumberInputWeightMinWidth
 import dev.sanastasov.bybon.workout.domain.WorkoutExercise
+import dev.sanastasov.bybon.workout.domain.usesBodyWeightLoad
 
 internal val ExerciseCardSetColWidth = 28.dp
 internal val ExerciseCardPreviousColWidth = 64.dp
@@ -150,9 +151,28 @@ private fun ExerciseCardOverflow(
     onEvent: (ExerciseCardEvent) -> Unit,
 ) {
     val canRemoveWarmup = exercise.warmupSets != null
-    if (overflow == null && onRemoveExercise == null && !canRemoveWarmup) return
+    val canSwitchLoadSign = exercise.exerciseDefinition.equipment?.usesBodyWeightLoad == true
+    val canEditExercise = overflow != null || onRemoveExercise != null
+    val hasWarmupOrSign = canRemoveWarmup || canSwitchLoadSign
+    if (!canEditExercise && !hasWarmupOrSign) {
+        return
+    }
     val name = exercise.exerciseDefinition.name
     ExerciseOverflowMenu(name, overflow) { dismiss ->
+        if (canSwitchLoadSign) {
+            val negative = (exercise.sets.first().weight?.hundredths ?: 0) < 0
+            val label = if (negative) "Switch to positive weight" else "Switch to negative weight"
+            DropdownMenuItem(
+                text = { Text(label) },
+                onClick = {
+                    dismiss()
+                    onEvent(ExerciseCardEvent.OnSwitchLoadSign)
+                },
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = "Switch $name weight sign"
+                },
+            )
+        }
         if (canRemoveWarmup) {
             DropdownMenuItem(
                 text = { Text("Remove warmup set") },

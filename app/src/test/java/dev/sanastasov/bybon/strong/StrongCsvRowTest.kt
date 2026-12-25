@@ -3,6 +3,7 @@ package dev.sanastasov.bybon.strong
 import dev.sanastasov.bybon.workout.domain.BodyPart
 import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
+import dev.sanastasov.bybon.workout.domain.LoggedLoad
 import dev.sanastasov.bybon.workout.domain.Mechanic
 import dev.sanastasov.bybon.workout.domain.PlanedExercise
 import dev.sanastasov.bybon.workout.domain.Weight
@@ -12,6 +13,7 @@ import dev.sanastasov.bybon.workout.domain.WorkoutState
 import dev.sanastasov.bybon.workout.domain.catalogExercises
 import dev.sanastasov.bybon.workout.domain.fullBodyA
 import dev.sanastasov.bybon.workout.domain.fullBodyB
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.upperBodyA
 import java.time.LocalDateTime
 import kotlin.test.assertFailsWith
@@ -94,8 +96,8 @@ class StrongCsvRowTest {
         assert(firstRdl.warmupSets?.size == 2)
         assert(
             firstRdl.warmupSets?.map { it.weight to it.reps } == listOf(
-                Weight.kilograms(20f) to 8,
-                Weight.kilograms(35f) to 4,
+                Weight.kilograms(20f).toLoggedLoad() to 8,
+                Weight.kilograms(35f).toLoggedLoad() to 4,
             ),
         )
         assert(firstRdl.sets.size == 3)
@@ -555,8 +557,8 @@ class StrongCsvRowTest {
         assert(
             mixedPullUp.sets.map { it.weight to it.reps } == listOf(
                 null to 8,
-                Weight.kilograms(12.5f) to 9,
-                Weight.kilograms(12.5f) to 8,
+                LoggedLoad.kilograms(-12.5f) to 9,
+                LoggedLoad.kilograms(-12.5f) to 8,
             ),
         )
 
@@ -566,6 +568,22 @@ class StrongCsvRowTest {
             .first { it.id == "assisted-pull-ups" }
         assert(unassisted.sets.map { it.weight to it.reps } == listOf(null to 8, null to 6))
         assert(unassisted.sets.all { it.oneRm == null })
+    }
+
+    @Test
+    fun `imports a negative strong weight as assistance`() {
+        val rows = listOf(
+            setRow("Pull Up (Assisted)", "1", -12.5, 8),
+            setRow("Dip", "1", 10.0, 8),
+        )
+
+        val result = rows.toStrongImport(plans = emptyList(), exerciseCatalog = catalog)
+
+        val exercises = result.sessionHistory.single().exercises
+        val pullUp = exercises.first { it.exerciseDefinition.name.contains("Pull") }
+        val dip = exercises.first { it.id != pullUp.id }
+        assert(pullUp.sets.single().weight == LoggedLoad.kilograms(-12.5f))
+        assert(dip.sets.single().weight == LoggedLoad.kilograms(10f))
     }
 
     @Test
@@ -594,7 +612,11 @@ class StrongCsvRowTest {
         val splitSquat = result.sessionHistory.single().exercises.single()
         assert(splitSquat.id == "bulgarian-split-squat")
         assert(splitSquat.warmupSets?.map { it.weight to it.reps } == listOf(null to 6))
-        assert(splitSquat.sets.map { it.weight to it.reps } == listOf(Weight.kilograms(14f) to 8))
+        assert(
+            splitSquat.sets.map { it.weight to it.reps } == listOf(
+                Weight.kilograms(14f).toLoggedLoad() to 8,
+            ),
+        )
     }
 
     @Test
@@ -608,7 +630,7 @@ class StrongCsvRowTest {
 
         assert(
             result.sessionHistory.single().exercises.single().sets.map { it.weight to it.reps } ==
-                listOf(Weight.kilograms(50) to 8),
+                listOf(Weight.kilograms(50).toLoggedLoad() to 8),
         )
     }
 

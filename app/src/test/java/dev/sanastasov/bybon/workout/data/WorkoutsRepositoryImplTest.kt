@@ -8,6 +8,7 @@ import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
 import dev.sanastasov.bybon.workout.domain.ExerciseQuery
 import dev.sanastasov.bybon.workout.domain.ExerciseSort
+import dev.sanastasov.bybon.workout.domain.LoggedLoad
 import dev.sanastasov.bybon.workout.domain.Mechanic
 import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
@@ -25,6 +26,7 @@ import dev.sanastasov.bybon.workout.domain.matchesExerciseQuery
 import dev.sanastasov.bybon.workout.domain.removeLastWarmupSet
 import dev.sanastasov.bybon.workout.domain.repdbCatalogCommit
 import dev.sanastasov.bybon.workout.domain.startWorkout
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.toOverviewSession
 import dev.sanastasov.bybon.workout.domain.toWorkoutSession
 import dev.sanastasov.bybon.workout.domain.updateWeight
@@ -660,7 +662,9 @@ class WorkoutsRepositoryImplTest {
                     planId = "full-body-a",
                     planName = "Full Body A",
                     startedAt = date.atTime(18, 0),
-                    exercises = listOf(completedExercise("assisted-pull-ups", 25f to 8)),
+                    exercises = listOf(
+                        completedAssistedExercise("assisted-pull-ups", null, 25f to 8),
+                    ),
                 ),
             ),
             exercises = emptyList(),
@@ -700,12 +704,12 @@ class WorkoutsRepositoryImplTest {
                 active.updateWeight(
                     bench,
                     setIndex = 0,
-                    weight = Weight.kilograms(40),
+                    weight = Weight.kilograms(40).toLoggedLoad(),
                     isWarmup = true,
                 ),
             )
             var updated = awaitItem()
-            while (updated.firstWarmupWeight() != Weight.kilograms(40)) {
+            while (updated.firstWarmupWeight() != Weight.kilograms(40).toLoggedLoad()) {
                 updated = awaitItem()
             }
             assert(updated == inProgressSession(repository, fullBodyA.id))
@@ -729,7 +733,9 @@ class WorkoutsRepositoryImplTest {
             planId = "full-body-a",
             planName = "Full Body A",
             startedAt = date.atTime(18, 0),
-            exercises = listOf(completedExercise("assisted-pull-ups", 25f to 8)),
+            exercises = listOf(
+                completedAssistedExercise("assisted-pull-ups", null, 25f to 8),
+            ),
         )
         val current = fullBodyA.toWorkoutSession(
             previousHistory = listOf(completed),
@@ -794,7 +800,7 @@ class WorkoutsRepositoryImplTest {
         session.planId == planId && session.state is WorkoutState.InProgress
     }
 
-    private fun WorkoutSession?.firstWarmupWeight(): Weight? =
+    private fun WorkoutSession?.firstWarmupWeight(): LoggedLoad? =
         this?.exercises?.first()?.warmupSets?.first()?.weight
 
     @OptIn(ExperimentalCoroutinesApi::class)

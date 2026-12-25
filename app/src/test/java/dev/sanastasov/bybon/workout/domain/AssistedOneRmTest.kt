@@ -5,13 +5,14 @@ import org.junit.Test
 class AssistedOneRmTest {
 
     private val pullUp = catalogExercise("assisted-pull-ups")
+    private val pullUpEquipment = checkNotNull(pullUp.equipment)
     private val bodyWeight = Weight.kilograms(80)
 
     @Test
     fun `assisted 1RM uses body weight minus assistance`() {
         val set = ExerciseSet(
             pullUp,
-            Weight.kilograms(25),
+            Weight.kilograms(25).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
             bodyWeight = bodyWeight,
@@ -48,7 +49,12 @@ class AssistedOneRmTest {
 
     @Test
     fun `assisted 1RM is missing without body weight`() {
-        val set = ExerciseSet(pullUp, Weight.kilograms(25), 8, SetState.Completed())
+        val set = ExerciseSet(
+            pullUp,
+            Weight.kilograms(25).toLoggedLoad(pullUpEquipment),
+            8,
+            SetState.Completed(),
+        )
 
         assert(set.oneRm == null)
     }
@@ -57,12 +63,12 @@ class AssistedOneRmTest {
     fun `assistance at or above body weight has no 1RM`() {
         val equal = ExerciseSet(
             pullUp,
-            Weight.kilograms(80),
+            Weight.kilograms(80).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
             bodyWeight = bodyWeight,
         )
-        val over = equal.copy(weight = Weight.kilograms(85))
+        val over = equal.copy(weight = Weight.kilograms(85).toLoggedLoad(pullUpEquipment))
 
         assert(equal.oneRm == null)
         assert(over.oneRm == null)
@@ -72,7 +78,7 @@ class AssistedOneRmTest {
     fun `barbell 1RM ignores body weight`() {
         val set = ExerciseSet(
             catalogExercise("bench-press"),
-            Weight.kilograms(60),
+            Weight.kilograms(60).toLoggedLoad(),
             8,
             SetState.Completed(),
             bodyWeight = bodyWeight,
@@ -85,12 +91,12 @@ class AssistedOneRmTest {
     fun `lower assistance is a higher adjusted 1RM`() {
         val harder = ExerciseSet(
             pullUp,
-            Weight.kilograms(20),
+            Weight.kilograms(20).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
             bodyWeight = bodyWeight,
         )
-        val easier = harder.copy(weight = Weight.kilograms(25))
+        val easier = harder.copy(weight = Weight.kilograms(25).toLoggedLoad(pullUpEquipment))
 
         assert(harder.oneRm!! > easier.oneRm!!)
     }
@@ -99,7 +105,7 @@ class AssistedOneRmTest {
     fun `assisted effective load is body weight minus assistance`() {
         val set = ExerciseSet(
             pullUp,
-            Weight.kilograms(25),
+            Weight.kilograms(25).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
             bodyWeight = bodyWeight,
@@ -123,7 +129,12 @@ class AssistedOneRmTest {
 
     @Test
     fun `assisted effective load is missing without body weight`() {
-        val set = ExerciseSet(pullUp, Weight.kilograms(25), 8, SetState.Completed())
+        val set = ExerciseSet(
+            pullUp,
+            Weight.kilograms(25).toLoggedLoad(pullUpEquipment),
+            8,
+            SetState.Completed(),
+        )
 
         assert(set.effectiveLoad == null)
     }
@@ -132,7 +143,7 @@ class AssistedOneRmTest {
     fun `volume uses effective load for assisted sets`() {
         val assisted = ExerciseSet(
             pullUp,
-            Weight.kilograms(25),
+            Weight.kilograms(25).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
             bodyWeight = bodyWeight,
@@ -140,7 +151,7 @@ class AssistedOneRmTest {
         val dips = assisted.copy(exerciseDefinition = catalogExercise("assisted-dips"))
         val bench = ExerciseSet(
             catalogExercise("bench-press"),
-            Weight.kilograms(60),
+            Weight.kilograms(60).toLoggedLoad(),
             5,
             SetState.Completed(),
             bodyWeight = bodyWeight,
@@ -153,7 +164,12 @@ class AssistedOneRmTest {
 
     @Test
     fun `volume ignores assisted sets without body weight`() {
-        val set = ExerciseSet(pullUp, Weight.kilograms(25), 8, SetState.Completed())
+        val set = ExerciseSet(
+            pullUp,
+            Weight.kilograms(25).toLoggedLoad(pullUpEquipment),
+            8,
+            SetState.Completed(),
+        )
 
         assert(listOf(set).volumeLoad() == null)
     }

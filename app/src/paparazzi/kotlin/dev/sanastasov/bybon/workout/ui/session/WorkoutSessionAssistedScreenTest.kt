@@ -9,6 +9,7 @@ import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.WorkoutSession
 import dev.sanastasov.bybon.workout.domain.completeSet
 import dev.sanastasov.bybon.workout.domain.fullBodyA
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.toWorkoutSession
 import java.time.LocalDateTime
 import kotlin.time.Duration
@@ -53,14 +54,14 @@ private fun assistedPullUpSession(startedAt: LocalDateTime): WorkoutSession {
                         exercise.copy(
                             sets = exercise.sets.mapIndexed { index, set ->
                                 set.copy(
-                                    weight = Weight.kilograms(40 + index),
+                                    weight = Weight.kilograms(40 + index).toLoggedLoad(),
                                     reps = 9,
                                     setState = SetState.Completed(),
                                 )
                             },
                             warmupSets = exercise.warmupSets?.mapIndexed { index, set ->
                                 set.copy(
-                                    weight = Weight.kilograms(22 + index),
+                                    weight = Weight.kilograms(22 + index).toLoggedLoad(),
                                     reps = 6,
                                     setState = SetState.Completed(),
                                 )
@@ -69,19 +70,21 @@ private fun assistedPullUpSession(startedAt: LocalDateTime): WorkoutSession {
                     } else {
                         exercise.copy(
                             warmupSets = exercise.warmupSets?.map { set ->
+                                val equipment = checkNotNull(exercise.exerciseDefinition.equipment)
                                 set.copy(
-                                    weight = Weight.kilograms(40),
+                                    weight = Weight.kilograms(40).toLoggedLoad(equipment),
                                     reps = 6,
                                     setState = SetState.Completed(),
                                     bodyWeight = bodyWeight,
                                 )
                             },
                             sets = exercise.sets.mapIndexed { index, set ->
+                                val equipment = checkNotNull(exercise.exerciseDefinition.equipment)
                                 set.copy(
                                     weight = when (index) {
-                                        0 -> Weight.kilograms(25)
+                                        0 -> Weight.kilograms(25).toLoggedLoad(equipment)
                                         1 -> null
-                                        else -> Weight.kilograms(20)
+                                        else -> Weight.kilograms(20).toLoggedLoad(equipment)
                                     },
                                     reps = 8,
                                     setState = SetState.Completed(),

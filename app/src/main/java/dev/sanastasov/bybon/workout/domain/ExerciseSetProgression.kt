@@ -8,8 +8,8 @@ fun ExerciseSet.adjust(repRange: IntRange, increment: Weight?, increase: Boolean
 
         increment == null -> this
 
-        exerciseDefinition.equipment?.isAssisted == true ->
-            adjustAssisted(repRange, increment, increase)
+        exerciseDefinition.equipment?.usesBodyWeightLoad == true ->
+            adjustExternalLoad(repRange, increment, increase)
 
         weight == null -> this
 
@@ -18,7 +18,7 @@ fun ExerciseSet.adjust(repRange: IntRange, increment: Weight?, increase: Boolean
             increment = increment,
             increase = increase,
             decreasingLoad = !increase,
-            start = weight,
+            start = weight.magnitude,
         )
     }
 
@@ -29,21 +29,92 @@ internal fun ExerciseSet.followFirstWorkSet(
     increase: Boolean,
 ): ExerciseSet {
     val expandedRange = repRange.expanded()
-    val newWeight = adjustedFirst.weight
-    return when {
-        newWeight == originalFirst.weight -> {
-            val delta = adjustedFirst.reps - originalFirst.reps
-            copy(reps = (reps + delta).coerceIn(expandedRange))
-        }
-
-        else -> withWeightPreservingOneRm(
-            newWeight,
+    val sameLoad = adjustedFirst.weight == originalFirst.weight
+    if (sameLoad) {
+        val delta = adjustedFirst.reps - originalFirst.reps
+        return copy(reps = (reps + delta).coerceIn(expandedRange))
+    }
+    return if (exerciseDefinition.equipment?.usesBodyWeightLoad == true) {
+        withExternalLoadPreservingOneRm(
+            load = adjustedFirst.weight,
             preferredRange = expandedRange,
             fallbackRange = expandedRange,
             increase = increase,
-        ) ?: copy(weight = newWeight)
+        ) ?: copy(weight = adjustedFirst.weight)
+    } else {
+        withWeightPreservingOneRm(
+            adjustedFirst.weight?.magnitude,
+            preferredRange = expandedRange,
+            fallbackRange = expandedRange,
+            increase = increase,
+        ) ?: copy(weight = adjustedFirst.weight)
     }
 }
+
+private fun ExerciseSet.adjustExternalLoad(
+    repRange: IntRange,
+    increment: Weight,
+    increase: Boolean,
+): ExerciseSet {
+    val expandedRange = repRange.expanded()
+    return externalLoadSteps(
+        externalHundredths(),
+        increment,
+        increase,
+    ).firstNotNullOfOrNull { hundredths ->
+        withExternalLoadPreservingOneRm(
+            load = LoggedLoad.fromHundredths(hundredths),
+            preferredRange = repRange,
+            fallbackRange = expandedRange,
+            increase = increase,
+        )
+    } ?: this
+}
+
+private fun ExerciseSet.withExternalLoadPreservingOneRm(
+    load: LoggedLoad?,
+    preferredRange: IntRange,
+    fallbackRange: IntRange,
+    increase: Boolean,
+): ExerciseSet? {
+    val applied = copy(weight = load)
+    val currentOneRm = oneRmFor(
+        loggedLoad = weight,
+        reps = reps,
+        blankIsBodyWeight = true,
+    ) ?: return applied
+    fun pick(range: IntRange): Int? {
+        val candidates = range.filter { candidateReps ->
+            val candidateOneRm = oneRmFor(
+                loggedLoad = load,
+                reps = candidateReps,
+                blankIsBodyWeight = true,
+            ) ?: return@filter false
+            if (increase) candidateOneRm > currentOneRm else candidateOneRm < currentOneRm
+        }
+        return if (increase) candidates.minOrNull() else candidates.maxOrNull()
+    }
+    return (pick(preferredRange) ?: pick(fallbackRange))?.let { picked ->
+        applied.copy(reps = picked)
+    }
+}
+
+private fun externalLoadSteps(
+    startHundredths: Int,
+    increment: Weight,
+    increase: Boolean,
+): List<Int> {
+    val step = if (increase) increment.hundredths else -increment.hundredths
+    val steps = ArrayList<Int>(EXTERNAL_LOAD_STEP_LIMIT)
+    var current = startHundredths
+    repeat(EXTERNAL_LOAD_STEP_LIMIT) {
+        current += step
+        steps.add(current)
+    }
+    return steps
+}
+
+private const val EXTERNAL_LOAD_STEP_LIMIT = 64
 
 internal fun ExerciseSet.adjustLoggedWeight(
     repRange: IntRange,
@@ -90,16 +161,19 @@ private fun ExerciseSet.withWeightPreservingOneRm(
     fallbackRange: IntRange,
     increase: Boolean,
 ): ExerciseSet? {
-    val currentOneRm = oneRm ?: return copy(weight = newWeight)
+    val currentOneRm = oneRm ?: return copy(weight = newWeight?.toLoggedLoad())
     fun pick(range: IntRange): Int? {
         val candidates = range.filter { candidateReps ->
-            val candidateOneRm = oneRmFor(newWeight, candidateReps) ?: return@filter false
+            val candidateOneRm = oneRmFor(
+                newWeight?.toLoggedLoad(),
+                candidateReps,
+            ) ?: return@filter false
             if (increase) candidateOneRm > currentOneRm else candidateOneRm < currentOneRm
         }
         return if (increase) candidates.minOrNull() else candidates.maxOrNull()
     }
     return (pick(preferredRange) ?: pick(fallbackRange))?.let { reps ->
-        copy(weight = newWeight, reps = reps)
+        copy(weight = newWeight?.toLoggedLoad(), reps = reps)
     }
 }
 

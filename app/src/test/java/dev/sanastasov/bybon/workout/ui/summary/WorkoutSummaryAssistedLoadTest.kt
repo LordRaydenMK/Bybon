@@ -7,6 +7,7 @@ import dev.sanastasov.bybon.workout.domain.SetState
 import dev.sanastasov.bybon.workout.domain.Weight
 import dev.sanastasov.bybon.workout.domain.WorkoutExercise
 import dev.sanastasov.bybon.workout.domain.catalogExercise
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import java.time.LocalDateTime
 import org.junit.Test
 
@@ -78,6 +79,7 @@ class WorkoutSummaryAssistedLoadTest {
     @Test
     fun `summary assisted warmup omits effective load`() {
         val definition = catalogExercise("assisted-pull-ups")
+        val equipment = checkNotNull(definition.equipment)
         val bodyWeight = Weight.kilograms(80)
         val session = completedSession(
             planId = "full-body-a",
@@ -90,7 +92,7 @@ class WorkoutSummaryAssistedLoadTest {
                     warmupSets = listOf(
                         ExerciseSet(
                             definition,
-                            Weight.kilograms(40),
+                            Weight.kilograms(40).toLoggedLoad(equipment),
                             5,
                             SetState.Completed(),
                             bodyWeight = bodyWeight,
@@ -99,7 +101,7 @@ class WorkoutSummaryAssistedLoadTest {
                     sets = listOf(
                         ExerciseSet(
                             definition,
-                            Weight.kilograms(20),
+                            Weight.kilograms(20).toLoggedLoad(equipment),
                             8,
                             SetState.Completed(),
                             bodyWeight = bodyWeight,

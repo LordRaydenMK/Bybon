@@ -1,11 +1,9 @@
 package dev.sanastasov.bybon.workout.domain
 
-import kotlin.math.roundToInt
-
 internal val performanceSetOrder: Comparator<ExerciseSet> = compareBy(
     { it.oneRm },
     { it.effectiveLoad },
-    { it.assistanceAdvantage() },
+    { it.externalHundredths() },
     { it.reps },
 )
 
@@ -20,35 +18,30 @@ fun ExerciseSet.performanceChange(previous: ExerciseSet): OneRmChange? {
         currentOneRm != null && previousOneRm != null ->
             oneRmChange(currentOneRm, previousOneRm)
 
-        exerciseDefinition.equipment?.isAssisted == true -> assistedChange(previous)
+        exerciseDefinition.equipment?.usesBodyWeightLoad == true -> externalLoadChange(previous)
 
         else -> currentOneRm?.let { oneRmChange(it, previousOneRm) }
     }
 }
 
-private fun ExerciseSet.assistedChange(previous: ExerciseSet): OneRmChange {
-    val removed = previous.assistanceAbove(this)
-    val added = assistanceAbove(previous)
+private fun ExerciseSet.externalLoadChange(previous: ExerciseSet): OneRmChange {
+    val current = externalHundredths()
+    val earlier = previous.externalHundredths()
+    val delta = current - earlier
     return when {
-        removed != null -> OneRmChange.Improved(OneRmChange.How.Assistance(removed))
-        added != null -> OneRmChange.Declined(OneRmChange.How.Assistance(added))
+        delta > 0 -> OneRmChange.Improved(loadChangeHow(delta, current, earlier))
+        delta < 0 -> OneRmChange.Declined(loadChangeHow(-delta, current, earlier))
         reps > previous.reps -> OneRmChange.Improved(OneRmChange.How.Reps)
         reps < previous.reps -> OneRmChange.Declined(OneRmChange.How.Reps)
         else -> OneRmChange.Maintained
     }
 }
 
-private fun ExerciseSet.assistanceAbove(other: ExerciseSet): Weight? {
-    val mine = weight ?: return null
-    val theirs = other.weight
-    return if (theirs == null) mine else mine.minusOrNull(theirs)
-}
-
-private fun ExerciseSet.assistanceAdvantage(): Int {
-    val logged = weight
-    return when {
-        exerciseDefinition.equipment?.isAssisted != true -> 0
-        logged == null -> Int.MAX_VALUE
-        else -> Int.MAX_VALUE - (logged.kilogramsValue * 100).roundToInt()
+private fun loadChangeHow(deltaHundredths: Int, current: Int, earlier: Int): OneRmChange.How {
+    val delta = Weight.hundredths(deltaHundredths)
+    return if (current <= 0 && earlier <= 0) {
+        OneRmChange.How.Assistance(delta)
+    } else {
+        OneRmChange.How.ExternalLoad(delta)
     }
 }

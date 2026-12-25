@@ -15,6 +15,7 @@ import dev.sanastasov.bybon.workout.domain.catalogExercise
 import dev.sanastasov.bybon.workout.domain.estimateOneRmKg
 import dev.sanastasov.bybon.workout.domain.exercisePerformance
 import dev.sanastasov.bybon.workout.domain.oneRmChange
+import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.ui.toLabel
 import java.time.LocalDateTime
 import org.junit.Test
@@ -291,7 +292,7 @@ class ExerciseDetailsUiTest {
     fun `keeps top-set 1RM on the trend when work-set average is missing`() {
         val top = ExerciseSet(
             catalogExercise("bench-press"),
-            Weight.kilograms(80),
+            Weight.kilograms(80).toLoggedLoad(),
             8,
             SetState.Completed(),
         )
@@ -353,7 +354,7 @@ class ExerciseDetailsUiTest {
                     warmupSets = listOf(
                         ExerciseSet(
                             exerciseDefinition = catalogExercise("bench-press"),
-                            weight = Weight.kilograms(200),
+                            weight = Weight.kilograms(200).toLoggedLoad(),
                             reps = 1,
                             setState = SetState.Completed(),
                         ),
@@ -370,7 +371,7 @@ class ExerciseDetailsUiTest {
                     warmupSets = listOf(
                         ExerciseSet(
                             exerciseDefinition = catalogExercise("bench-press"),
-                            weight = Weight.kilograms(40),
+                            weight = Weight.kilograms(40).toLoggedLoad(),
                             reps = 5,
                             setState = SetState.Completed(),
                         ),

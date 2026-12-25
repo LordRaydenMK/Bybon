@@ -84,6 +84,10 @@ sealed class WorkoutSessionAction {
         val exercise: WorkoutExercise,
     ) : WorkoutSessionAction()
 
+    data class OnSwitchLoadSign(
+        val exercise: WorkoutExercise,
+    ) : WorkoutSessionAction()
+
     data class OnOpenExerciseDetails(
         val exerciseId: String,
     ) : WorkoutSessionAction()
