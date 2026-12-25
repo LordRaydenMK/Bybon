@@ -2,11 +2,12 @@ package dev.sanastasov.bybon.bodyweight.input
 
 import androidx.compose.runtime.mutableStateOf
 import dev.sanastasov.bybon.account.domain.AccountAuth
+import dev.sanastasov.bybon.backup.domain.BackupScheduler
+import dev.sanastasov.bybon.backup.domain.BackupScope
+import dev.sanastasov.bybon.backup.domain.BackupStart
 import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.ui.stateInWhileInForeground
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +25,7 @@ import kotlinx.coroutines.launch
 class WeightInputViewModel(
     val repository: BodyWeightRepository,
     private val accountAuth: AccountAuth,
-    private val weightSyncScheduler: WeightSyncScheduler,
+    private val backupScheduler: BackupScheduler,
     val coroutineScope: CoroutineScope,
 ) {
 
@@ -105,6 +106,6 @@ class WeightInputViewModel(
 
     private suspend fun requestSync() {
         val uid = accountAuth.user().first()?.uid ?: return
-        weightSyncScheduler.request(uid, WeightSyncStart.Incremental)
+        backupScheduler.request(uid, BackupStart.Incremental, BackupScope.Weights)
     }
 }

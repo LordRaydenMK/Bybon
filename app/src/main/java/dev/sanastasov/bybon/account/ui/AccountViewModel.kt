@@ -4,11 +4,12 @@ import androidx.credentials.exceptions.ClearCredentialException
 import dev.sanastasov.bybon.account.domain.AccountAuth
 import dev.sanastasov.bybon.account.domain.AccountSignIn
 import dev.sanastasov.bybon.account.domain.SignInFailure
+import dev.sanastasov.bybon.backup.domain.BackupNotifier
+import dev.sanastasov.bybon.backup.domain.BackupScheduler
+import dev.sanastasov.bybon.backup.domain.BackupScope
+import dev.sanastasov.bybon.backup.domain.BackupStart
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
 import dev.sanastasov.bybon.bodyweight.domain.WeightBackupStatus
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncNotifier
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncScheduler
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncStart
 import dev.sanastasov.bybon.ui.stateInWhileInForeground
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,8 +22,8 @@ class AccountViewModel(
     private val accountAuth: AccountAuth,
     private val accountSignIn: AccountSignIn,
     private val repository: BodyWeightRepository,
-    private val weightSyncScheduler: WeightSyncScheduler,
-    private val weightSyncNotifier: WeightSyncNotifier,
+    private val backupScheduler: BackupScheduler,
+    private val backupNotifier: BackupNotifier,
     private val coroutineScope: CoroutineScope,
 ) {
 
@@ -55,7 +56,7 @@ class AccountViewModel(
 
     fun onAccountShown() {
         coroutineScope.launch {
-            if (accountAuth.user().first() != null) weightSyncNotifier.cancel()
+            if (accountAuth.user().first() != null) backupNotifier.cancel()
         }
     }
 
@@ -78,7 +79,7 @@ class AccountViewModel(
                 val uid = requireNotNull(accountAuth.user().first()?.uid) {
                     "Signed-in user is missing"
                 }
-                weightSyncScheduler.request(uid, WeightSyncStart.SignIn)
+                backupScheduler.request(uid, BackupStart.SignIn, BackupScope.Full)
                 session.update { it.copy(signingIn = false, message = null) }
             } catch (_: SignInFailure.Canceled) {
                 session.update { it.copy(signingIn = false, message = "Sign-in canceled") }
@@ -97,8 +98,8 @@ class AccountViewModel(
     }
 
     private suspend fun endSession() {
-        weightSyncScheduler.cancel()
-        weightSyncNotifier.cancel()
+        backupScheduler.cancel()
+        backupNotifier.cancel()
         accountAuth.signOut()
         try {
             accountSignIn.clearCredentialState()

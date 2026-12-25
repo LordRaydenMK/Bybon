@@ -1,4 +1,4 @@
-package dev.sanastasov.bybon.bodyweight.data
+package dev.sanastasov.bybon.backup.data
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,13 +8,13 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import dev.sanastasov.bybon.MainActivity
 import dev.sanastasov.bybon.R
+import dev.sanastasov.bybon.backup.domain.BackupNotifier
 import dev.sanastasov.bybon.bodyweight.domain.WeightConflict
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncIssue
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncNotifier
 
-class NotificationWeightSyncNotifier(
+class NotificationBackupNotifier(
     private val context: Context,
-) : WeightSyncNotifier {
+) : BackupNotifier {
 
     private val notificationManager: NotificationManager =
         context.getSystemService() ?: error("Failed to get NotificationManager")

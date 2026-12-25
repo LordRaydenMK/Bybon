@@ -15,6 +15,9 @@ import dev.sanastasov.bybon.data.converter.LocalDateConverter
 import dev.sanastasov.bybon.data.converter.LocalDateTimeConverter
 import dev.sanastasov.bybon.workout.data.ExerciseDao
 import dev.sanastasov.bybon.workout.data.ExerciseEntity
+import dev.sanastasov.bybon.workout.data.ExerciseSyncDao
+import dev.sanastasov.bybon.workout.data.ExerciseSyncOpEntity
+import dev.sanastasov.bybon.workout.data.ExerciseSyncStateEntity
 import dev.sanastasov.bybon.workout.data.RepdbCatalogEntity
 import dev.sanastasov.bybon.workout.data.WorkoutPlanDao
 import dev.sanastasov.bybon.workout.data.WorkoutPlanEntity
@@ -37,8 +40,10 @@ import dev.sanastasov.bybon.workout.data.WorkoutSetEntity
         WorkoutSetEntity::class,
         WeightSyncOpEntity::class,
         WeightSyncStateEntity::class,
+        ExerciseSyncOpEntity::class,
+        ExerciseSyncStateEntity::class,
     ],
-    version = 10,
+    version = 11,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -46,6 +51,7 @@ import dev.sanastasov.bybon.workout.data.WorkoutSetEntity
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 10, to = 11),
     ],
 )
 @ColumnTypeConverters(LocalDateConverter::class, LocalDateTimeConverter::class)
@@ -54,6 +60,7 @@ abstract class BybonDatabase : RoomDatabase() {
     abstract fun dietPhaseDao(): DietPhaseDao
     abstract fun weightSyncDao(): WeightSyncDao
     abstract fun exerciseDao(): ExerciseDao
+    abstract fun exerciseSyncDao(): ExerciseSyncDao
     abstract fun workoutPlanDao(): WorkoutPlanDao
     abstract fun workoutSessionDao(): WorkoutSessionDao
 }

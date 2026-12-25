@@ -51,7 +51,7 @@ fun MainModule.WeightInputScreen(onNavigateBack: () -> Unit) {
         WeightInputViewModel(
             bodyWeightRepository,
             accountAuth,
-            weightSyncScheduler,
+            backupScheduler,
             it.defaultScope(),
         )
     }

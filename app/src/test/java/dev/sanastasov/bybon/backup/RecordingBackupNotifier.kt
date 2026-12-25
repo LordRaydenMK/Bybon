@@ -1,14 +1,12 @@
-package dev.sanastasov.bybon.bodyweight
+package dev.sanastasov.bybon.backup
 
+import dev.sanastasov.bybon.backup.domain.BackupNotifier
 import dev.sanastasov.bybon.bodyweight.domain.WeightSyncIssue
-import dev.sanastasov.bybon.bodyweight.domain.WeightSyncNotifier
 
-class RecordingWeightSyncNotifier : WeightSyncNotifier {
+class RecordingBackupNotifier : BackupNotifier {
     val shown = mutableListOf<WeightSyncIssue>()
     var failureCount = 0
-        private set
     var cancelCount = 0
-        private set
 
     override fun show(issue: WeightSyncIssue) {
         shown += issue
