@@ -45,10 +45,9 @@ A full read of `weights` runs only when that cursor is missing, and when sign-in
 non-deleted documents. Every other sync uploads pending dates and queries documents whose
 `updatedAt` is greater than the cursor.
 
-Sign-in, each add, edit, or delete, and a daily WorkManager job all run that same sync. The job
-requires a network. The app has no WorkManager use today. The daily job retries a write after the
-process dies and pulls newer documents. It does not start a second full backup. A signed-out user
-runs no sync.
+Sign-in and app start run the shared backup process, which syncs weights and then exercises. A
+weight add, edit, or delete requests a weights-only run. The job requires a network. A signed-out
+user runs no sync. Step 3 replaces the earlier weight-only WorkManager job.
 
 When a sync would delete or change a phone weight while the app is in the background, both sides
 stay as they are for that conflict. The three-way question is shown the next time the app is open.

@@ -13,7 +13,8 @@ Firebase project, `bybon-f343b`.
 
 1. [Google sign-in and sign-out](spec-firebase-backup/01-sign-in.md) — implemented
 2. [Body-weight entries, one device](spec-firebase-backup/02-body-weight.md)
-3. [Custom and imported exercise definitions, one device](spec-firebase-backup/03-exercises.md)
+3. [Custom and imported exercise definitions, one device](spec-firebase-backup/03-exercises.md) —
+   folds weight backup into one process that runs weights, then exercises
 4. [Workout plans, one device](spec-firebase-backup/04-plans.md)
 5. [Completed workout sessions, one device](spec-firebase-backup/05-sessions.md)
 6. [Multi-device body weight](spec-firebase-backup/06-multi-device-body-weight.md)
