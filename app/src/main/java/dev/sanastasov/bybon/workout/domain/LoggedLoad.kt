@@ -40,5 +40,5 @@ value class LoggedLoad(
 
 fun Weight.toLoggedLoad(): LoggedLoad = LoggedLoad(hundredths)
 
-fun Weight.toLoggedLoad(equipment: Equipment?): LoggedLoad =
+fun Weight.toLoggedLoad(equipment: Equipment): LoggedLoad =
     if (equipment == Equipment.AssistedBodyWeight) LoggedLoad(-hundredths) else toLoggedLoad()

@@ -347,18 +347,20 @@ private fun OverviewScreenContentPreview() {
     val previous = fullBodyA.toOverviewSession().let { session ->
         session.copy(
             exercises = session.exercises.map { exercise ->
+                val equipment = exercise.exerciseDefinition.equipment
+                val load = Weight.kilograms(45)
+                val logged = if (equipment == null) {
+                    load.toLoggedLoad()
+                } else {
+                    load.toLoggedLoad(equipment)
+                }
                 exercise.copy(
                     sets = exercise.sets.map { set ->
                         set.copy(
-                            weight = Weight.kilograms(45)
-                                .toLoggedLoad(exercise.exerciseDefinition.equipment),
+                            weight = logged,
                             reps = 9,
                             setState = SetState.Completed(),
-                            previous = PreviousSetPerformance(
-                                Weight.kilograms(45)
-                                    .toLoggedLoad(exercise.exerciseDefinition.equipment),
-                                9,
-                            ),
+                            previous = PreviousSetPerformance(logged, 9),
                         )
                     },
                     warmupSets = exercise.warmupSets?.map { set ->

@@ -5,13 +5,14 @@ import org.junit.Test
 class AssistedOneRmTest {
 
     private val pullUp = catalogExercise("assisted-pull-ups")
+    private val pullUpEquipment = checkNotNull(pullUp.equipment)
     private val bodyWeight = Weight.kilograms(80)
 
     @Test
     fun `assisted 1RM uses body weight minus assistance`() {
         val set = ExerciseSet(
             pullUp,
-            Weight.kilograms(25).toLoggedLoad(pullUp.equipment),
+            Weight.kilograms(25).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
             bodyWeight = bodyWeight,
@@ -50,7 +51,7 @@ class AssistedOneRmTest {
     fun `assisted 1RM is missing without body weight`() {
         val set = ExerciseSet(
             pullUp,
-            Weight.kilograms(25).toLoggedLoad(pullUp.equipment),
+            Weight.kilograms(25).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
         )
@@ -62,12 +63,12 @@ class AssistedOneRmTest {
     fun `assistance at or above body weight has no 1RM`() {
         val equal = ExerciseSet(
             pullUp,
-            Weight.kilograms(80).toLoggedLoad(pullUp.equipment),
+            Weight.kilograms(80).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
             bodyWeight = bodyWeight,
         )
-        val over = equal.copy(weight = Weight.kilograms(85).toLoggedLoad(pullUp.equipment))
+        val over = equal.copy(weight = Weight.kilograms(85).toLoggedLoad(pullUpEquipment))
 
         assert(equal.oneRm == null)
         assert(over.oneRm == null)
@@ -90,12 +91,12 @@ class AssistedOneRmTest {
     fun `lower assistance is a higher adjusted 1RM`() {
         val harder = ExerciseSet(
             pullUp,
-            Weight.kilograms(20).toLoggedLoad(pullUp.equipment),
+            Weight.kilograms(20).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
             bodyWeight = bodyWeight,
         )
-        val easier = harder.copy(weight = Weight.kilograms(25).toLoggedLoad(pullUp.equipment))
+        val easier = harder.copy(weight = Weight.kilograms(25).toLoggedLoad(pullUpEquipment))
 
         assert(harder.oneRm!! > easier.oneRm!!)
     }
@@ -104,7 +105,7 @@ class AssistedOneRmTest {
     fun `assisted effective load is body weight minus assistance`() {
         val set = ExerciseSet(
             pullUp,
-            Weight.kilograms(25).toLoggedLoad(pullUp.equipment),
+            Weight.kilograms(25).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
             bodyWeight = bodyWeight,
@@ -130,7 +131,7 @@ class AssistedOneRmTest {
     fun `assisted effective load is missing without body weight`() {
         val set = ExerciseSet(
             pullUp,
-            Weight.kilograms(25).toLoggedLoad(pullUp.equipment),
+            Weight.kilograms(25).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
         )
@@ -142,7 +143,7 @@ class AssistedOneRmTest {
     fun `volume uses effective load for assisted sets`() {
         val assisted = ExerciseSet(
             pullUp,
-            Weight.kilograms(25).toLoggedLoad(pullUp.equipment),
+            Weight.kilograms(25).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
             bodyWeight = bodyWeight,
@@ -165,7 +166,7 @@ class AssistedOneRmTest {
     fun `volume ignores assisted sets without body weight`() {
         val set = ExerciseSet(
             pullUp,
-            Weight.kilograms(25).toLoggedLoad(pullUp.equipment),
+            Weight.kilograms(25).toLoggedLoad(pullUpEquipment),
             8,
             SetState.Completed(),
         )

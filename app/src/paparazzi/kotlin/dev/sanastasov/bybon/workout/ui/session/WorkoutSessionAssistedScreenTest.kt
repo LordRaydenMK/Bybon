@@ -70,22 +70,21 @@ private fun assistedPullUpSession(startedAt: LocalDateTime): WorkoutSession {
                     } else {
                         exercise.copy(
                             warmupSets = exercise.warmupSets?.map { set ->
+                                val equipment = checkNotNull(exercise.exerciseDefinition.equipment)
                                 set.copy(
-                                    weight = Weight.kilograms(40)
-                                        .toLoggedLoad(exercise.exerciseDefinition.equipment),
+                                    weight = Weight.kilograms(40).toLoggedLoad(equipment),
                                     reps = 6,
                                     setState = SetState.Completed(),
                                     bodyWeight = bodyWeight,
                                 )
                             },
                             sets = exercise.sets.mapIndexed { index, set ->
+                                val equipment = checkNotNull(exercise.exerciseDefinition.equipment)
                                 set.copy(
                                     weight = when (index) {
-                                        0 -> Weight.kilograms(25)
-                                            .toLoggedLoad(exercise.exerciseDefinition.equipment)
+                                        0 -> Weight.kilograms(25).toLoggedLoad(equipment)
                                         1 -> null
-                                        else -> Weight.kilograms(20)
-                                            .toLoggedLoad(exercise.exerciseDefinition.equipment)
+                                        else -> Weight.kilograms(20).toLoggedLoad(equipment)
                                     },
                                     reps = 8,
                                     setState = SetState.Completed(),

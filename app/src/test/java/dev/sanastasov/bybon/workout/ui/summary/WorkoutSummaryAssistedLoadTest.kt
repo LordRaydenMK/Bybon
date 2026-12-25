@@ -79,6 +79,7 @@ class WorkoutSummaryAssistedLoadTest {
     @Test
     fun `summary assisted warmup omits effective load`() {
         val definition = catalogExercise("assisted-pull-ups")
+        val equipment = checkNotNull(definition.equipment)
         val bodyWeight = Weight.kilograms(80)
         val session = completedSession(
             planId = "full-body-a",
@@ -91,7 +92,7 @@ class WorkoutSummaryAssistedLoadTest {
                     warmupSets = listOf(
                         ExerciseSet(
                             definition,
-                            Weight.kilograms(40).toLoggedLoad(definition.equipment),
+                            Weight.kilograms(40).toLoggedLoad(equipment),
                             5,
                             SetState.Completed(),
                             bodyWeight = bodyWeight,
@@ -100,7 +101,7 @@ class WorkoutSummaryAssistedLoadTest {
                     sets = listOf(
                         ExerciseSet(
                             definition,
-                            Weight.kilograms(20).toLoggedLoad(definition.equipment),
+                            Weight.kilograms(20).toLoggedLoad(equipment),
                             8,
                             SetState.Completed(),
                             bodyWeight = bodyWeight,
