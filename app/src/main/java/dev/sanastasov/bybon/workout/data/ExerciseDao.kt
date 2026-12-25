@@ -79,6 +79,12 @@ interface ExerciseDao {
         compactQuery: String,
     ): Flow<List<ExerciseEntity>>
 
+    @Query("SELECT * FROM exercise")
+    suspend fun all(): List<ExerciseEntity>
+
+    @Query("SELECT * FROM exercise WHERE id = :id")
+    suspend fun byId(id: String): ExerciseEntity?
+
     @Query("SELECT id FROM exercise")
     suspend fun ids(): List<String>
 

@@ -41,8 +41,8 @@ fun MainModule.AccountScreen(onNavigateBack: () -> Unit) {
             accountAuth,
             accountSignIn,
             bodyWeightRepository,
-            weightSyncScheduler,
-            weightSyncNotifier,
+            backupScheduler,
+            backupNotifier,
             it.defaultScope(),
         )
     }

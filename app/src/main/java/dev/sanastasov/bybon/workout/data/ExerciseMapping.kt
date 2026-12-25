@@ -8,6 +8,7 @@ import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
 import dev.sanastasov.bybon.workout.domain.ExerciseImages
 import dev.sanastasov.bybon.workout.domain.ForceType
 import dev.sanastasov.bybon.workout.domain.Mechanic
+import dev.sanastasov.bybon.workout.domain.toExerciseSourceOrNull
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -15,7 +16,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 private val stringListSerializer = ListSerializer(String.serializer())
 
 internal fun ExerciseDefinition.toEntity(
-    source: String,
+    source: String = this.source.stored,
     isArchived: Boolean = false,
 ): ExerciseEntity {
     val (imageStart, imagePeak, imageMain) = when (val images = images) {
@@ -68,6 +69,8 @@ internal fun ExerciseEntity.toDefinition(): ExerciseDefinition = ExerciseDefinit
     instructions = instructions?.toStringList(),
     tips = tips?.toStringList(),
     images = toImages(),
+    source = source.toExerciseSourceOrNull()
+        ?: error("Unknown exercise source '$source'"),
 )
 
 private fun ExerciseEntity.toImages(): ExerciseImages? = when {

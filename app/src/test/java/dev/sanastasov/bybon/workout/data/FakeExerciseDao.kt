@@ -40,6 +40,10 @@ class FakeExerciseDao : ExerciseDao {
             .sortedWith(compareByDescending { counts[it.id] ?: 0 })
     }
 
+    override suspend fun all(): List<ExerciseEntity> = rows.value
+
+    override suspend fun byId(id: String): ExerciseEntity? = rows.value.firstOrNull { it.id == id }
+
     override suspend fun ids(): List<String> = rows.value.map { it.id }
 
     override suspend fun idsWhereSourceIsNot(source: String): List<String> =

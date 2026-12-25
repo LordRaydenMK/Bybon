@@ -8,6 +8,7 @@ import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
 import dev.sanastasov.bybon.workout.domain.ExerciseQuery
 import dev.sanastasov.bybon.workout.domain.ExerciseSort
+import dev.sanastasov.bybon.workout.domain.ExerciseSource
 import dev.sanastasov.bybon.workout.domain.LoggedLoad
 import dev.sanastasov.bybon.workout.domain.Mechanic
 import dev.sanastasov.bybon.workout.domain.SetState
@@ -180,7 +181,40 @@ class WorkoutsRepositoryImplTest {
 
         val stored = repository.exercises().first()
         assert(stored.containsAll(catalogExercises))
-        assert(stored.last() == crunch)
+        assert(stored.last() == crunch.copy(source = ExerciseSource.Import))
+    }
+
+    @Test
+    fun `importHistory writes a pending sync row for a new exercise`() = runTest {
+        val syncDao = FakeExerciseSyncDao()
+        val repository = repository(exerciseSyncDao = syncDao)
+        val crunch = ExerciseDefinition(
+            "crunch-machine",
+            "Crunch (Machine)",
+            BodyPart.Core,
+            Equipment.Machine,
+            Mechanic.Isolation,
+        )
+
+        repository.importHistory(
+            plans = emptyList(),
+            sessions = emptyList(),
+            exercises = listOf(crunch),
+        )
+
+        val op = syncDao.observeOps().first().single()
+        assert(op.exerciseId == crunch.id)
+        assert(op.kind == ExerciseSyncOpEntity.UPSERT)
+    }
+
+    @Test
+    fun `importHistory does not write a pending sync row for a shipped catalog`() = runTest {
+        val syncDao = FakeExerciseSyncDao()
+        val repository = repository(exerciseSyncDao = syncDao)
+
+        repository.exercises().first()
+
+        assert(syncDao.observeOps().first().isEmpty())
     }
 
     @Test
@@ -513,7 +547,7 @@ class WorkoutsRepositoryImplTest {
         )
 
         assert(result.exercises == listOf(first))
-        assert(repository.exercises().first().last() == first)
+        assert(repository.exercises().first().last() == first.copy(source = ExerciseSource.Import))
         assert(repository.exercises().first().count { it.id == first.id } == 1)
     }
 
@@ -538,7 +572,7 @@ class WorkoutsRepositoryImplTest {
         val bench = catalogExercises.first { it.id == "bench-press" }
         val seeded = repository(dao, repdbCommit = "commit-a")
         seeded.exercises().first()
-        val local = bench.toEntity(source = ExerciseSource.SHIPPED).copy(name = "Local Name")
+        val local = bench.toEntity(source = "shipped").copy(name = "Local Name")
         dao.upsertAll(listOf(local))
 
         val again = repository(
@@ -562,9 +596,14 @@ class WorkoutsRepositoryImplTest {
             BodyPart.Core,
             Equipment.Machine,
             Mechanic.Isolation,
+            source = ExerciseSource.Import,
         )
-        val user = ExerciseDefinition(id = "my-curl", name = "My Curl")
-        dao.upsertAll(listOf(user.toEntity(source = ExerciseSource.USER, isArchived = true)))
+        val user = ExerciseDefinition(
+            id = "my-curl",
+            name = "My Curl",
+            source = ExerciseSource.User,
+        )
+        dao.upsertAll(listOf(user.toEntity(source = "user", isArchived = true)))
         val seeded = repository(dao, repdbCommit = "commit-a")
         seeded.importHistory(
             plans = emptyList(),
@@ -588,10 +627,10 @@ class WorkoutsRepositoryImplTest {
         assert(stored.single { it.id == imported.id } == imported)
         assert(stored.single { it.id == user.id } == user)
         val entities = dao.observeAll("", "").first()
-        assert(entities.single { it.id == bench.id }.source == ExerciseSource.SHIPPED)
+        assert(entities.single { it.id == bench.id }.source == "shipped")
         assert(entities.single { it.id == bench.id }.isArchived == false)
-        assert(entities.single { it.id == imported.id }.source == ExerciseSource.IMPORT)
-        assert(entities.single { it.id == user.id }.source == ExerciseSource.USER)
+        assert(entities.single { it.id == imported.id }.source == "import")
+        assert(entities.single { it.id == user.id }.source == "user")
         assert(entities.single { it.id == user.id }.isArchived)
         assert(dao.catalogCommit() == "commit-b")
     }
@@ -812,6 +851,7 @@ class WorkoutsRepositoryImplTest {
         catalog: List<ExerciseDefinition> = catalogExercises,
         repdbCommit: String = repdbCatalogCommit,
         defaultDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
+        exerciseSyncDao: ExerciseSyncDao? = null,
     ): WorkoutsRepository {
         if (exerciseDao is FakeExerciseDao && workoutSessionDao is FakeWorkoutSessionDao) {
             exerciseDao.timesPerformed = workoutSessionDao.timesPerformedCounts()
@@ -824,6 +864,7 @@ class WorkoutsRepositoryImplTest {
             catalog = catalog,
             repdbCommit = repdbCommit,
             defaultDispatcher = defaultDispatcher,
+            exerciseSyncDao = exerciseSyncDao,
         )
     }
 
