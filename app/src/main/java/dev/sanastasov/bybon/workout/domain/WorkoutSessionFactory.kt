@@ -27,7 +27,7 @@ fun WorkoutPlan.toWorkoutSession(
                 ),
                 sets = (1..planedExercise.sets).map { setNumber ->
                     val setIndex = setNumber - 1
-                    val previousSet = previousExercise?.sets?.getOrNull(setIndex)
+                    val previousSet = previousSetAtOrLast(previousExercise?.sets, setIndex)
                     ExerciseSet(
                         exerciseDefinition = planedExercise.exercise,
                         weight = if (previousSet != null) {
@@ -64,7 +64,7 @@ private fun warmupSetsFromPlan(
     require(count >= 0) { "warmupSets must be >= 0" }
     if (count == 0) return null
     return List(count) { index ->
-        val previousWarmup = previousWarmups?.getOrNull(index)
+        val previousWarmup = previousSetAtOrLast(previousWarmups, index)
         ExerciseSet(
             exerciseDefinition = exercise,
             weight = if (previousWarmup != null) {
@@ -78,6 +78,9 @@ private fun warmupSetsFromPlan(
         )
     }
 }
+
+private fun previousSetAtOrLast(previousSets: List<ExerciseSet>?, index: Int): ExerciseSet? =
+    previousSets?.getOrNull(index) ?: previousSets?.lastOrNull()
 
 fun WorkoutPlan.toOverviewSession(
     previousSession: WorkoutSession? = null,
