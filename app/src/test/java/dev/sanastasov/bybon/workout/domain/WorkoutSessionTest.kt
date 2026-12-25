@@ -1,5 +1,6 @@
 package dev.sanastasov.bybon.workout.domain
 
+import dev.sanastasov.bybon.workout.data.completedAssistedExercise
 import dev.sanastasov.bybon.workout.data.completedExercise
 import dev.sanastasov.bybon.workout.data.completedSession
 import java.time.LocalDateTime
@@ -244,6 +245,131 @@ class WorkoutSessionTest {
                 reps = 8,
             ),
         )
+    }
+
+    @Test
+    fun `toWorkoutSession copies last previous work set onto extra planned sets`() {
+        val previous = completedSession(
+            planId = fullBodyA.id.id,
+            planName = fullBodyA.name,
+            startedAt = LocalDateTime.of(2026, 1, 1, 12, 0),
+            exercises = listOf(
+                completedExercise("bench-press", 55f to 10, 55f to 9),
+            ),
+        )
+
+        val actual = fullBodyA.toWorkoutSession(previous)
+        val bench = actual.exercises.first { it.id == "bench-press" }
+
+        assert(
+            bench.sets.map { it.weight to it.reps } == listOf(
+                Weight.kilograms(55).toLoggedLoad() to 10,
+                Weight.kilograms(55).toLoggedLoad() to 9,
+                Weight.kilograms(55).toLoggedLoad() to 9,
+            ),
+        )
+        assert(
+            bench.sets.map { it.previous } == listOf(
+                PreviousSetPerformance(Weight.kilograms(55).toLoggedLoad(), 10),
+                PreviousSetPerformance(Weight.kilograms(55).toLoggedLoad(), 9),
+                null,
+            ),
+        )
+    }
+
+    @Test
+    fun `toOverviewSession copies last previous work set onto extra planned sets`() {
+        val previous = completedSession(
+            planId = fullBodyA.id.id,
+            planName = fullBodyA.name,
+            startedAt = LocalDateTime.of(2026, 1, 1, 12, 0),
+            exercises = listOf(
+                completedExercise("bench-press", 55f to 10, 55f to 9),
+            ),
+        )
+
+        val actual = fullBodyA.toOverviewSession(previous)
+        val bench = actual.exercises.first { it.id == "bench-press" }
+
+        assert(
+            bench.sets.map { it.weight to it.reps } == listOf(
+                Weight.kilograms(55).toLoggedLoad() to 10,
+                Weight.kilograms(55).toLoggedLoad() to 9,
+                Weight.kilograms(55).toLoggedLoad() to 9,
+            ),
+        )
+        assert(bench.sets.last().previous == null)
+        assert(actual.state == WorkoutState.NotStarted)
+    }
+
+    @Test
+    fun `toWorkoutSession copies last previous warmup onto extra planned warmups`() {
+        val previous = fullBodyA.toWorkoutSession().let { session ->
+            session.copy(
+                exercises = session.exercises.map { exercise ->
+                    if (exercise.id != "bench-press") {
+                        exercise.copy(
+                            sets = exercise.sets.map { it.copy(setState = SetState.Completed()) },
+                            warmupSets = exercise.warmupSets?.map {
+                                it.copy(setState = SetState.Completed())
+                            },
+                        )
+                    } else {
+                        exercise.copy(
+                            warmupSets = listOf(
+                                ExerciseSet(
+                                    exercise.exerciseDefinition,
+                                    Weight.kilograms(30).toLoggedLoad(),
+                                    8,
+                                    SetState.Completed(),
+                                ),
+                                ExerciseSet(
+                                    exercise.exerciseDefinition,
+                                    Weight.kilograms(40).toLoggedLoad(),
+                                    4,
+                                    SetState.Completed(),
+                                ),
+                            ),
+                            sets = exercise.sets.map { it.copy(setState = SetState.Completed()) },
+                        )
+                    }
+                },
+                duration = kotlin.time.Duration.ZERO,
+                startedAt = LocalDateTime.of(2026, 1, 1, 12, 0),
+            )
+        }
+
+        val actual = fullBodyA.toWorkoutSession(previous)
+        val warmups = checkNotNull(actual.exercises.first().warmupSets)
+
+        assert(warmups.size == 3)
+        assert(
+            warmups.map { it.weight to it.reps } == listOf(
+                Weight.kilograms(30).toLoggedLoad() to 8,
+                Weight.kilograms(40).toLoggedLoad() to 4,
+                Weight.kilograms(40).toLoggedLoad() to 4,
+            ),
+        )
+        assert(warmups.last().previous == null)
+    }
+
+    @Test
+    fun `toWorkoutSession copies a previous set with no load onto extra planned sets`() {
+        val previous = completedSession(
+            planId = fullBodyA.id.id,
+            planName = fullBodyA.name,
+            startedAt = LocalDateTime.of(2026, 1, 1, 12, 0),
+            exercises = listOf(
+                completedAssistedExercise("assisted-pull-ups", 80f, null to 8, null to 7),
+            ),
+        )
+
+        val actual = fullBodyA.toWorkoutSession(previous)
+        val pullUp = actual.exercises.first { it.id == "assisted-pull-ups" }
+
+        assert(pullUp.sets.all { it.weight == null })
+        assert(pullUp.sets.map { it.reps } == listOf(8, 7, 7))
+        assert(pullUp.sets.last().previous == null)
     }
 
     @Test
