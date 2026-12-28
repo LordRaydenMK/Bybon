@@ -58,6 +58,40 @@ appId: dev.sanastasov.bybon.debug
 - tapOn: "More options for Incline Dumbbell Curl"
 - tapOn: "Remove Exercise"
 - assertNotVisible: "3 x Incline Dumbbell Curl in 8 - 12"
+- scrollUntilVisible:
+    element: "More options for Barbell Bench Press"
+    direction: UP
+    centerElement: true
+- tapOn: "More options for Barbell Bench Press"
+- assertVisible: "Replace Exercise"
+- tapOn: "Replace Exercise"
+- assertVisible: "Exercise Library"
+- assertVisible: "Replacing"
+- assertVisible: "Barbell Bench Press"
+- assertVisible: "Already added"
+- assertVisible: "Replace exercise"
+- tapOn:
+    text: "Upper arms"
+    index: 0
+- tapOn:
+    text: "Dumbbell"
+    index: 0
+- scrollUntilVisible:
+    element: "Select Incline Dumbbell Curl"
+    direction: DOWN
+- tapOn: "Select Incline Dumbbell Curl"
+- scrollUntilVisible:
+    element: "Deselect Incline Dumbbell Curl"
+    direction: UP
+- tapOn: "Replace exercise"
+- assertVisible: "Full body workout routine variant A"
+- assertVisible: "Start Workout"
+- scrollUntilVisible:
+    element: "3 x Incline Dumbbell Curl in 8 - 10"
+    direction: DOWN
+    centerElement: true
+- assertVisible: "3 x Incline Dumbbell Curl in 8 - 10"
+- assertNotVisible: "3 x Barbell Bench Press in 8 - 10"
 - tapOn: "Save"
 - assertVisible: "Save"
 - back
@@ -69,6 +103,7 @@ appId: dev.sanastasov.bybon.debug
 - assertVisible: "Full body workout routine variant A"
 - assertVisible: "Save"
 - assertVisible: "Start Workout"
-- assertNotVisible: "3 x Incline Dumbbell Curl in 8 - 12"
+- assertVisible: "3 x Incline Dumbbell Curl in 8 - 10"
+- assertNotVisible: "3 x Barbell Bench Press in 8 - 10"
 - tapOn: "Start Workout"
 - assertVisible: "Exercise 1 / 6"
