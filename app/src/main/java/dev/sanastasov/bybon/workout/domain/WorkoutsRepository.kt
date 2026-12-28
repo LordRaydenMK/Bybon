@@ -29,6 +29,8 @@ interface WorkoutSessionRepository {
 
     suspend fun updateWorkout(session: WorkoutSession)
 
+    suspend fun replaceCompletedWorkout(session: WorkoutSession)
+
     suspend fun deleteWorkout(sessionId: WorkoutSessionId)
 
     fun workoutSessions(

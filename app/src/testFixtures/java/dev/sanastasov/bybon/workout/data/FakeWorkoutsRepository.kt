@@ -128,6 +128,22 @@ class FakeWorkoutsRepository(
         }
     }
 
+    override suspend fun replaceCompletedWorkout(session: WorkoutSession) {
+        require(session.state is WorkoutState.Completed) {
+            "Only a completed workout can be replaced"
+        }
+        sessions.update { list ->
+            val index = list.indexOfFirst { it.id == session.id }
+            require(index >= 0) {
+                "Completed workout ${session.planId.id} at ${session.startedAt} does not exist"
+            }
+            require(list[index].state is WorkoutState.Completed) {
+                "Workout ${session.planId.id} at ${session.startedAt} is not completed"
+            }
+            list.toMutableList().apply { set(index, session) }
+        }
+    }
+
     override suspend fun deleteWorkout(sessionId: WorkoutSessionId) {
         sessions.update { list -> list.filterNot { it.id == sessionId } }
     }

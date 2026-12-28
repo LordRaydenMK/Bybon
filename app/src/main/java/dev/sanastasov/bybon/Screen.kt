@@ -58,4 +58,10 @@ sealed interface Screen : NavKey {
     data class WorkoutSummary(
         val sessionId: WorkoutSessionId,
     ) : Screen
+
+    @Serializable
+    data class EditWorkoutExercise(
+        val sessionId: WorkoutSessionId,
+        val exerciseId: String,
+    ) : Screen
 }

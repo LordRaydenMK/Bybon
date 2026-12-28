@@ -50,7 +50,7 @@ fun ExerciseCard(
     onRemoveExercise: (() -> Unit)? = null,
     onTitleClick: (() -> Unit)? = null,
 ) {
-    val scrollable = if (mode == ExerciseCardMode.Session) {
+    val scrollable = if (mode == ExerciseCardMode.Session || mode == ExerciseCardMode.Edit) {
         modifier.verticalScroll(rememberScrollState())
     } else {
         modifier
@@ -273,6 +273,7 @@ private fun ExerciseSetActions(
     val canRemove = when (mode) {
         ExerciseCardMode.Overview -> exercise.sets.size > 1
         ExerciseCardMode.Session -> exercise.canRemoveSet
+        ExerciseCardMode.Edit -> exercise.sets.size > 1
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton({ onEvent(ExerciseCardEvent.OnAddSet) }) {

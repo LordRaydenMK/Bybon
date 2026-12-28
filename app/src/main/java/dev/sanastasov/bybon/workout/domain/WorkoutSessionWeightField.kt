@@ -6,20 +6,33 @@ fun WorkoutSession.updateWeightFromField(
     text: String,
     isWarmup: Boolean = false,
 ): WorkoutSession {
+    val parsed = externalLoadField(exercise, setIndex, text, isWarmup) ?: return this
+    return updateWeight(exercise, setIndex, parsed.load, isWarmup)
+}
+
+fun WorkoutSession.updateLoggedWeightFromField(
+    exercise: WorkoutExercise,
+    setIndex: Int,
+    text: String,
+    isWarmup: Boolean = false,
+): WorkoutSession {
+    val parsed = externalLoadField(exercise, setIndex, text, isWarmup) ?: return this
+    return updateLoggedWeight(exercise, setIndex, parsed.load, isWarmup)
+}
+
+private fun WorkoutSession.externalLoadField(
+    exercise: WorkoutExercise,
+    setIndex: Int,
+    text: String,
+    isWarmup: Boolean,
+): ParsedExternalLoad? {
     val current = exercises.firstOrNull { it.id == exercise.id }
     val set = if (isWarmup) {
         current?.warmupSets?.getOrNull(setIndex)
     } else {
         current?.sets?.getOrNull(setIndex)
-    }
-    val parsed = set?.let {
-        parseExternalLoadField(text, it.weight, it.exerciseDefinition.equipment)
-    }
-    return if (parsed == null) {
-        this
-    } else {
-        updateWeight(exercise, setIndex, parsed.load, isWarmup)
-    }
+    } ?: return null
+    return parseExternalLoadField(text, set.weight, set.exerciseDefinition.equipment)
 }
 
 internal class ParsedExternalLoad(

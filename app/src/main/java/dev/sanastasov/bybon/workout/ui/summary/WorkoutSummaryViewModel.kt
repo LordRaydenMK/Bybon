@@ -33,6 +33,9 @@ class WorkoutSummaryViewModel(
             is WorkoutSummaryAction.OnOpenExerciseDetails ->
                 _effects.trySend(WorkoutSummaryEffect.OpenExerciseDetails(action.exerciseId))
 
+            is WorkoutSummaryAction.OnEditExercise ->
+                _effects.trySend(WorkoutSummaryEffect.OpenEditExercise(action.exerciseId))
+
             WorkoutSummaryAction.OnDeleteSession -> coroutineScope.launch {
                 repository.deleteWorkout(sessionId)
                 _effects.trySend(WorkoutSummaryEffect.NavigateBack)

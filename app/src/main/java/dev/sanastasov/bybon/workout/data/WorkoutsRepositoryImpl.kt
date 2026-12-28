@@ -215,6 +215,28 @@ class WorkoutsRepositoryImpl internal constructor(
         }
     }
 
+    override suspend fun replaceCompletedWorkout(session: WorkoutSession) {
+        require(session.state is WorkoutState.Completed) {
+            "Only a completed workout can be replaced"
+        }
+        withContext(defaultDispatcher) {
+            seedLock.withLock {
+                seedLocked()
+                val existing = workoutSessionDao.sessionByIdentity(
+                    session.planId.id,
+                    session.startedAt,
+                )
+                requireNotNull(existing) {
+                    "Completed workout ${session.planId.id} at ${session.startedAt} does not exist"
+                }
+                requireNotNull(existing.durationSeconds) {
+                    "Workout ${session.planId.id} at ${session.startedAt} is not completed"
+                }
+                workoutSessionDao.replaceSessionTree(existing.id, session.toWrite(existing.id))
+            }
+        }
+    }
+
     override suspend fun deleteWorkout(sessionId: WorkoutSessionId) {
         withContext(defaultDispatcher) {
             seedLock.withLock {

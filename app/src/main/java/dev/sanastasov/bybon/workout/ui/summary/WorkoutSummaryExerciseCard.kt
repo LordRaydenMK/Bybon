@@ -1,7 +1,6 @@
 package dev.sanastasov.bybon.workout.ui.summary
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -46,20 +44,7 @@ internal fun WorkoutSummaryExerciseCard(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                exercise.name,
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = "Open exercise details",
-                        onClick = {
-                            onAction(WorkoutSummaryAction.OnOpenExerciseDetails(exercise.id))
-                        },
-                    ),
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium,
-            )
+            ExerciseTitleRow(exercise, onAction)
             exercise.previous?.let { PreviousWorkoutRow(it.workoutLabel) }
             exercise.bodyWeightLabel?.let { label ->
                 val text = "Body weight $label"
