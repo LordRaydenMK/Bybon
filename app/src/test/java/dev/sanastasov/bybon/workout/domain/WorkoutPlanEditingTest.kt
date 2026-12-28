@@ -187,6 +187,66 @@ class WorkoutPlanEditingTest {
     }
 
     @Test
+    fun `replaceExercise swaps the exercise and keeps the slot`() {
+        val plan = fullBodyA.copy(
+            sets = fullBodyA.sets.mapIndexed { index, planned ->
+                if (index == 0) {
+                    planned.copy(
+                        notes = listOf("Pause"),
+                        restAfterWorkSet = 2.minutes,
+                    )
+                } else {
+                    planned
+                }
+            },
+        )
+        val curl = catalogExercise("incline-db-curl")
+
+        val actual = plan.replaceExercise("bench-press", curl)
+        val replaced = actual.sets.first()
+
+        assert(replaced.exercise == curl)
+        assert(replaced.sets == 3)
+        assert(replaced.warmupSets == 3)
+        assert(replaced.repRange == 8..10)
+        assert(replaced.restAfterWorkSet == 2.minutes)
+        assert(replaced.notes == listOf("Pause"))
+        assert(actual.sets.drop(1) == plan.sets.drop(1))
+        assert(actual.sets.map { it.exercise.id }.first() == "incline-db-curl")
+    }
+
+    @Test
+    fun `replaceExercise can swap the last remaining exercise`() {
+        val single = fullBodyA.copy(sets = listOf(fullBodyA.sets.first()))
+        val curl = catalogExercise("incline-db-curl")
+
+        val actual = single.replaceExercise("bench-press", curl)
+
+        assert(actual.sets.single().exercise == curl)
+        assert(actual.sets.single().sets == single.sets.single().sets)
+        assert(actual.sets.single().warmupSets == single.sets.single().warmupSets)
+        assert(actual.sets.single().repRange == single.sets.single().repRange)
+    }
+
+    @Test
+    fun `replaceExercise throws when the replacement is already on the plan`() {
+        val squat = catalogExercise("squat")
+        val error = assertFailsWith<IllegalStateException> {
+            fullBodyA.replaceExercise("bench-press", squat)
+        }
+        assert(error.message == "Exercise squat is already on the plan")
+    }
+
+    @Test
+    fun `replaceExercise throws when replacing an exercise with itself`() {
+        val bench = catalogExercise("bench-press")
+        val error = assertFailsWith<IllegalStateException> {
+            fullBodyA.replaceExercise("bench-press", bench)
+        }
+        assert(error.message == "Exercise bench-press is already on the plan")
+    }
+
+    @Test
     fun `unknown exercise id throws`() {
         val error = assertFailsWith<IllegalStateException> {
             fullBodyA.addWorkSet("missing")
@@ -196,6 +256,9 @@ class WorkoutPlanEditingTest {
         assertFailsWith<IllegalStateException> { fullBodyA.addWarmupSet("missing") }
         assertFailsWith<IllegalStateException> { fullBodyA.removeLastWarmupSet("missing") }
         assertFailsWith<IllegalStateException> { fullBodyA.removeExercise("missing") }
+        assertFailsWith<IllegalStateException> {
+            fullBodyA.replaceExercise("missing", catalogExercise("incline-db-curl"))
+        }
         assertFailsWith<IllegalStateException> { fullBodyA.moveExerciseUp("missing") }
         assertFailsWith<IllegalStateException> { fullBodyA.moveExerciseDown("missing") }
     }

@@ -36,6 +36,80 @@ fun WorkoutSession.canRemoveExercise(exercise: WorkoutExercise): Boolean = exerc
     exercise.state != ExerciseState.Completed &&
     exercises.any { it.id == exercise.id }
 
+fun WorkoutSession.replaceExercise(
+    exerciseId: String,
+    replacement: ExerciseDefinition,
+    previous: WorkoutExercise? = null,
+): WorkoutSession {
+    val current = exercises.firstOrNull { it.id == exerciseId }
+        ?: error("Exercise $exerciseId is not in the session")
+    check(current.state != ExerciseState.Completed) {
+        "Cannot replace completed exercise $exerciseId"
+    }
+    check(exercises.none { it.id == replacement.id }) {
+        "Exercise ${replacement.id} is already in the session"
+    }
+    val index = exercises.indexOfFirst { it.id == exerciseId }
+    val rebuilt = replacement.toSlottedWorkoutExercise(
+        warmupCount = current.warmupSets?.size ?: 0,
+        workSetCount = current.sets.size,
+        repRange = current.repRange,
+        restAfterWorkSet = current.restAfterWorkSet,
+        notes = current.notes,
+        previous = previous,
+    ).withSlotBodyWeight(current.orderedSets.firstOrNull()?.bodyWeight)
+    val replaced = copy(
+        exercises = exercises.toMutableList().apply { set(index, rebuilt) },
+    )
+    return if (current.state == ExerciseState.InProgress) {
+        replaced.withInProgressOn(replacement.id)
+    } else {
+        replaced
+    }
+}
+
+fun WorkoutSession.canReplaceExercise(exercise: WorkoutExercise): Boolean =
+    exercise.state != ExerciseState.Completed &&
+        exercises.any { it.id == exercise.id }
+
+private fun WorkoutExercise.withSlotBodyWeight(bodyWeight: Weight?): WorkoutExercise =
+    if (bodyWeight == null) {
+        this
+    } else {
+        copy(
+            warmupSets = warmupSets?.map { it.copy(bodyWeight = bodyWeight) },
+            sets = sets.map { it.copy(bodyWeight = bodyWeight) },
+        )
+    }
+
+private fun WorkoutSession.withInProgressOn(exerciseId: String): WorkoutSession {
+    val cleared = copy(
+        exercises = exercises.map { exercise ->
+            exercise.copy(
+                warmupSets = exercise.warmupSets?.map { set ->
+                    if (set.setState == SetState.InProgress) {
+                        set.copy(setState = SetState.NotStated)
+                    } else {
+                        set
+                    }
+                },
+                sets = exercise.sets.map { set ->
+                    if (set.setState == SetState.InProgress) {
+                        set.copy(setState = SetState.NotStated)
+                    } else {
+                        set
+                    }
+                },
+            )
+        },
+    )
+    val exercise = cleared.exercises.first { it.id == exerciseId }
+    val startsWithWarmup = exercise.warmupSets?.isNotEmpty() == true
+    return cleared.updateExerciseSet(exercise, 0, isWarmup = startsWithWarmup) {
+        it.copy(setState = SetState.InProgress)
+    }
+}
+
 private fun ExerciseDefinition.toAddedWorkoutExercise(
     previous: WorkoutExercise?,
 ): WorkoutExercise = WorkoutExercise(
