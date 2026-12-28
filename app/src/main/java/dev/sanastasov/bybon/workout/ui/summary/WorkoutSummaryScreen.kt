@@ -46,6 +46,7 @@ fun WorkoutModule.WorkoutSummaryScreen(
     sessionId: WorkoutSessionId,
     onNavigateBack: () -> Unit,
     onNavigateToExerciseDetails: (String) -> Unit,
+    onNavigateToEditExercise: (String) -> Unit,
 ) {
     val viewModel = retain {
         WorkoutSummaryViewModel(sessionId, workoutsRepository, it.defaultScope())
@@ -55,6 +56,9 @@ fun WorkoutModule.WorkoutSummaryScreen(
         when (effect) {
             is WorkoutSummaryEffect.OpenExerciseDetails ->
                 onNavigateToExerciseDetails(effect.exerciseId)
+
+            is WorkoutSummaryEffect.OpenEditExercise ->
+                onNavigateToEditExercise(effect.exerciseId)
 
             WorkoutSummaryEffect.NavigateBack -> onNavigateBack()
         }

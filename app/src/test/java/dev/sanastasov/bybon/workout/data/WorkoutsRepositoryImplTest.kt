@@ -17,6 +17,7 @@ import dev.sanastasov.bybon.workout.domain.WorkoutPlansFilter
 import dev.sanastasov.bybon.workout.domain.WorkoutSession
 import dev.sanastasov.bybon.workout.domain.WorkoutState
 import dev.sanastasov.bybon.workout.domain.WorkoutsRepository
+import dev.sanastasov.bybon.workout.domain.addCompletedSet
 import dev.sanastasov.bybon.workout.domain.addWorkSet
 import dev.sanastasov.bybon.workout.domain.catalogExercises
 import dev.sanastasov.bybon.workout.domain.estimateOneRmKg
@@ -29,10 +30,13 @@ import dev.sanastasov.bybon.workout.domain.startWorkout
 import dev.sanastasov.bybon.workout.domain.toLoggedLoad
 import dev.sanastasov.bybon.workout.domain.toOverviewSession
 import dev.sanastasov.bybon.workout.domain.toWorkoutSession
+import dev.sanastasov.bybon.workout.domain.updateLoggedWeight
+import dev.sanastasov.bybon.workout.domain.updateReps
 import dev.sanastasov.bybon.workout.domain.updateWeight
 import dev.sanastasov.bybon.workout.domain.upperBodyA
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -792,6 +796,51 @@ class WorkoutsRepositoryImplTest {
         val stored = repository.workoutPlans(WorkoutPlansFilter.AllPlans).first().map { it.id }
         assert(stored == listOf(fullBodyA.id, fullBodyB.id, upperBodyA.id))
     }
+
+    @Test
+    fun `replaceCompletedWorkout updates one exercise and leaves the open session`() = runTest {
+        val repository = repository()
+        val startedAt = LocalDateTime.of(2026, 8, 20, 17, 59, 34)
+        val history = completedSession(
+            planId = "full-body-a",
+            planName = "Full Body A",
+            startedAt = startedAt,
+            exercises = listOf(
+                completedExercise("bench-press", 80f to 8, 80f to 6),
+                completedExercise("squat", 100f to 5),
+            ),
+        )
+        repository.importHistory(emptyList(), listOf(history), emptyList())
+        val live = fullBodyA.toWorkoutSession(startedAt = startedAt.plusDays(1))
+        repository.updateWorkout(live)
+        val bench = history.exercises.first()
+        val edited = history.updateReps(bench, 1, 7)
+            .updateLoggedWeight(bench, 0, Weight.kilograms(82.5f).toLoggedLoad())
+            .addCompletedSet(bench)
+
+        repository.replaceCompletedWorkout(edited)
+
+        assert(repository.workoutSessions().first() == listOf(edited, live))
+    }
+
+    @Test
+    fun `replaceCompletedWorkout rejects a workout that is not stored or not completed`() =
+        runTest {
+            val repository = repository()
+            val missing = completedSession(
+                planId = "full-body-a",
+                planName = "Full Body A",
+                startedAt = LocalDateTime.of(2026, 8, 20, 17, 59, 34),
+                exercises = listOf(completedExercise("bench-press", 80f to 8)),
+            )
+
+            assertFailsWith<IllegalArgumentException> {
+                repository.replaceCompletedWorkout(fullBodyA.toWorkoutSession())
+            }
+            assertFailsWith<IllegalArgumentException> {
+                repository.replaceCompletedWorkout(missing)
+            }
+        }
 
     private suspend fun inProgressSession(
         repository: WorkoutsRepository,

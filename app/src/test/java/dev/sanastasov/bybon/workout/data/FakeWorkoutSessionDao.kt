@@ -99,6 +99,13 @@ class FakeWorkoutSessionDao(
     override suspend fun openSessionForPlan(planId: String): WorkoutSessionEntity? =
         sessions.value.firstOrNull { it.planId == planId && it.durationSeconds == null }
 
+    override suspend fun sessionByIdentity(
+        planId: String,
+        startedAt: LocalDateTime,
+    ): WorkoutSessionEntity? = sessions.value.firstOrNull { session ->
+        session.planId == planId && session.startedAt == startedAt
+    }
+
     override suspend fun exercisesForSession(sessionId: Long): List<WorkoutSessionExerciseEntity> =
         exercises.value.filter { it.sessionId == sessionId }.sortedBy { it.position }
 

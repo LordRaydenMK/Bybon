@@ -46,6 +46,14 @@ internal fun ExerciseSetBlock(
             onBadgeClick,
             rest,
         )
+
+        ExerciseCardMode.Edit -> EditableSetRow(
+            exercise,
+            numbered,
+            onEvent,
+            onBadgeClick,
+            rest,
+        )
     }
 }
 
@@ -132,7 +140,7 @@ private fun SessionSetValuesRow(
     when (numbered.set.setState) {
         is SetState.Completed -> CompletedSessionSetRow(numbered, onEvent, onBadgeClick)
         SetState.InProgress -> InProgressSessionSetRow(exercise, numbered, onEvent, onBadgeClick)
-        SetState.NotStated -> PendingSessionSetRow(exercise, numbered, onEvent, onBadgeClick, rest)
+        SetState.NotStated -> EditableSetRow(exercise, numbered, onEvent, onBadgeClick, rest)
     }
 }
 
@@ -204,7 +212,7 @@ private fun InProgressSessionSetRow(
 }
 
 @Composable
-private fun PendingSessionSetRow(
+private fun EditableSetRow(
     exercise: WorkoutExercise,
     numbered: NumberedSet,
     onEvent: (ExerciseCardEvent) -> Unit,

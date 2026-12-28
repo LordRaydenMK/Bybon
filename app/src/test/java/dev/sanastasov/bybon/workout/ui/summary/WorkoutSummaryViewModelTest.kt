@@ -479,6 +479,24 @@ class WorkoutSummaryViewModelTest {
     }
 
     @Test
+    fun `editing an exercise opens the editor for that exercise`() = runTest {
+        val session = completedSession(
+            planId = "full-body-b",
+            planName = "Full Body B",
+            startedAt = LocalDateTime.of(2026, 8, 13, 18, 0),
+            exercises = listOf(completedExercise("romanian-deadlift", 45f to 12)),
+        )
+        val viewModel = summaryViewModel(session)
+
+        viewModel.onAction(WorkoutSummaryAction.OnEditExercise("romanian-deadlift"))
+
+        assert(
+            viewModel.effects.first() ==
+                WorkoutSummaryEffect.OpenEditExercise("romanian-deadlift"),
+        )
+    }
+
+    @Test
     fun `opening details emits the exercise id`() = runTest {
         val session = completedSession(
             planId = "full-body-b",

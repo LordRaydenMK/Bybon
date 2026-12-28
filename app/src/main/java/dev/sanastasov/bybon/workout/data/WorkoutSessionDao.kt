@@ -130,6 +130,15 @@ interface WorkoutSessionDao {
     )
     suspend fun openSessionForPlan(planId: String): WorkoutSessionEntity?
 
+    @Query(
+        """
+        SELECT * FROM workout_session
+        WHERE plan_id = :planId AND started_at = :startedAt
+        LIMIT 1
+        """,
+    )
+    suspend fun sessionByIdentity(planId: String, startedAt: LocalDateTime): WorkoutSessionEntity?
+
     @Query("SELECT * FROM workout_session_exercise WHERE session_id = :sessionId ORDER BY position")
     suspend fun exercisesForSession(sessionId: Long): List<WorkoutSessionExerciseEntity>
 

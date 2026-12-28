@@ -124,11 +124,17 @@ sealed class WorkoutSummaryAction {
     data class OnOpenExerciseDetails(
         val exerciseId: String,
     ) : WorkoutSummaryAction()
+    data class OnEditExercise(
+        val exerciseId: String,
+    ) : WorkoutSummaryAction()
     data object OnDeleteSession : WorkoutSummaryAction()
 }
 
 sealed class WorkoutSummaryEffect {
     data class OpenExerciseDetails(
+        val exerciseId: String,
+    ) : WorkoutSummaryEffect()
+    data class OpenEditExercise(
         val exerciseId: String,
     ) : WorkoutSummaryEffect()
     data object NavigateBack : WorkoutSummaryEffect()

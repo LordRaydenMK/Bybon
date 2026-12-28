@@ -25,6 +25,7 @@ import dev.sanastasov.bybon.onermcalc.OneRmCalculatorScreen
 import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
 import dev.sanastasov.bybon.workout.ui.details.ExerciseDetailsScreen
 import dev.sanastasov.bybon.workout.ui.details.ExerciseHistoryScreen
+import dev.sanastasov.bybon.workout.ui.edit.EditWorkoutScreen
 import dev.sanastasov.bybon.workout.ui.library.EXERCISE_LIBRARY_RESULT_KEY
 import dev.sanastasov.bybon.workout.ui.library.ExerciseLibraryResult
 import dev.sanastasov.bybon.workout.ui.library.ExerciseLibraryScreen
@@ -186,6 +187,19 @@ fun MainModule.BybonApp(
                         onNavigateToExerciseDetails = { exerciseId ->
                             backStack.add(Screen.ExerciseDetails(exerciseId))
                         },
+                        onNavigateToEditExercise = { exerciseId ->
+                            backStack.add(
+                                Screen.EditWorkoutExercise(key.sessionId, exerciseId),
+                            )
+                        },
+                    )
+                }
+
+                is Screen.EditWorkoutExercise -> NavEntry(key) {
+                    EditWorkoutScreen(
+                        sessionId = key.sessionId,
+                        exerciseId = key.exerciseId,
+                        onNavigateBack = { backStack.removeLastOrNull() },
                     )
                 }
             }

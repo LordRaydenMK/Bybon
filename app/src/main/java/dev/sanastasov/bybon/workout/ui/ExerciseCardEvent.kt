@@ -3,6 +3,7 @@ package dev.sanastasov.bybon.workout.ui
 enum class ExerciseCardMode {
     Overview,
     Session,
+    Edit,
 }
 
 sealed class ExerciseCardEvent {
