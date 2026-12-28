@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -72,6 +71,7 @@ fun WorkoutModule.ExerciseLibraryScreen(
     onExercisePicked: (String) -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToExerciseDetails: (String) -> Unit,
+    replaceExerciseId: String? = null,
 ) {
     val viewModel = retain {
         ExerciseLibraryViewModel(
@@ -79,6 +79,7 @@ fun WorkoutModule.ExerciseLibraryScreen(
             workoutsRepository,
             it.defaultScope(),
             picker,
+            replaceExerciseId,
         )
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -104,7 +105,7 @@ internal fun ExerciseLibraryContent(
         topBar = { ExerciseLibraryTopBar(state, onAction, onNavigateBack) },
         bottomBar = {
             if (state.picker) {
-                AddExerciseBar(state.addEnabled) {
+                AddExerciseBar(state.confirmEnabled, state.confirmLabel) {
                     state.selectedExerciseId?.let {
                         onAction(ExerciseLibraryAction.OnAddExercise(it))
                     }
@@ -201,7 +202,7 @@ private fun FilterChipRow(
 }
 
 @Composable
-private fun AddExerciseBar(enabled: Boolean, onClick: () -> Unit) {
+private fun AddExerciseBar(enabled: Boolean, label: String, onClick: () -> Unit) {
     Surface(tonalElevation = 3.dp) {
         Button(
             onClick,
@@ -210,7 +211,7 @@ private fun AddExerciseBar(enabled: Boolean, onClick: () -> Unit) {
                 .padding(16.dp),
             enabled = enabled,
         ) {
-            Text("Add exercise")
+            Text(label)
         }
     }
 }
@@ -219,30 +220,8 @@ private fun LazyListScope.exerciseLibraryItems(
     state: ExerciseLibraryUiState,
     onAction: (ExerciseLibraryAction) -> Unit,
 ) {
-    state.existingHeader?.let { header ->
-        item(key = "header-existing") {
-            Text(
-                header,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-        items(state.existingExercises, key = { "existing-${it.id}" }) { exercise ->
-            val colors = if (exercise.selectable) {
-                CardDefaults.cardColors()
-            } else {
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                )
-            }
-            Card(
-                Modifier.fillMaxWidth(),
-                colors = colors,
-            ) {
-                ExerciseLibraryCard(exercise, onAction)
-            }
-        }
-    }
+    replacingExerciseItems(state, onAction)
+    existingExerciseItems(state, onAction)
     if (state.showEmptyState) {
         item(key = "empty-filter") {
             Text(
@@ -279,7 +258,7 @@ private fun BodyPartHeader(bodyPart: BodyPart) {
 }
 
 @Composable
-private fun ExerciseLibraryCard(
+internal fun ExerciseLibraryCard(
     exercise: ExerciseLibraryItemUi,
     onAction: (ExerciseLibraryAction) -> Unit,
 ) {

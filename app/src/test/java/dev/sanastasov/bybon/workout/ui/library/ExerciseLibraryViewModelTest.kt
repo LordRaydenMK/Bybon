@@ -527,6 +527,80 @@ class ExerciseLibraryViewModelTest {
         assert(state.groups.flatMap { it.exercises }.none { it.id == "incline-db-curl" })
     }
 
+    @Test
+    fun `replace mode shows the current exercise as not selectable`() = runTest {
+        val viewModel = replaceViewModel()
+
+        val state = viewModel.uiState.first { it.replacingExercise != null }
+
+        assert(state.replaceExerciseId == "bench-press")
+        assert(state.replacingHeader == "Replacing")
+        assert(state.replacingExercise?.id == "bench-press")
+        assert(state.replacingExercise?.highlighted == true)
+        assert(state.replacingExercise?.selectable == false)
+        assert(state.confirmLabel == "Replace exercise")
+        assert(!state.confirmEnabled)
+        assert(state.existingExercises.none { it.id == "bench-press" })
+        assert(state.existingExercises.isNotEmpty())
+        assert(state.existingExercises.none { it.selectable })
+        assert(state.groups.flatMap { it.exercises }.none { it.id == "bench-press" })
+    }
+
+    @Test
+    fun `replace mode ignores toggling the current or already added exercise`() = runTest {
+        val viewModel = replaceViewModel()
+        viewModel.uiState.first { it.replacingExercise != null }
+
+        viewModel.onAction(ExerciseLibraryAction.OnToggleExercise("bench-press"))
+        viewModel.onAction(ExerciseLibraryAction.OnToggleExercise("squat"))
+
+        val state = viewModel.uiState.value
+        assert(!state.confirmEnabled)
+        assert(state.selectedExerciseId == null)
+        assert(state.replacingExercise?.id == "bench-press")
+        assert(state.existingExercises.none { it.selected })
+    }
+
+    @Test
+    fun `replace mode enables confirm after selecting a new exercise`() = runTest {
+        val viewModel = replaceViewModel()
+        viewModel.uiState.first { it.replacingExercise != null }
+
+        viewModel.onAction(ExerciseLibraryAction.OnToggleExercise("incline-db-curl"))
+
+        val state = viewModel.uiState.first { it.confirmEnabled }
+        assert(state.selectedExerciseId == "incline-db-curl")
+        assert(state.confirmLabel == "Replace exercise")
+        assert(state.exercise("incline-db-curl").selected)
+        assert(state.replacingExercise?.id == "bench-press")
+    }
+
+    @Test
+    fun `confirming a replacement emits the picked id`() = runTest {
+        val viewModel = replaceViewModel()
+        viewModel.uiState.first { it.replacingExercise != null }
+        viewModel.onAction(ExerciseLibraryAction.OnToggleExercise("incline-db-curl"))
+        viewModel.uiState.first { it.confirmEnabled }
+
+        viewModel.onAction(ExerciseLibraryAction.OnAddExercise("incline-db-curl"))
+
+        assert(
+            viewModel.effects.first() ==
+                ExerciseLibraryEffect.ExercisePicked("incline-db-curl"),
+        )
+    }
+
+    @Test
+    fun `replacing with the current exercise is rejected`() = runTest {
+        val viewModel = replaceViewModel()
+        viewModel.uiState.first { it.replacingExercise != null }
+
+        val error = assertFailsWith<IllegalStateException> {
+            viewModel.onAction(ExerciseLibraryAction.OnAddExercise("bench-press"))
+        }
+        assert(error.message == "Exercise bench-press is already added")
+    }
+
     private fun armsSession(startedAt: LocalDateTime, exercise: WorkoutExercise): WorkoutSession =
         completedSession(
             planId = "arms",
@@ -550,6 +624,17 @@ class ExerciseLibraryViewModelTest {
         backgroundScope,
     )
 
+    private fun TestScope.replaceViewModel() = ExerciseLibraryViewModel(
+        existingExerciseIds = fullBodyA.sets.map { it.exercise.id },
+        repository = FakeWorkoutsRepository(
+            initialPlans = listOf(fullBodyA),
+            initialExercises = catalogExercises,
+        ),
+        coroutineScope = backgroundScope,
+        replaceExerciseId = "bench-press",
+    )
+
     private fun ExerciseLibraryUiState.exercise(id: String) =
-        (existingExercises + groups.flatMap { it.exercises }).first { it.id == id }
+        (listOfNotNull(replacingExercise) + existingExercises + groups.flatMap { it.exercises })
+            .first { it.id == id }
 }

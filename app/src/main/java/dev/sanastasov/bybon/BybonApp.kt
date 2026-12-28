@@ -26,6 +26,7 @@ import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
 import dev.sanastasov.bybon.workout.ui.details.ExerciseDetailsScreen
 import dev.sanastasov.bybon.workout.ui.details.ExerciseHistoryScreen
 import dev.sanastasov.bybon.workout.ui.library.EXERCISE_LIBRARY_RESULT_KEY
+import dev.sanastasov.bybon.workout.ui.library.ExerciseLibraryResult
 import dev.sanastasov.bybon.workout.ui.library.ExerciseLibraryScreen
 import dev.sanastasov.bybon.workout.ui.overview.WorkoutOverviewScreen
 import dev.sanastasov.bybon.workout.ui.plans.EditPlanScreen
@@ -130,10 +131,14 @@ fun MainModule.BybonApp(
                     ExerciseLibraryScreen(
                         existingExerciseIds = key.existingExerciseIds,
                         picker = key.picker,
+                        replaceExerciseId = key.replaceExerciseId,
                         onExercisePicked = { exerciseId ->
                             resultBus.sendResult(
                                 resultKey = EXERCISE_LIBRARY_RESULT_KEY,
-                                result = exerciseId,
+                                result = ExerciseLibraryResult(
+                                    exerciseId = exerciseId,
+                                    replaceExerciseId = key.replaceExerciseId,
+                                ),
                             )
                             backStack.removeLastOrNull()
                         },

@@ -22,6 +22,7 @@ class ExerciseLibraryViewModel(
     private val repository: WorkoutsRepository,
     private val coroutineScope: CoroutineScope,
     private val picker: Boolean = true,
+    private val replaceExerciseId: String? = null,
 ) {
 
     private val _effects = Channel<ExerciseLibraryEffect>(Channel.BUFFERED)
@@ -50,6 +51,7 @@ class ExerciseLibraryViewModel(
             existingExerciseIds = existingExerciseIds,
             picker = picker,
             search = currentSearch,
+            replaceExerciseId = replaceExerciseId,
         )
     }.stateInWhileInForeground(coroutineScope, ExerciseLibraryUiState())
 
@@ -65,6 +67,9 @@ class ExerciseLibraryViewModel(
             is ExerciseLibraryAction.OnAddExercise -> {
                 check(picker) { "Exercise library is browse-only" }
                 check(action.exerciseId !in existingExerciseIds) {
+                    "Exercise ${action.exerciseId} is already added"
+                }
+                check(action.exerciseId != replaceExerciseId) {
                     "Exercise ${action.exerciseId} is already added"
                 }
                 _effects.trySend(ExerciseLibraryEffect.ExercisePicked(action.exerciseId))

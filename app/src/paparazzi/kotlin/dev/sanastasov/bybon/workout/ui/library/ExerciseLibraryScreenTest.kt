@@ -60,6 +60,13 @@ class ExerciseLibraryScreenTest {
             ExerciseLibraryContent(searchState(), {}, {})
         }
     }
+
+    @Test
+    fun replaceMode() {
+        paparazzi.bybonSnapshot {
+            ExerciseLibraryContent(replaceModeState(), {}, {})
+        }
+    }
 }
 
 private fun libraryCatalog() = listOf(
@@ -94,4 +101,11 @@ private fun searchState(): ExerciseLibraryUiState =
         catalogExercise("machine-bicep-curl"),
     ).toLibraryUiState(
         search = ExerciseLibrarySearch.Open("curl"),
+    )
+
+private fun replaceModeState(): ExerciseLibraryUiState =
+    libraryCatalog().toLibraryUiState(
+        selectedExerciseId = "incline-db-curl",
+        existingExerciseIds = listOf("bench-press", "iso-lat-row"),
+        replaceExerciseId = "bench-press",
     )
