@@ -167,7 +167,7 @@ class ExerciseLibraryUiTest {
         assert(state.selectedExerciseId == "curl")
         assert(!state.showEmptyState)
         assert(state.replacingHeader == null)
-        assert(state.replacingExercise == null)
+        assert(state.replacing == null)
     }
 
     @Test
@@ -441,13 +441,13 @@ class ExerciseLibraryUiTest {
             replaceExerciseId = "bench",
         )
 
-        assert(state.replaceExerciseId == "bench")
+        assert(state.replacing?.exerciseId == "bench")
         assert(state.replacingHeader == "Replacing")
-        assert(state.replacingExercise?.id == "bench")
-        assert(state.replacingExercise?.name == "Bench")
-        assert(state.replacingExercise?.highlighted == true)
-        assert(state.replacingExercise?.selectable == false)
-        assert(state.replacingExercise?.selected == false)
+        assert(state.replacing?.exercise?.id == "bench")
+        assert(state.replacing?.exercise?.name == "Bench")
+        assert(state.replacing?.exercise?.highlighted == true)
+        assert(state.replacing?.exercise?.selectable == false)
+        assert(state.replacing?.exercise?.selected == false)
         assert(state.existingHeader == "Already added")
         assert(state.existingExercises.single().id == "squat")
         assert(!state.existingExercises.single().selectable)
@@ -482,7 +482,7 @@ class ExerciseLibraryUiTest {
         val selectedCurl = selected.groups.flatMap { it.exercises }.single { it.id == "curl" }
         assert(selectedCurl.selected)
         assert(selectedCurl.selectable)
-        assert(selected.replacingExercise?.id == "bench")
+        assert(selected.replacing?.exercise?.id == "bench")
         assert(selected.confirmLabel == "Replace exercise")
     }
 
@@ -496,7 +496,7 @@ class ExerciseLibraryUiTest {
 
         assert(state.selectedExerciseId == null)
         assert(!state.confirmEnabled)
-        assert(state.replacingExercise?.id == "bench")
+        assert(state.replacing?.exercise?.id == "bench")
         assert(state.existingExercises.isEmpty())
         assert(state.groups.single().exercises.single().id == "curl")
     }

@@ -13,11 +13,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 internal fun LazyListScope.replacingExerciseItems(
-    state: ExerciseLibraryUiState,
+    header: String,
+    exercise: ExerciseLibraryItemUi,
     onAction: (ExerciseLibraryAction) -> Unit,
 ) {
-    val header = state.replacingHeader ?: return
-    val exercise = state.replacingExercise ?: return
     item(key = "header-replacing") {
         Text(
             header,
@@ -39,10 +38,10 @@ internal fun LazyListScope.replacingExerciseItems(
 }
 
 internal fun LazyListScope.existingExerciseItems(
-    state: ExerciseLibraryUiState,
+    header: String,
+    exercises: List<ExerciseLibraryItemUi>,
     onAction: (ExerciseLibraryAction) -> Unit,
 ) {
-    val header = state.existingHeader ?: return
     item(key = "header-existing") {
         Text(
             header,
@@ -50,7 +49,7 @@ internal fun LazyListScope.existingExerciseItems(
             style = MaterialTheme.typography.titleMedium,
         )
     }
-    items(state.existingExercises, key = { "existing-${it.id}" }) { exercise ->
+    items(exercises, key = { "existing-${it.id}" }) { exercise ->
         val colors = if (exercise.selectable) {
             CardDefaults.cardColors()
         } else {

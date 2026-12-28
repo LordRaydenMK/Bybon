@@ -220,8 +220,14 @@ private fun LazyListScope.exerciseLibraryItems(
     state: ExerciseLibraryUiState,
     onAction: (ExerciseLibraryAction) -> Unit,
 ) {
-    replacingExerciseItems(state, onAction)
-    existingExerciseItems(state, onAction)
+    val replacing = state.replacing
+    val replacingHeader = state.replacingHeader
+    if (replacing != null && replacingHeader != null) {
+        replacingExerciseItems(replacingHeader, replacing.exercise, onAction)
+    }
+    state.existingHeader?.let { header ->
+        existingExerciseItems(header, state.existingExercises, onAction)
+    }
     if (state.showEmptyState) {
         item(key = "empty-filter") {
             Text(
