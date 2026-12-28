@@ -150,8 +150,12 @@ sealed class EditPlanAction {
         val note: String,
     ) : EditPlanAction()
     data object OnAddExercise : EditPlanAction()
+    data class OnReplaceExercise(
+        val exerciseId: String,
+    ) : EditPlanAction()
     data class OnExercisePicked(
         val exerciseId: String,
+        val replaceExerciseId: String? = null,
     ) : EditPlanAction()
     data class OnAddSet(
         val exerciseId: String,
@@ -180,6 +184,7 @@ sealed class EditPlanEffect {
     data object NavigateBack : EditPlanEffect()
     data class OpenExerciseLibrary(
         val existingExerciseIds: List<String>,
+        val replaceExerciseId: String? = null,
     ) : EditPlanEffect()
 }
 

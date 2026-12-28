@@ -53,7 +53,7 @@ import dev.sanastasov.bybon.workout.ui.library.ExerciseLibraryResult
 fun WorkoutModule.EditPlanScreen(
     planId: WorkoutPlanId,
     onNavigateBack: () -> Unit,
-    onNavigateToExerciseLibrary: (List<String>) -> Unit,
+    onNavigateToExerciseLibrary: (List<String>, String?) -> Unit,
 ) {
     val viewModel = retain {
         EditPlanViewModel(planId, workoutsRepository, it.defaultScope())
@@ -62,14 +62,16 @@ fun WorkoutModule.EditPlanScreen(
     val resultBus = LocalResultEventBus.current
     ResultEffect<ExerciseLibraryResult>(resultKey = EXERCISE_LIBRARY_RESULT_KEY) { result ->
         resultBus.removeResult(resultKey = EXERCISE_LIBRARY_RESULT_KEY)
-        viewModel.onAction(EditPlanAction.OnExercisePicked(result.exerciseId))
+        viewModel.onAction(
+            EditPlanAction.OnExercisePicked(result.exerciseId, result.replaceExerciseId),
+        )
     }
     viewModel.effects.collectEffectWithLifecycle { effect ->
         when (effect) {
             EditPlanEffect.NavigateBack -> onNavigateBack()
 
             is EditPlanEffect.OpenExerciseLibrary ->
-                onNavigateToExerciseLibrary(effect.existingExerciseIds)
+                onNavigateToExerciseLibrary(effect.existingExerciseIds, effect.replaceExerciseId)
         }
     }
     EditPlanContent(uiState, viewModel::onAction, onNavigateBack)
@@ -157,6 +159,9 @@ private fun LazyItemScope.EditPlanExerciseCard(
             },
             onRemoveExercise = {
                 onAction(EditPlanAction.OnRemoveExercise(exercise.exercise.id))
+            },
+            onReplaceExercise = {
+                onAction(EditPlanAction.OnReplaceExercise(exercise.exercise.id))
             },
             canRemoveExercise = canRemoveExercise,
         )

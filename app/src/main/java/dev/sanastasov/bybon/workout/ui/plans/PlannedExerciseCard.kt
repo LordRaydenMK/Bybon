@@ -41,6 +41,7 @@ fun PlannedExerciseCard(
     onAddWarmupSet: () -> Unit,
     onRemoveLastWarmupSet: () -> Unit,
     onRemoveExercise: () -> Unit,
+    onReplaceExercise: () -> Unit,
     modifier: Modifier = Modifier,
     canRemoveExercise: Boolean = true,
 ) {
@@ -56,6 +57,7 @@ fun PlannedExerciseCard(
             onAddWarmupSet,
             onRemoveLastWarmupSet,
             onRemoveExercise,
+            onReplaceExercise,
         )
         PlannedSetColumnsHeader()
         exercise.toPlannedSets().forEachIndexed { index, plannedSet ->
@@ -80,6 +82,7 @@ private fun PlannedExerciseHeader(
     onAddWarmupSet: () -> Unit,
     onRemoveLastWarmupSet: () -> Unit,
     onRemoveExercise: () -> Unit,
+    onReplaceExercise: () -> Unit,
 ) {
     val exerciseName = exercise.exercise.name
     Row(
@@ -102,6 +105,13 @@ private fun PlannedExerciseHeader(
         }
         ExerciseOverflowMenu(exerciseName, overflow) { dismiss ->
             PlanWarmupMenuItems(exercise, onAddWarmupSet, onRemoveLastWarmupSet, dismiss)
+            DropdownMenuItem(
+                text = { Text("Replace Exercise") },
+                onClick = {
+                    dismiss()
+                    onReplaceExercise()
+                },
+            )
             if (overflow != null) {
                 DropdownMenuItem(
                     text = { Text("Remove Exercise") },
@@ -270,6 +280,7 @@ private fun PlannedExerciseCardWithWarmupsPreview() {
             {},
             {},
             {},
+            {},
         )
     }
 }
@@ -281,6 +292,7 @@ private fun PlannedExerciseCardWithoutWarmupsPreview() {
         PlannedExerciseCard(
             fullBodyA.sets.first { it.exercise.id == "seated-leg-curl" },
             ExerciseOverflow(true, true, {}, {}),
+            {},
             {},
             {},
             {},
@@ -302,6 +314,7 @@ private fun PlannedExerciseCardSingleSetPreview() {
             {},
             {},
             {},
+            {},
         )
     }
 }
@@ -310,6 +323,6 @@ private fun PlannedExerciseCardSingleSetPreview() {
 @Composable
 private fun PlannedExerciseCardLastExercisePreview() {
     Surface {
-        PlannedExerciseCard(fullBodyA.sets.first(), null, {}, {}, {}, {}, {})
+        PlannedExerciseCard(fullBodyA.sets.first(), null, {}, {}, {}, {}, {}, {})
     }
 }

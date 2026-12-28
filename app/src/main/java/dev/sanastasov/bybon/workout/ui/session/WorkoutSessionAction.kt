@@ -68,8 +68,12 @@ sealed class WorkoutSessionAction {
 
     data object OnCancelWorkout : WorkoutSessionAction()
     data object OnAddExercise : WorkoutSessionAction()
+    data class OnReplaceExercise(
+        val exercise: WorkoutExercise,
+    ) : WorkoutSessionAction()
     data class OnExercisePicked(
         val exerciseId: String,
+        val replaceExerciseId: String? = null,
     ) : WorkoutSessionAction()
 
     data class OnMoveExerciseUp(
@@ -101,6 +105,7 @@ sealed class WorkoutSessionEffect {
 
     data class OpenExerciseLibrary(
         val existingExerciseIds: List<String>,
+        val replaceExerciseId: String? = null,
     ) : WorkoutSessionEffect()
 
     data class OpenExerciseDetails(

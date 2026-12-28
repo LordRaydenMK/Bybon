@@ -84,11 +84,20 @@ sealed class WorkoutOverviewAction {
     data object OnDiscardDraft : WorkoutOverviewAction()
     data object OnStartWorkout : WorkoutOverviewAction()
     data object OnAddExercise : WorkoutOverviewAction()
+    data class OnReplaceExercise(
+        val exercise: WorkoutExercise,
+    ) : WorkoutOverviewAction()
     data class OnExercisePicked(
         val exerciseId: String,
+        val replaceExerciseId: String? = null,
     ) : WorkoutOverviewAction()
     data class OnExerciseAdded(
         val exercise: ExerciseDefinition,
+        val previous: WorkoutExercise? = null,
+    ) : WorkoutOverviewAction()
+    data class OnExerciseReplaced(
+        val exerciseId: String,
+        val replacement: ExerciseDefinition,
         val previous: WorkoutExercise? = null,
     ) : WorkoutOverviewAction()
     data class OnMoveExerciseUp(
@@ -126,6 +135,7 @@ sealed class WorkoutOverviewEffect {
     data object NavigateBack : WorkoutOverviewEffect()
     data class OpenExerciseLibrary(
         val existingExerciseIds: List<String>,
+        val replaceExerciseId: String? = null,
     ) : WorkoutOverviewEffect()
     data class OpenExerciseDetails(
         val exerciseId: String,
