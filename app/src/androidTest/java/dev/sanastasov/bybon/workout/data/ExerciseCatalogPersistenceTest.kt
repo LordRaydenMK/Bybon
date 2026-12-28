@@ -9,6 +9,7 @@ import dev.sanastasov.bybon.data.OpenSessionIndexCallback
 import dev.sanastasov.bybon.workout.domain.BodyPart
 import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
+import dev.sanastasov.bybon.workout.domain.ExerciseSource as DomainExerciseSource
 import dev.sanastasov.bybon.workout.domain.Mechanic
 import dev.sanastasov.bybon.workout.domain.catalogExercises
 import dev.sanastasov.bybon.workout.domain.repdbCatalogCommit
@@ -78,7 +79,7 @@ class ExerciseCatalogPersistenceTest {
 
         assert(imported.exercises == listOf(crunch))
         val stored = repository.exercises().first()
-        assert(stored.last() == crunch)
+        assert(stored.last() == crunch.copy(source = DomainExerciseSource.Import))
         assert(stored.single { it.id == bench.id } == bench)
         val entities = dao.observeAll("", "").first()
         assert(entities.single { it.id == crunch.id }.source == ExerciseSource.IMPORT)
@@ -96,7 +97,7 @@ class ExerciseCatalogPersistenceTest {
         )
         val afterRefresh = refreshed.exercises().first()
         assert(afterRefresh.single { it.id == bench.id }.name == "Updated Bench")
-        assert(afterRefresh.single { it.id == crunch.id } == crunch)
+        assert(afterRefresh.single { it.id == crunch.id } == crunch.copy(source = DomainExerciseSource.Import))
         assert(dao.catalogCommit() == "next-commit")
     }
 }

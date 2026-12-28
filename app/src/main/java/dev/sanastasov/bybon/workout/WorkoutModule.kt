@@ -24,6 +24,7 @@ interface WorkoutModule : DbModule {
                 workoutPlanDao = db.workoutPlanDao(),
                 workoutSessionDao = db.workoutSessionDao(),
                 weightDao = db.weightEntryDao(),
+                exerciseSyncDao = db.exerciseSyncDao(),
             ).also { repository = it }
             val alarms = appContext.getSystemService<AlarmManager>()
                 ?: error("Failed to get AlarmManager")

@@ -38,6 +38,10 @@ class ExerciseMappingTest {
         val entity = definition.toEntity(source = ExerciseSource.SHIPPED)
 
         assert(entity.toDefinition() == definition)
+        assert(
+            entity.toDefinition().source ==
+                dev.sanastasov.bybon.workout.domain.ExerciseSource.Shipped,
+        )
         assert(entity.bodyPart == "Chest")
         assert(entity.equipment == "Barbell")
         assert(entity.mechanic == "Compound")
@@ -63,6 +67,7 @@ class ExerciseMappingTest {
             instructions = null,
             tips = null,
             images = ExerciseImages.Main("https://example.test/plank-main.webp".toHttpUrl()),
+            source = dev.sanastasov.bybon.workout.domain.ExerciseSource.Import,
         )
 
         val entity = definition.toEntity(source = ExerciseSource.IMPORT, isArchived = true)

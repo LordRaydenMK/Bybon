@@ -62,6 +62,7 @@ class WorkoutsRepositoryImpl internal constructor(
     private val catalog: List<ExerciseDefinition> = catalogExercises,
     private val repdbCommit: String = repdbCatalogCommit,
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val exerciseSyncDao: ExerciseSyncDao? = null,
 ) : WorkoutsRepository {
 
     private val seedLock = Mutex()
@@ -321,6 +322,14 @@ class WorkoutsRepositoryImpl internal constructor(
                 planExercises = addedPlans.flatMap { it.toExerciseEntities() },
                 sessions = addedSessions.map { it.toWrite(sessionId = 0) },
             )
+            addedExercises.forEach { exercise ->
+                exerciseSyncDao?.upsertOp(
+                    ExerciseSyncOpEntity(
+                        exerciseId = exercise.id,
+                        kind = ExerciseSyncOpEntity.UPSERT,
+                    ),
+                )
+            }
             ImportHistoryResult(
                 plans = addedPlans,
                 sessions = addedSessions,

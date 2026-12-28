@@ -6,6 +6,7 @@ import dev.sanastasov.bybon.workout.domain.BodyPart
 import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
 import dev.sanastasov.bybon.workout.domain.ExerciseSet
+import dev.sanastasov.bybon.workout.domain.ExerciseSource
 import dev.sanastasov.bybon.workout.domain.LoggedLoad
 import dev.sanastasov.bybon.workout.domain.Mechanic
 import dev.sanastasov.bybon.workout.domain.PlanedExercise
@@ -638,6 +639,7 @@ private fun resolveExercise(
         equipment = mapped?.equipment ?: inferred.equipment,
         mechanic = mapped?.mechanic,
         equipmentSlug = mapped?.equipmentSlug ?: inferred.slug,
+        source = ExerciseSource.Import,
     )
 }
 

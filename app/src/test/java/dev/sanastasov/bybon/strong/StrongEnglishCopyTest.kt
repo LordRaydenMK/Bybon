@@ -34,5 +34,6 @@ class StrongEnglishCopyTest {
         assert(imported.instructions == null)
         assert(imported.tips == null)
         assert(imported.images == null)
+        assert(imported.source == dev.sanastasov.bybon.workout.domain.ExerciseSource.Import)
     }
 }

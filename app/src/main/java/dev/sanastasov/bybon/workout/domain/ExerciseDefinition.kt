@@ -26,7 +26,13 @@ data class ExerciseDefinition(
     val tips: List<String>? = null,
     // Null on Bybon-only and Strong-created rows. They are not in the RepDB image set.
     val images: ExerciseImages? = null,
-)
+    val source: ExerciseSource = ExerciseSource.Shipped,
+) {
+    init {
+        require(id.isNotBlank()) { "Exercise id is blank" }
+        require(name.isNotBlank()) { "Exercise name is blank" }
+    }
+}
 
 val ExerciseDefinition.defaultRest: Duration
     get() = mechanic?.defaultRest ?: 90.seconds

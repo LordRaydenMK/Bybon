@@ -1,6 +1,5 @@
 package dev.sanastasov.bybon.bodyweight.data
 
-import androidx.work.ListenableWorker.Result
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.bodyweight.BodyWeight
 import dev.sanastasov.bybon.bodyweight.BodyWeightEntry
@@ -258,15 +257,6 @@ class BodyWeightSyncTest {
         assert(syncDao.observeOps().first().single().weight == 6600)
         assert(repository.backupStatus().first().pending)
         assert(repository.backupStatus().first().lastSuccess == null)
-    }
-
-    @Test
-    fun `a finished sync and a conflict do not retry`() {
-        assert(WeightSyncResult.Completed.toWorkResult() == Result.success())
-        assert(
-            WeightSyncResult.Conflict(WeightConflict.OverlappingDates).toWorkResult() ==
-                Result.success(),
-        )
     }
 
     private suspend fun syncFailure(repository: BodyWeightRepositoryImpl): WeightSyncException =

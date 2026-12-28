@@ -211,6 +211,7 @@ class StrongCsvRowTest {
         assert(crunch.bodyPart == BodyPart.Core)
         assert(crunch.equipment == Equipment.Machine)
         assert(crunch.equipmentSlug == "ab_crunch_machine")
+        assert(crunch.source == dev.sanastasov.bybon.workout.domain.ExerciseSource.Import)
         val imported = result.sessionHistory.single().exercises.last()
         assert(imported.id == "crunch-machine")
         assert(imported.restAfterWorkSet == 60.seconds)
