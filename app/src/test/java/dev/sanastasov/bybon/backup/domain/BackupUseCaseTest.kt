@@ -1,10 +1,6 @@
-package dev.sanastasov.bybon.backup.data
+package dev.sanastasov.bybon.backup.domain
 
 import dev.sanastasov.bybon.account.domain.UserId
-import dev.sanastasov.bybon.backup.domain.BackupCommand
-import dev.sanastasov.bybon.backup.domain.BackupScope
-import dev.sanastasov.bybon.backup.domain.BackupSliceOutcome
-import dev.sanastasov.bybon.backup.domain.BackupStart
 import dev.sanastasov.bybon.bodyweight.FakeBodyWeightRepository
 import dev.sanastasov.bybon.workout.domain.ExerciseBackupRepository
 import dev.sanastasov.bybon.workout.domain.ExerciseBackupStatus
@@ -15,30 +11,30 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-class BackupRepositoryImplTest {
+class BackupUseCaseTest {
 
     @Test
-    fun `a full run syncs weights then exercises`() = runTest {
-        val weights = FakeBodyWeightRepository()
+    fun `a full run syncs body weight then exercises`() = runTest {
+        val bodyWeight = FakeBodyWeightRepository()
         val exercises = FakeExerciseBackupRepository()
-        val backup = BackupRepositoryImpl(weights, exercises)
+        val backup = BackupUseCase(bodyWeight, exercises)
 
         val result = backup.sync(
             BackupCommand(UserId("uid"), BackupStart.SignIn, BackupScope.Full),
         )
 
-        assert(result.weights is BackupSliceOutcome.Weights)
+        assert(result.bodyWeight is BackupSliceOutcome.BodyWeight)
         assert(result.exercises is BackupSliceOutcome.Exercises)
-        assert(weights.syncs.size == 1)
+        assert(bodyWeight.syncs.size == 1)
         assert(exercises.syncs.size == 1)
     }
 
     @Test
-    fun `a weights-only run skips exercises`() = runTest {
+    fun `a body-weight-only run skips exercises`() = runTest {
         val exercises = FakeExerciseBackupRepository()
-        val backup = BackupRepositoryImpl(FakeBodyWeightRepository(), exercises)
+        val backup = BackupUseCase(FakeBodyWeightRepository(), exercises)
 
-        backup.sync(BackupCommand(UserId("uid"), BackupStart.Incremental, BackupScope.Weights))
+        backup.sync(BackupCommand(UserId("uid"), BackupStart.Incremental, BackupScope.BodyWeight))
 
         assert(exercises.syncs.isEmpty())
     }

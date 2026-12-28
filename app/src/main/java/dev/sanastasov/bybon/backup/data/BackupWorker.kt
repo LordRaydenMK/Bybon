@@ -7,9 +7,9 @@ import androidx.work.WorkerParameters
 import dev.sanastasov.bybon.account.domain.UserId
 import dev.sanastasov.bybon.backup.domain.BackupCommand
 import dev.sanastasov.bybon.backup.domain.BackupNotifier
-import dev.sanastasov.bybon.backup.domain.BackupRepository
 import dev.sanastasov.bybon.backup.domain.BackupScope
 import dev.sanastasov.bybon.backup.domain.BackupStart
+import dev.sanastasov.bybon.backup.domain.BackupUseCase
 import dev.sanastasov.bybon.mainModule
 
 internal const val BACKUP_WORK = "backup"
@@ -22,8 +22,8 @@ class BackupWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
 
-    private val backupRepository: BackupRepository =
-        applicationContext.mainModule.backupRepository
+    private val backupUseCase: BackupUseCase =
+        applicationContext.mainModule.backupUseCase
 
     private val backupNotifier: BackupNotifier =
         applicationContext.mainModule.backupNotifier
@@ -40,11 +40,11 @@ class BackupWorker(
                 "Signed-in user is missing"
             },
         )
-        val result = backupRepository.sync(BackupCommand(uid, start, scope))
-        val weightIssue = result.weightIssue
+        val result = backupUseCase.sync(BackupCommand(uid, start, scope))
+        val bodyWeightIssue = result.bodyWeightIssue
         when {
-            result.weightFailed -> backupNotifier.showFailure()
-            weightIssue != null -> backupNotifier.show(weightIssue)
+            result.bodyWeightFailed -> backupNotifier.showFailure()
+            bodyWeightIssue != null -> backupNotifier.show(bodyWeightIssue)
             !result.retry -> backupNotifier.cancel()
         }
         return if (result.retry) Result.retry() else Result.success()

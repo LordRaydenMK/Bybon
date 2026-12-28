@@ -106,6 +106,6 @@ class WeightInputViewModel(
 
     private suspend fun requestSync() {
         val uid = accountAuth.user().first()?.uid ?: return
-        backupScheduler.request(uid, BackupStart.Incremental, BackupScope.Weights)
+        backupScheduler.request(uid, BackupStart.Incremental, BackupScope.BodyWeight)
     }
 }

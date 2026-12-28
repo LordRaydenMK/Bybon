@@ -31,7 +31,7 @@ class WeightInputViewModelTest {
         assert(weights.entries().first().single().date == date)
         assert(
             scheduler.requests.single() ==
-                Triple(UserId("uid"), BackupStart.Incremental, BackupScope.Weights),
+                Triple(UserId("uid"), BackupStart.Incremental, BackupScope.BodyWeight),
         )
     }
 
@@ -49,7 +49,7 @@ class WeightInputViewModelTest {
         assert(weights.entries().first().isEmpty())
         assert(
             scheduler.requests.single() ==
-                Triple(UserId("uid"), BackupStart.Incremental, BackupScope.Weights),
+                Triple(UserId("uid"), BackupStart.Incremental, BackupScope.BodyWeight),
         )
     }
 

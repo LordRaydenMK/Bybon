@@ -1,9 +1,8 @@
 package dev.sanastasov.bybon.backup
 
-import dev.sanastasov.bybon.backup.data.BackupRepositoryImpl
 import dev.sanastasov.bybon.backup.domain.BackupNotifier
-import dev.sanastasov.bybon.backup.domain.BackupRepository
 import dev.sanastasov.bybon.backup.domain.BackupScheduler
+import dev.sanastasov.bybon.backup.domain.BackupUseCase
 import dev.sanastasov.bybon.bodyweight.domain.BodyWeightRepository
 import dev.sanastasov.bybon.data.DbModule
 import dev.sanastasov.bybon.workout.data.ExerciseBackupRepositoryImpl
@@ -14,7 +13,7 @@ import kotlinx.coroutines.flow.first
 
 interface BackupModule : DbModule {
 
-    val backupRepository: BackupRepository
+    val backupUseCase: BackupUseCase
 
     val backupScheduler: BackupScheduler
 
@@ -41,8 +40,8 @@ interface BackupModule : DbModule {
                     cloud = exerciseCloud,
                     seedCatalog = { workouts.exercises().first() },
                 )
-            override val backupRepository: BackupRepository = BackupRepositoryImpl(
-                weights = weights,
+            override val backupUseCase: BackupUseCase = BackupUseCase(
+                bodyWeight = weights,
                 exercises = exerciseBackupRepository,
             )
         }

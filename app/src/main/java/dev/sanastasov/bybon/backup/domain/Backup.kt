@@ -9,7 +9,7 @@ import dev.sanastasov.bybon.workout.domain.ExerciseSyncResult
 
 enum class BackupStart { SignIn, Incremental }
 
-enum class BackupScope { Full, Weights }
+enum class BackupScope { Full, BodyWeight }
 
 data class BackupCommand(
     val uid: UserId,
@@ -20,7 +20,7 @@ data class BackupCommand(
 sealed interface BackupSliceOutcome {
     data object Skipped : BackupSliceOutcome
 
-    data class Weights(
+    data class BodyWeight(
         val result: WeightSyncResult,
     ) : BackupSliceOutcome
 
@@ -28,7 +28,7 @@ sealed interface BackupSliceOutcome {
         val result: ExerciseSyncResult,
     ) : BackupSliceOutcome
 
-    data class WeightFailure(
+    data class BodyWeightFailure(
         val failure: WeightSyncException,
     ) : BackupSliceOutcome
 
@@ -38,15 +38,15 @@ sealed interface BackupSliceOutcome {
 }
 
 data class BackupRunResult(
-    val weights: BackupSliceOutcome,
+    val bodyWeight: BackupSliceOutcome,
     val exercises: BackupSliceOutcome,
 ) {
     val retry: Boolean
-        get() = weights is BackupSliceOutcome.WeightFailure ||
+        get() = bodyWeight is BackupSliceOutcome.BodyWeightFailure ||
             exercises is BackupSliceOutcome.ExerciseFailure
 
-    val weightIssue: WeightSyncIssue?
-        get() = (weights as? BackupSliceOutcome.Weights)
+    val bodyWeightIssue: WeightSyncIssue?
+        get() = (bodyWeight as? BackupSliceOutcome.BodyWeight)
             ?.result
             ?.let { result ->
                 (result as? WeightSyncResult.Conflict)?.let {
@@ -54,6 +54,6 @@ data class BackupRunResult(
                 }
             }
 
-    val weightFailed: Boolean
-        get() = weights is BackupSliceOutcome.WeightFailure
+    val bodyWeightFailed: Boolean
+        get() = bodyWeight is BackupSliceOutcome.BodyWeightFailure
 }
