@@ -13,6 +13,7 @@ import dev.sanastasov.bybon.workout.domain.removeExercise
 import dev.sanastasov.bybon.workout.domain.removeLastWarmupSet
 import dev.sanastasov.bybon.workout.domain.removeLastWorkSet
 import dev.sanastasov.bybon.workout.domain.rename
+import dev.sanastasov.bybon.workout.domain.replaceExercise
 import dev.sanastasov.bybon.workout.domain.requireExercise
 import dev.sanastasov.bybon.workout.domain.withNote
 import kotlinx.coroutines.CoroutineScope
@@ -72,19 +73,36 @@ class EditPlanViewModel(
                 is EditPlanAction.OnMoveExerciseDown ->
                     repository.updatePlan(planId) { it.moveExerciseDown(action.exerciseId) }
 
-                EditPlanAction.OnAddExercise -> {
-                    val plan = checkNotNull(
-                        repository.workoutPlans(planId = planId).first().firstOrNull(),
-                    ) { "Plan $planId is not in the repository" }
-                    _effects.trySend(
-                        EditPlanEffect.OpenExerciseLibrary(plan.sets.map { it.exercise.id }),
-                    )
-                }
+                EditPlanAction.OnAddExercise -> openExerciseLibrary()
 
-                is EditPlanAction.OnExercisePicked -> {
-                    val exercise = repository.requireExercise(action.exerciseId)
-                    repository.updatePlan(planId) { it.addExercise(exercise) }
-                }
+                is EditPlanAction.OnReplaceExercise ->
+                    openExerciseLibrary(replaceExerciseId = action.exerciseId)
+
+                is EditPlanAction.OnExercisePicked -> applyPickedExercise(action)
+            }
+        }
+    }
+
+    private suspend fun openExerciseLibrary(replaceExerciseId: String? = null) {
+        val plan = checkNotNull(
+            repository.workoutPlans(planId = planId).first().firstOrNull(),
+        ) { "Plan $planId is not in the repository" }
+        _effects.trySend(
+            EditPlanEffect.OpenExerciseLibrary(
+                existingExerciseIds = plan.sets.map { it.exercise.id },
+                replaceExerciseId = replaceExerciseId,
+            ),
+        )
+    }
+
+    private suspend fun applyPickedExercise(action: EditPlanAction.OnExercisePicked) {
+        val exercise = repository.requireExercise(action.exerciseId)
+        val replaceExerciseId = action.replaceExerciseId
+        repository.updatePlan(planId) { plan ->
+            if (replaceExerciseId != null) {
+                plan.replaceExercise(replaceExerciseId, exercise)
+            } else {
+                plan.addExercise(exercise)
             }
         }
     }

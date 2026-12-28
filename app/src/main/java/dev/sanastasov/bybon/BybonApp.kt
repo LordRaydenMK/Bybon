@@ -90,8 +90,13 @@ fun MainModule.BybonApp(
                             backStack.removeLastOrNull()
                             backStack.add(Screen.WorkoutSession(key.planId, start))
                         },
-                        onNavigateToExerciseLibrary = { existingExerciseIds ->
-                            backStack.add(Screen.ExerciseLibrary(existingExerciseIds))
+                        onNavigateToExerciseLibrary = { existingExerciseIds, replaceExerciseId ->
+                            backStack.add(
+                                Screen.ExerciseLibrary(
+                                    existingExerciseIds,
+                                    replaceExerciseId = replaceExerciseId,
+                                ),
+                            )
                         },
                         onNavigateToExerciseDetails = { exerciseId ->
                             backStack.add(Screen.ExerciseDetails(exerciseId))
@@ -103,8 +108,13 @@ fun MainModule.BybonApp(
                     EditPlanScreen(
                         planId = key.planId,
                         onNavigateBack = { backStack.removeLastOrNull() },
-                        onNavigateToExerciseLibrary = { existingExerciseIds ->
-                            backStack.add(Screen.ExerciseLibrary(existingExerciseIds))
+                        onNavigateToExerciseLibrary = { existingExerciseIds, replaceExerciseId ->
+                            backStack.add(
+                                Screen.ExerciseLibrary(
+                                    existingExerciseIds,
+                                    replaceExerciseId = replaceExerciseId,
+                                ),
+                            )
                         },
                     )
                 }
@@ -158,8 +168,13 @@ fun MainModule.BybonApp(
                             backStack.removeLastOrNull()
                             backStack.add(Screen.WorkoutSummary(sessionId))
                         },
-                        onNavigateToExerciseLibrary = { existingExerciseIds ->
-                            backStack.add(Screen.ExerciseLibrary(existingExerciseIds))
+                        onNavigateToExerciseLibrary = { existingExerciseIds, replaceExerciseId ->
+                            backStack.add(
+                                Screen.ExerciseLibrary(
+                                    existingExerciseIds,
+                                    replaceExerciseId = replaceExerciseId,
+                                ),
+                            )
                         },
                         onNavigateToExerciseDetails = { exerciseId ->
                             backStack.add(Screen.ExerciseDetails(exerciseId))

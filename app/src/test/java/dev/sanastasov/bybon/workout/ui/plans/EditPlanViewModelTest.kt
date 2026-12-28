@@ -241,6 +241,53 @@ class EditPlanViewModelTest {
     }
 
     @Test
+    fun `replace exercise opens the library with existing ids and the target id`() = runTest {
+        val viewModel = EditPlanViewModel(
+            fullBodyA.id,
+            FakeWorkoutsRepository(initialPlans = listOf(fullBodyA)),
+            backgroundScope,
+        )
+
+        viewModel.onAction(EditPlanAction.OnReplaceExercise("bench-press"))
+
+        assert(
+            viewModel.effects.first() == EditPlanEffect.OpenExerciseLibrary(
+                existingExerciseIds = fullBodyA.sets.map { it.exercise.id },
+                replaceExerciseId = "bench-press",
+            ),
+        )
+    }
+
+    @Test
+    fun `picked replacement swaps the plan slot in place and persists`() = runTest {
+        val repository = FakeWorkoutsRepository(
+            initialPlans = listOf(fullBodyA),
+            initialExercises = catalogExercises,
+        )
+        val viewModel = EditPlanViewModel(fullBodyA.id, repository, backgroundScope)
+        viewModel.uiState.first { it != null }
+        val original = fullBodyA.sets.first()
+
+        viewModel.onAction(
+            EditPlanAction.OnExercisePicked("incline-db-curl", replaceExerciseId = "bench-press"),
+        )
+
+        val updated = viewModel.uiState.first { plan ->
+            plan?.sets?.first()?.exercise?.id == "incline-db-curl"
+        }!!
+        val replaced = updated.sets.first()
+        assert(replaced.exercise == catalogExercise("incline-db-curl"))
+        assert(replaced.sets == original.sets)
+        assert(replaced.warmupSets == original.warmupSets)
+        assert(replaced.repRange == original.repRange)
+        assert(replaced.restAfterWorkSet == original.restAfterWorkSet)
+        assert(updated.sets.drop(1) == fullBodyA.sets.drop(1))
+        assert(updated.sets.none { it.exercise.id == "bench-press" })
+        val persisted = repository.workoutPlans().first().single().sets.first()
+        assert(persisted.exercise.id == "incline-db-curl")
+    }
+
+    @Test
     fun `picked exercise is added to the plan`() = runTest {
         val repository = FakeWorkoutsRepository(
             initialPlans = listOf(fullBodyA),

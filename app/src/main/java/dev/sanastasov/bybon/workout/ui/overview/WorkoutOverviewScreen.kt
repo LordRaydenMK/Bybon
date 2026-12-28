@@ -73,7 +73,7 @@ fun WorkoutModule.WorkoutOverviewScreen(
     planId: WorkoutPlanId,
     onBack: () -> Unit,
     onStartSession: (StartMode) -> Unit,
-    onNavigateToExerciseLibrary: (List<String>) -> Unit,
+    onNavigateToExerciseLibrary: (List<String>, String?) -> Unit,
     onNavigateToExerciseDetails: (String) -> Unit,
 ) {
     val viewModel = retain {
@@ -83,7 +83,9 @@ fun WorkoutModule.WorkoutOverviewScreen(
     val resultBus = LocalResultEventBus.current
     ResultEffect<ExerciseLibraryResult>(resultKey = EXERCISE_LIBRARY_RESULT_KEY) { result ->
         resultBus.removeResult(resultKey = EXERCISE_LIBRARY_RESULT_KEY)
-        viewModel.onAction(WorkoutOverviewAction.OnExercisePicked(result.exerciseId))
+        viewModel.onAction(
+            WorkoutOverviewAction.OnExercisePicked(result.exerciseId, result.replaceExerciseId),
+        )
     }
     viewModel.effects.collectEffectWithLifecycle { effect ->
         when (effect) {
@@ -92,7 +94,7 @@ fun WorkoutModule.WorkoutOverviewScreen(
             WorkoutOverviewEffect.NavigateBack -> onBack()
 
             is WorkoutOverviewEffect.OpenExerciseLibrary ->
-                onNavigateToExerciseLibrary(effect.existingExerciseIds)
+                onNavigateToExerciseLibrary(effect.existingExerciseIds, effect.replaceExerciseId)
 
             is WorkoutOverviewEffect.OpenExerciseDetails ->
                 onNavigateToExerciseDetails(effect.exerciseId)
@@ -139,6 +141,7 @@ internal fun OverviewScreenContent(
                     OverviewExerciseCard(
                         exercise,
                         session.exerciseOverflow(index, onAction),
+                        canRemoveExercise = session.exercises.size > 1,
                         onAction,
                     )
                 }
@@ -262,6 +265,7 @@ private fun OverviewHeader(
 private fun LazyItemScope.OverviewExerciseCard(
     exercise: WorkoutExercise,
     overflow: ExerciseOverflow?,
+    canRemoveExercise: Boolean,
     onAction: (WorkoutOverviewAction) -> Unit,
 ) {
     Card(
@@ -274,10 +278,13 @@ private fun LazyItemScope.OverviewExerciseCard(
             mode = ExerciseCardMode.Overview,
             onEvent = { event -> onAction(event.toOverviewAction(exercise)) },
             overflow = overflow,
-            onRemoveExercise = if (overflow == null) {
-                null
-            } else {
+            onRemoveExercise = if (canRemoveExercise) {
                 { onAction(WorkoutOverviewAction.OnRemoveExercise(exercise)) }
+            } else {
+                null
+            },
+            onReplaceExercise = {
+                onAction(WorkoutOverviewAction.OnReplaceExercise(exercise))
             },
             onTitleClick = {
                 onAction(WorkoutOverviewAction.OnOpenExerciseDetails(exercise.id))

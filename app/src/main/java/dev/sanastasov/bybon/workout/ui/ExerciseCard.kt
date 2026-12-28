@@ -48,6 +48,7 @@ fun ExerciseCard(
     modifier: Modifier = Modifier,
     overflow: ExerciseOverflow? = null,
     onRemoveExercise: (() -> Unit)? = null,
+    onReplaceExercise: (() -> Unit)? = null,
     onTitleClick: (() -> Unit)? = null,
 ) {
     val scrollable = if (mode == ExerciseCardMode.Session) {
@@ -61,7 +62,14 @@ fun ExerciseCard(
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        ExerciseCardHeader(exercise, overflow, onRemoveExercise, onEvent, onTitleClick)
+        ExerciseCardHeader(
+            exercise,
+            overflow,
+            onRemoveExercise,
+            onReplaceExercise,
+            onEvent,
+            onTitleClick,
+        )
         SetColumnsHeader(
             canResetAll = exercise.hasPreviousPerformance,
             onResetAllSets = { onEvent(ExerciseCardEvent.OnResetAllSets) },
@@ -103,6 +111,7 @@ private fun ExerciseCardHeader(
     exercise: WorkoutExercise,
     overflow: ExerciseOverflow?,
     onRemoveExercise: (() -> Unit)?,
+    onReplaceExercise: (() -> Unit)?,
     onEvent: (ExerciseCardEvent) -> Unit,
     onTitleClick: (() -> Unit)?,
 ) {
@@ -138,7 +147,13 @@ private fun ExerciseCardHeader(
                     style = MaterialTheme.typography.headlineSmall,
                 )
             }
-            ExerciseCardOverflow(exercise, overflow, onRemoveExercise, onEvent)
+            ExerciseCardOverflow(
+                exercise,
+                overflow,
+                onRemoveExercise,
+                onReplaceExercise,
+                onEvent,
+            )
         }
     }
 }
@@ -148,11 +163,12 @@ private fun ExerciseCardOverflow(
     exercise: WorkoutExercise,
     overflow: ExerciseOverflow?,
     onRemoveExercise: (() -> Unit)?,
+    onReplaceExercise: (() -> Unit)?,
     onEvent: (ExerciseCardEvent) -> Unit,
 ) {
     val canRemoveWarmup = exercise.warmupSets != null
     val canSwitchLoadSign = exercise.exerciseDefinition.equipment?.usesBodyWeightLoad == true
-    val canEditExercise = overflow != null || onRemoveExercise != null
+    val canEditExercise = overflow != null || onRemoveExercise != null || onReplaceExercise != null
     val hasWarmupOrSign = canRemoveWarmup || canSwitchLoadSign
     if (!canEditExercise && !hasWarmupOrSign) {
         return
@@ -182,6 +198,15 @@ private fun ExerciseCardOverflow(
                 },
                 modifier = Modifier.clearAndSetSemantics {
                     contentDescription = "Remove last warmup set for $name"
+                },
+            )
+        }
+        if (onReplaceExercise != null) {
+            DropdownMenuItem(
+                text = { Text("Replace Exercise") },
+                onClick = {
+                    dismiss()
+                    onReplaceExercise()
                 },
             )
         }

@@ -19,6 +19,7 @@ import dev.sanastasov.bybon.workout.domain.moveExerciseUp
 import dev.sanastasov.bybon.workout.domain.removeExercise
 import dev.sanastasov.bybon.workout.domain.removeLastSet
 import dev.sanastasov.bybon.workout.domain.removeLastWarmupSet
+import dev.sanastasov.bybon.workout.domain.replaceExercise
 import dev.sanastasov.bybon.workout.domain.requireExercise
 import dev.sanastasov.bybon.workout.domain.resetExerciseToPrevious
 import dev.sanastasov.bybon.workout.domain.resetSetToPrevious
@@ -101,24 +102,21 @@ class WorkoutOverviewViewModel(
                 _effects.trySend(WorkoutOverviewEffect.NavigateToSession(mode))
             }
 
-            WorkoutOverviewAction.OnAddExercise -> {
-                val session = requireOverviewState().session
-                _effects.trySend(
-                    WorkoutOverviewEffect.OpenExerciseLibrary(session.exercises.map { it.id }),
+            WorkoutOverviewAction.OnAddExercise ->
+                openExerciseLibrary(requireOverviewState().session, _effects)
+
+            is WorkoutOverviewAction.OnReplaceExercise ->
+                openExerciseLibrary(
+                    requireOverviewState().session,
+                    _effects,
+                    replaceExerciseId = action.exercise.id,
                 )
-            }
 
             is WorkoutOverviewAction.OnOpenExerciseDetails ->
                 _effects.trySend(WorkoutOverviewEffect.OpenExerciseDetails(action.exerciseId))
 
             is WorkoutOverviewAction.OnExercisePicked -> coroutineScope.launch {
-                val exercise = repository.requireExercise(action.exerciseId)
-                uiState.filterNotNull().first()
-                val previous = repository
-                    .workoutSessions(state = WorkoutState.Kind.Completed)
-                    .first()
-                    .latestCompletedExercise(action.exerciseId)
-                emitAction(WorkoutOverviewAction.OnExerciseAdded(exercise, previous))
+                applyPickedExercise(action, repository, uiState, ::emitAction)
             }
 
             is WorkoutOverviewAction.OnRemoveExercise -> {
@@ -185,6 +183,9 @@ class WorkoutOverviewViewModel(
     ): WorkoutSession? = when (action) {
         is WorkoutOverviewAction.OnExerciseAdded ->
             session.addExercise(action.exercise, action.previous)
+
+        is WorkoutOverviewAction.OnExerciseReplaced ->
+            session.replaceExercise(action.exerciseId, action.replacement, action.previous)
 
         is WorkoutOverviewAction.OnRemoveExercise -> session.removeExercise(action.exercise.id)
 
@@ -281,4 +282,43 @@ private fun WorkoutOverviewAction.rematchPrevious(): Boolean = when (this) {
     -> true
 
     else -> false
+}
+
+private fun openExerciseLibrary(
+    session: WorkoutSession,
+    effects: Channel<WorkoutOverviewEffect>,
+    replaceExerciseId: String? = null,
+) {
+    effects.trySend(
+        WorkoutOverviewEffect.OpenExerciseLibrary(
+            existingExerciseIds = session.exercises.map { it.id },
+            replaceExerciseId = replaceExerciseId,
+        ),
+    )
+}
+
+private suspend fun applyPickedExercise(
+    action: WorkoutOverviewAction.OnExercisePicked,
+    repository: WorkoutsRepository,
+    uiState: StateFlow<WorkoutOverviewUiState?>,
+    emitAction: (WorkoutOverviewAction) -> Unit,
+) {
+    val exercise = repository.requireExercise(action.exerciseId)
+    uiState.filterNotNull().first()
+    val previous = repository
+        .workoutSessions(state = WorkoutState.Kind.Completed)
+        .first()
+        .latestCompletedExercise(action.exerciseId)
+    val replaceExerciseId = action.replaceExerciseId
+    if (replaceExerciseId != null) {
+        emitAction(
+            WorkoutOverviewAction.OnExerciseReplaced(
+                exerciseId = replaceExerciseId,
+                replacement = exercise,
+                previous = previous,
+            ),
+        )
+    } else {
+        emitAction(WorkoutOverviewAction.OnExerciseAdded(exercise, previous))
+    }
 }

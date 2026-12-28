@@ -21,6 +21,7 @@ import dev.sanastasov.bybon.workout.domain.moveExercise
 import dev.sanastasov.bybon.workout.domain.removeExercise
 import dev.sanastasov.bybon.workout.domain.removeLastSet
 import dev.sanastasov.bybon.workout.domain.removeLastWarmupSet
+import dev.sanastasov.bybon.workout.domain.replaceExercise
 import dev.sanastasov.bybon.workout.domain.requireExercise
 import dev.sanastasov.bybon.workout.domain.resetExerciseToPrevious
 import dev.sanastasov.bybon.workout.domain.resetSetToPrevious
@@ -100,15 +101,17 @@ class WorkoutSessionViewModel(
         }
 
         WorkoutSessionAction.OnAddExercise -> {
-            val session = checkNotNull(active.uiState.value) { "No active session" }
-            _effects.trySend(
-                WorkoutSessionEffect.OpenExerciseLibrary(session.exercises.map { it.id }),
-            )
+            openExerciseLibrary()
+            null
+        }
+
+        is WorkoutSessionAction.OnReplaceExercise -> {
+            openExerciseLibrary(replaceExerciseId = action.exercise.id)
             null
         }
 
         is WorkoutSessionAction.OnExercisePicked -> {
-            addPickedExercise(action.exerciseId)
+            applyPickedExercise(action)
             null
         }
 
@@ -135,12 +138,28 @@ class WorkoutSessionViewModel(
         }
     }
 
-    private suspend fun addPickedExercise(exerciseId: String) {
-        val exercise = repository.requireExercise(exerciseId)
-        val previous = repository.workoutSessions(state = WorkoutState.Kind.Completed).first()
-            .latestCompletedExercise(exerciseId)
+    private fun openExerciseLibrary(replaceExerciseId: String? = null) {
         val session = checkNotNull(active.uiState.value) { "No active session" }
-        active.publish(session.addExercise(exercise, previous))
+        _effects.trySend(
+            WorkoutSessionEffect.OpenExerciseLibrary(
+                existingExerciseIds = session.exercises.map { it.id },
+                replaceExerciseId = replaceExerciseId,
+            ),
+        )
+    }
+
+    private suspend fun applyPickedExercise(action: WorkoutSessionAction.OnExercisePicked) {
+        val exercise = repository.requireExercise(action.exerciseId)
+        val previous = repository.workoutSessions(state = WorkoutState.Kind.Completed).first()
+            .latestCompletedExercise(action.exerciseId)
+        val session = checkNotNull(active.uiState.value) { "No active session" }
+        val replaceExerciseId = action.replaceExerciseId
+        val updated = if (replaceExerciseId != null) {
+            session.replaceExercise(replaceExerciseId, exercise, previous)
+        } else {
+            session.addExercise(exercise, previous)
+        }
+        active.publish(updated)
     }
 
     private suspend fun removeSessionExercise(

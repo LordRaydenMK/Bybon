@@ -60,6 +60,84 @@ class WorkoutSessionViewModelExerciseEditingTest {
     }
 
     @Test
+    fun `replace exercise opens the library with session ids and the target id`() = runTest {
+        val repository = FakeWorkoutsRepository(initialPlans = listOf(fullBodyA))
+        val viewModel = sessionViewModel(fullBodyA.id, repository, backgroundScope)
+
+        viewModel.effects.test {
+            val session = viewModel.uiState.first { it != null }!!
+            viewModel.onAction(
+                WorkoutSessionAction.OnReplaceExercise(session.exercises.first()),
+            )
+            assert(
+                awaitItem() == WorkoutSessionEffect.OpenExerciseLibrary(
+                    existingExerciseIds = session.exercises.map { it.id },
+                    replaceExerciseId = "bench-press",
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `picked replacement swaps the session slot in place and persists`() = runTest {
+        val repository = FakeWorkoutsRepository(
+            initialPlans = listOf(fullBodyA),
+            initialExercises = catalogExercises,
+        )
+        val viewModel = sessionViewModel(fullBodyA.id, repository, backgroundScope)
+
+        viewModel.uiState.test {
+            assert(awaitItem() == null)
+            val session = awaitItem()!!
+            val original = session.exercises.first()
+            viewModel.onAction(
+                WorkoutSessionAction.OnExercisePicked(
+                    "incline-db-curl",
+                    replaceExerciseId = "bench-press",
+                ),
+            )
+            val updated = awaitItem()!!
+            val replaced = updated.exercises.first()
+            assert(replaced.id == "incline-db-curl")
+            assert(replaced.sets.size == original.sets.size)
+            assert(replaced.warmupSets?.size == original.warmupSets?.size)
+            assert(replaced.repRange == original.repRange)
+            assert(updated.exercises.drop(1) == session.exercises.drop(1))
+            assert(updated.exercises.none { it.id == "bench-press" })
+            assert(replaced.warmupSets!!.first().setState == SetState.InProgress)
+            assert(repository.workoutPlans().first() == listOf(fullBodyA))
+        }
+        val stored = repository.workoutSessions().first { sessions ->
+            sessions.singleOrNull()?.exercises?.first()?.id == "incline-db-curl"
+        }.single()
+        assert(stored.exercises.first().id == "incline-db-curl")
+        assert(stored.exercises.none { it.id == "bench-press" })
+    }
+
+    @Test
+    fun `picked replacement does not scroll the session pager`() = runTest {
+        val repository = FakeWorkoutsRepository(
+            initialPlans = listOf(fullBodyA),
+            initialExercises = catalogExercises,
+        )
+        val viewModel = sessionViewModel(fullBodyA.id, repository, backgroundScope)
+
+        viewModel.effects.test {
+            viewModel.uiState.first { it != null }
+            viewModel.onAction(
+                WorkoutSessionAction.OnExercisePicked(
+                    "incline-db-curl",
+                    replaceExerciseId = "bench-press",
+                ),
+            )
+            viewModel.uiState.first { session ->
+                session?.exercises?.first()?.id == "incline-db-curl"
+            }
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun `picked exercise is appended to the session`() = runTest {
         val repository = FakeWorkoutsRepository(
             initialPlans = listOf(fullBodyA),

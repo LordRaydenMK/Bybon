@@ -49,6 +49,7 @@ import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
 import dev.sanastasov.bybon.workout.domain.WorkoutSession
 import dev.sanastasov.bybon.workout.domain.WorkoutSessionId
 import dev.sanastasov.bybon.workout.domain.canRemoveExercise
+import dev.sanastasov.bybon.workout.domain.canReplaceExercise
 import dev.sanastasov.bybon.workout.domain.completeSet
 import dev.sanastasov.bybon.workout.domain.fullBodyA
 import dev.sanastasov.bybon.workout.domain.restTimer
@@ -68,7 +69,7 @@ fun WorkoutModule.WorkoutSessionScreen(
     start: StartMode,
     onBack: () -> Unit,
     onWorkoutCompleted: (WorkoutSessionId) -> Unit,
-    onNavigateToExerciseLibrary: (List<String>) -> Unit,
+    onNavigateToExerciseLibrary: (List<String>, String?) -> Unit,
     onNavigateToExerciseDetails: (String) -> Unit,
 ) {
     val viewModel = retain {
@@ -84,7 +85,9 @@ fun WorkoutModule.WorkoutSessionScreen(
     val resultBus = LocalResultEventBus.current
     ResultEffect<ExerciseLibraryResult>(resultKey = EXERCISE_LIBRARY_RESULT_KEY) { result ->
         resultBus.removeResult(resultKey = EXERCISE_LIBRARY_RESULT_KEY)
-        viewModel.onAction(WorkoutSessionAction.OnExercisePicked(result.exerciseId))
+        viewModel.onAction(
+            WorkoutSessionAction.OnExercisePicked(result.exerciseId, result.replaceExerciseId),
+        )
     }
     val context = LocalContext.current
     uiState?.let { session ->
@@ -101,7 +104,10 @@ fun WorkoutModule.WorkoutSessionScreen(
                 is WorkoutSessionEffect.NavigateToSummary -> onWorkoutCompleted(effect.sessionId)
 
                 is WorkoutSessionEffect.OpenExerciseLibrary ->
-                    onNavigateToExerciseLibrary(effect.existingExerciseIds)
+                    onNavigateToExerciseLibrary(
+                        effect.existingExerciseIds,
+                        effect.replaceExerciseId,
+                    )
 
                 is WorkoutSessionEffect.OpenExerciseDetails ->
                     onNavigateToExerciseDetails(effect.exerciseId)
@@ -207,6 +213,11 @@ private fun SessionExercisePager(
                     overflow = state.exerciseOverflow(page, onAction),
                     onRemoveExercise = if (state.canRemoveExercise(exercise)) {
                         { onAction(WorkoutSessionAction.OnRemoveExercise(exercise)) }
+                    } else {
+                        null
+                    },
+                    onReplaceExercise = if (state.canReplaceExercise(exercise)) {
+                        { onAction(WorkoutSessionAction.OnReplaceExercise(exercise)) }
                     } else {
                         null
                     },

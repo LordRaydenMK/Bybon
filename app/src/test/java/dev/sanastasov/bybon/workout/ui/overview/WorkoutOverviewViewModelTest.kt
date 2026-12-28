@@ -415,6 +415,90 @@ class WorkoutOverviewViewModelTest {
     }
 
     @Test
+    fun `replace exercise opens the library with session ids and the target id`() = runTest {
+        val viewModel = overviewViewModel(
+            fullBodyA.id,
+            FakeWorkoutsRepository(initialPlans = listOf(fullBodyA)),
+            backgroundScope,
+        )
+
+        viewModel.uiState.test {
+            assert(awaitItem() == null)
+            val draft = awaitItem()!!
+
+            viewModel.onAction(
+                WorkoutOverviewAction.OnReplaceExercise(draft.exercises.first()),
+            )
+
+            assert(
+                viewModel.effects.first() == WorkoutOverviewEffect.OpenExerciseLibrary(
+                    existingExerciseIds = draft.exercises.map { it.id },
+                    replaceExerciseId = "bench-press",
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `picked replacement stays in memory until start and rematches previous`() = runTest {
+        val previousCurl = completedSession(
+            planId = fullBodyB.id.id,
+            planName = fullBodyB.name,
+            startedAt = LocalDateTime.of(2026, 8, 13, 18, 0),
+            exercises = listOf(
+                completedExercise("incline-db-curl", 12f to 10, 12f to 9, 12f to 8),
+            ),
+        )
+        val repository = FakeWorkoutsRepository(
+            initialPlans = listOf(fullBodyA),
+            initialSessions = listOf(previousCurl),
+            initialExercises = catalogExercises,
+        )
+        val viewModel = overviewViewModel(fullBodyA.id, repository, backgroundScope)
+
+        viewModel.uiState.test {
+            assert(awaitItem() == null)
+            val draft = awaitItem()!!
+            val original = draft.exercises.first()
+
+            viewModel.onAction(
+                WorkoutOverviewAction.OnExercisePicked(
+                    "incline-db-curl",
+                    replaceExerciseId = "bench-press",
+                ),
+            )
+            val updated = awaitItem()!!
+            val replaced = updated.exercises.first()
+            assert(replaced.id == "incline-db-curl")
+            assert(replaced.sets.size == original.sets.size)
+            assert(replaced.warmupSets?.size == original.warmupSets?.size)
+            assert(replaced.repRange == original.repRange)
+            assert(updated.exercises.drop(1).map { it.id } == draft.exercises.drop(1).map { it.id })
+            assert(updated.exercises.none { it.id == "bench-press" })
+            assert(
+                replaced.sets[0].previous == PreviousSetPerformance(
+                    Weight.kilograms(12).toLoggedLoad(),
+                    10,
+                ),
+            )
+            assert(replaced.sets[0].weight == Weight.kilograms(12).toLoggedLoad())
+            assert(repository.workoutSessions().first() == listOf(previousCurl))
+            assert(repository.workoutPlans().first() == listOf(fullBodyA))
+
+            viewModel.onAction(WorkoutOverviewAction.OnStartWorkout)
+            assert(
+                viewModel.effects.first() ==
+                    WorkoutOverviewEffect.NavigateToSession(StartMode.StartDraft),
+            )
+            val saved = repository.workoutSessions().first { sessions ->
+                sessions.any { it.isDraft }
+            }.first { it.isDraft }
+            assert(saved.exercises.first().id == "incline-db-curl")
+            assert(repository.workoutPlans().first() == listOf(fullBodyA))
+        }
+    }
+
+    @Test
     fun `picked exercise stays in memory until start and does not change the plan`() = runTest {
         val repository = FakeWorkoutsRepository(
             initialPlans = listOf(fullBodyA),
