@@ -1,6 +1,7 @@
 package dev.sanastasov.bybon.workout.domain
 
 import java.time.LocalDateTime
+import kotlin.time.Duration
 
 private val defaultWarmupReps = listOf(8, 4, 3)
 
@@ -17,43 +18,50 @@ fun WorkoutPlan.toWorkoutSession(
         description,
         sets.map { planedExercise ->
             val previousExercise = history.latestCompletedExercise(planedExercise.exercise.id)
-            WorkoutExercise(
-                exerciseDefinition = planedExercise.exercise,
+            planedExercise.exercise.toSlottedWorkoutExercise(
+                warmupCount = planedExercise.warmupSets,
+                workSetCount = planedExercise.sets,
                 repRange = planedExercise.repRange,
-                warmupSets = warmupSetsFromPlan(
-                    planedExercise.exercise,
-                    planedExercise.warmupSets,
-                    previousExercise?.warmupSets,
-                ),
-                sets = (1..planedExercise.sets).map { setNumber ->
-                    val setIndex = setNumber - 1
-                    val previousSet = previousSetAtOrLast(previousExercise?.sets, setIndex)
-                    ExerciseSet(
-                        exerciseDefinition = planedExercise.exercise,
-                        weight = if (previousSet != null) {
-                            previousSet.weight
-                        } else {
-                            planedExercise.exercise.equipment?.defaultWorkWeight?.toLoggedLoad()
-                        },
-                        reps = previousSet?.reps ?: planedExercise.repRange.first,
-                        setState = SetState.NotStated,
-                    )
-                },
                 restAfterWorkSet = previousExercise?.restAfterWorkSet
                     ?: planedExercise.restAfterWorkSet,
                 notes = planedExercise.notes,
-            ).let { exercise ->
-                if (previousExercise != null) {
-                    exercise.withPreviousFrom(previousExercise)
-                } else {
-                    exercise
-                }
-            }
+                previous = previousExercise,
+            )
         },
         startedAt,
         bodyWeight = bodyWeight,
     )
     return session.startWorkout(now = startedAt).withBodyWeightOnSets()
+}
+
+internal fun ExerciseDefinition.toSlottedWorkoutExercise(
+    warmupCount: Int,
+    workSetCount: Int,
+    repRange: IntRange,
+    restAfterWorkSet: Duration,
+    notes: List<String>,
+    previous: WorkoutExercise?,
+): WorkoutExercise = WorkoutExercise(
+    exerciseDefinition = this,
+    repRange = repRange,
+    warmupSets = warmupSetsFromPlan(this, warmupCount, previous?.warmupSets),
+    sets = (1..workSetCount).map { setNumber ->
+        val previousSet = previousSetAtOrLast(previous?.sets, setNumber - 1)
+        ExerciseSet(
+            exerciseDefinition = this,
+            weight = if (previousSet != null) {
+                previousSet.weight
+            } else {
+                equipment?.defaultWorkWeight?.toLoggedLoad()
+            },
+            reps = previousSet?.reps ?: repRange.first,
+            setState = SetState.NotStated,
+        )
+    },
+    restAfterWorkSet = restAfterWorkSet,
+    notes = notes,
+).let { exercise ->
+    if (previous != null) exercise.withPreviousFrom(previous) else exercise
 }
 
 private fun warmupSetsFromPlan(
