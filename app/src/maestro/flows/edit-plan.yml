@@ -126,6 +126,42 @@ appId: dev.sanastasov.bybon.debug
 - tapOn: "Remove Exercise"
 - assertNotVisible: "Incline Dumbbell Curl"
 - scrollUntilVisible:
+    element: "More options for Barbell Bench Press"
+    direction: UP
+    centerElement: true
+- tapOn: "More options for Barbell Bench Press"
+- assertVisible: "Replace Exercise"
+- tapOn: "Replace Exercise"
+- assertVisible: "Exercise Library"
+- assertVisible: "Replacing"
+- assertVisible: "Barbell Bench Press"
+- assertVisible: "Already added"
+- assertVisible: "Replace exercise"
+- tapOn:
+    text: "Upper arms"
+    index: 0
+- tapOn:
+    text: "Dumbbell"
+    index: 0
+- scrollUntilVisible:
+    element: "Select Incline Dumbbell Curl"
+    direction: DOWN
+- tapOn: "Select Incline Dumbbell Curl"
+- scrollUntilVisible:
+    element: "Deselect Incline Dumbbell Curl"
+    direction: UP
+- tapOn: "Replace exercise"
+- assertVisible: "Edit plan"
+- scrollUntilVisible:
+    element: "Incline Dumbbell Curl"
+    direction: DOWN
+    centerElement: true
+- assertVisible: "Incline Dumbbell Curl"
+- assertVisible: "Upper arms · Dumbbell"
+- assertVisible: "Incline Dumbbell Curl warmup set"
+- assertVisible: "Incline Dumbbell Curl set 1, 8–10 reps, rest 2:00"
+- assertNotVisible: "Barbell Bench Press"
+- scrollUntilVisible:
     element: "Archive Plan"
     direction: DOWN
 - scrollUntilVisible:

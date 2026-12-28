@@ -34,3 +34,26 @@ appId: dev.sanastasov.bybon.debug
 - assertVisible: "3 x Barbell Back Squat in 8 - 10"
 - assertVisible: "Exercise 1 / 6"
 - assertVisible: "Warmup set in progress, 20 kg by 8"
+- tapOn: "More options for Barbell Back Squat"
+- assertVisible: "Replace Exercise"
+- tapOn: "Replace Exercise"
+- assertVisible: "Exercise Library"
+- assertVisible: "Replacing"
+- assertVisible: "Barbell Back Squat"
+- assertVisible: "Already added"
+- assertVisible: "Replace exercise"
+- tapOn:
+    text: "Upper arms"
+    index: 0
+- tapOn:
+    text: "Machine"
+    index: 0
+- scrollUntilVisible:
+    element: "Select Machine Bicep Curl"
+    direction: DOWN
+- tapOn: "Select Machine Bicep Curl"
+- tapOn: "Replace exercise"
+- assertVisible: "3 x Machine Bicep Curl in 8 - 10"
+- assertVisible: "Exercise 1 / 6"
+- assertVisible: "Warmup set in progress, 20 kg by 8"
+- assertNotVisible: "3 x Barbell Back Squat in 8 - 10"
