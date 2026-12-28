@@ -192,6 +192,7 @@ fun List<ExerciseDefinition>.toLibraryUiState(
     val pendingId = selectedExerciseId
         .takeUnless { it in blockedIds }
         ?.takeIf { id -> any { it.id == id } }
+    val keepSelectionInLibrary = replacingId != null
     val replacingExercise = replacingId?.let { id ->
         firstOrNull { it.id == id }?.toLibraryItem(
             selectedExerciseId = null,
@@ -200,9 +201,12 @@ fun List<ExerciseDefinition>.toLibraryUiState(
         )
     }
     return ExerciseLibraryUiState(
-        existingExercises = alreadyAddedIds.toExistingItems(this, pendingId),
+        existingExercises = alreadyAddedIds.toExistingItems(
+            this,
+            pendingId = pendingId.takeUnless { keepSelectionInLibrary },
+        ),
         groups = matching(filters)
-            .filter { it.id !in blockedIds && it.id != pendingId }
+            .filter { it.id !in blockedIds && (keepSelectionInLibrary || it.id != pendingId) }
             .groupedByBodyPart(pendingId),
         bodyPartChips = bodyPartChips,
         equipmentChips = equipmentChips,

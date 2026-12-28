@@ -477,9 +477,11 @@ class ExerciseLibraryUiTest {
         assert(!unselected.confirmEnabled)
         assert(selected.confirmEnabled)
         assert(selected.selectedExerciseId == "curl")
-        assert(selected.existingExercises.map { it.id } == listOf("squat", "curl"))
-        assert(selected.existingExercises.last().selected)
-        assert(selected.existingExercises.last().selectable)
+        assert(selected.existingExercises.map { it.id } == listOf("squat"))
+        assert(selected.existingExercises.none { it.selectable || it.selected })
+        val selectedCurl = selected.groups.flatMap { it.exercises }.single { it.id == "curl" }
+        assert(selectedCurl.selected)
+        assert(selectedCurl.selectable)
         assert(selected.replacingExercise?.id == "bench")
         assert(selected.confirmLabel == "Replace exercise")
     }

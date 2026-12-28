@@ -572,6 +572,8 @@ class ExerciseLibraryViewModelTest {
         assert(state.selectedExerciseId == "incline-db-curl")
         assert(state.confirmLabel == "Replace exercise")
         assert(state.exercise("incline-db-curl").selected)
+        assert(state.groups.flatMap { it.exercises }.any { it.id == "incline-db-curl" })
+        assert(state.existingExercises.none { it.selectable || it.selected })
         assert(state.replacingExercise?.id == "bench-press")
     }
 
