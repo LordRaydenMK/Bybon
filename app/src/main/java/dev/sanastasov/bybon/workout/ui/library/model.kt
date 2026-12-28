@@ -5,11 +5,21 @@ import dev.sanastasov.bybon.workout.domain.Equipment
 import dev.sanastasov.bybon.workout.domain.ExerciseDefinition
 import dev.sanastasov.bybon.workout.domain.label
 import dev.sanastasov.bybon.workout.domain.libraryUrl
+import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl
 
 const val EXERCISE_LIBRARY_RESULT_KEY = "exercise_id"
 
 private const val ALREADY_ADDED_HEADER = "Already added"
+private const val REPLACING_HEADER = "Replacing"
+private const val ADD_EXERCISE_LABEL = "Add exercise"
+private const val REPLACE_EXERCISE_LABEL = "Replace exercise"
+
+@Serializable
+data class ExerciseLibraryResult(
+    val exerciseId: String,
+    val replaceExerciseId: String? = null,
+)
 
 sealed class ExerciseLibrarySearch {
     data object Closed : ExerciseLibrarySearch()
@@ -19,6 +29,11 @@ sealed class ExerciseLibrarySearch {
     ) : ExerciseLibrarySearch()
 }
 
+data class ExerciseLibraryReplacingUi(
+    val exerciseId: String,
+    val exercise: ExerciseLibraryItemUi,
+)
+
 data class ExerciseLibraryUiState(
     val existingExercises: List<ExerciseLibraryItemUi> = emptyList(),
     val groups: List<ExerciseLibraryGroup> = emptyList(),
@@ -27,8 +42,17 @@ data class ExerciseLibraryUiState(
     val selectedExerciseId: String? = null,
     val picker: Boolean = true,
     val search: ExerciseLibrarySearch = ExerciseLibrarySearch.Closed,
+    val replacing: ExerciseLibraryReplacingUi? = null,
 ) {
-    val addEnabled: Boolean get() = picker && selectedExerciseId != null
+    val confirmEnabled: Boolean
+        get() = picker &&
+            selectedExerciseId != null &&
+            selectedExerciseId != replacing?.exerciseId
+
+    val addEnabled: Boolean get() = confirmEnabled
+
+    val confirmLabel: String
+        get() = if (replacing != null) REPLACE_EXERCISE_LABEL else ADD_EXERCISE_LABEL
 
     val showClearBodyParts: Boolean
         get() = bodyPartChips.any { it.selected }
@@ -46,7 +70,10 @@ data class ExerciseLibraryUiState(
     val existingHeader: String?
         get() = if (existingExercises.isNotEmpty()) ALREADY_ADDED_HEADER else null
 
-    fun isExisting(exerciseId: String): Boolean =
+    val replacingHeader: String?
+        get() = if (replacing != null) REPLACING_HEADER else null
+
+    fun isExisting(exerciseId: String): Boolean = replacing?.exerciseId == exerciseId ||
         existingExercises.any { it.id == exerciseId && !it.selectable }
 }
 
@@ -62,6 +89,7 @@ data class ExerciseLibraryItemUi(
     val imageUrl: HttpUrl? = null,
     val selected: Boolean = false,
     val selectable: Boolean = true,
+    val highlighted: Boolean = false,
 ) {
     val equipmentLabel: String? get() = equipment?.label
 }
@@ -147,6 +175,7 @@ fun List<ExerciseDefinition>.toLibraryUiState(
     existingExerciseIds: List<String> = emptyList(),
     picker: Boolean = true,
     search: ExerciseLibrarySearch = ExerciseLibrarySearch.Closed,
+    replaceExerciseId: String? = null,
 ): ExerciseLibraryUiState {
     val bodyPartChips = filters.toBodyPartChips()
     val equipmentChips = filters.toEquipmentChips()
@@ -161,20 +190,39 @@ fun List<ExerciseDefinition>.toLibraryUiState(
             search = search,
         )
     }
-    val existingIdSet = existingExerciseIds.toSet()
+    val replacingId = replaceExerciseId
+    val alreadyAddedIds = existingExerciseIds.filter { it != replacingId }
+    val blockedIds = alreadyAddedIds.toSet() + setOfNotNull(replacingId)
     val pendingId = selectedExerciseId
-        .takeUnless { it in existingIdSet }
+        .takeUnless { it in blockedIds }
         ?.takeIf { id -> any { it.id == id } }
+    val replacing = replacingId?.let { id ->
+        firstOrNull { it.id == id }?.let { definition ->
+            ExerciseLibraryReplacingUi(
+                exerciseId = id,
+                exercise = definition.toLibraryItem(
+                    selectedExerciseId = null,
+                    selectable = false,
+                    highlighted = true,
+                ),
+            )
+        }
+    }
+    val keepSelectionInLibrary = replacing != null
     return ExerciseLibraryUiState(
-        existingExercises = existingExerciseIds.toExistingItems(this, pendingId),
+        existingExercises = alreadyAddedIds.toExistingItems(
+            this,
+            pendingId = pendingId.takeUnless { keepSelectionInLibrary },
+        ),
         groups = matching(filters)
-            .filter { it.id !in existingIdSet && it.id != pendingId }
+            .filter { it.id !in blockedIds && (keepSelectionInLibrary || it.id != pendingId) }
             .groupedByBodyPart(pendingId),
         bodyPartChips = bodyPartChips,
         equipmentChips = equipmentChips,
         selectedExerciseId = pendingId,
         picker = true,
         search = search,
+        replacing = replacing,
     )
 }
 
@@ -234,6 +282,7 @@ fun ExerciseLibraryFilters.toEquipmentChips(): List<ExerciseLibraryFilterChipUi>
 private fun ExerciseDefinition.toLibraryItem(
     selectedExerciseId: String?,
     selectable: Boolean = true,
+    highlighted: Boolean = false,
 ): ExerciseLibraryItemUi = ExerciseLibraryItemUi(
     id = id,
     name = name,
@@ -241,6 +290,7 @@ private fun ExerciseDefinition.toLibraryItem(
     imageUrl = images?.libraryUrl,
     selected = selectable && id == selectedExerciseId,
     selectable = selectable,
+    highlighted = highlighted,
 )
 
 private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item

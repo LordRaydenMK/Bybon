@@ -162,8 +162,12 @@ class ExerciseLibraryUiTest {
         val state = listOf(curl).toLibraryUiState("curl")
 
         assert(state.addEnabled)
+        assert(state.confirmEnabled)
+        assert(state.confirmLabel == "Add exercise")
         assert(state.selectedExerciseId == "curl")
         assert(!state.showEmptyState)
+        assert(state.replacingHeader == null)
+        assert(state.replacing == null)
     }
 
     @Test
@@ -428,6 +432,87 @@ class ExerciseLibraryUiTest {
         ).toggle(ExerciseLibraryFilterId.ClearEquipment)
 
         assert(filters == ExerciseLibraryFilters(bodyParts = setOf(BodyPart.UpperArms)))
+    }
+
+    @Test
+    fun `replace mode highlights the current exercise under replacing`() {
+        val state = listOf(curl, bench, squat).toLibraryUiState(
+            existingExerciseIds = listOf("bench", "squat"),
+            replaceExerciseId = "bench",
+        )
+
+        assert(state.replacing?.exerciseId == "bench")
+        assert(state.replacingHeader == "Replacing")
+        assert(state.replacing?.exercise?.id == "bench")
+        assert(state.replacing?.exercise?.name == "Bench")
+        assert(state.replacing?.exercise?.highlighted == true)
+        assert(state.replacing?.exercise?.selectable == false)
+        assert(state.replacing?.exercise?.selected == false)
+        assert(state.existingHeader == "Already added")
+        assert(state.existingExercises.single().id == "squat")
+        assert(!state.existingExercises.single().selectable)
+        assert(state.groups.flatMap { it.exercises }.none { it.id == "bench" })
+        assert(state.groups.flatMap { it.exercises }.none { it.id == "squat" })
+        assert(state.groups.flatMap { it.exercises }.single().id == "curl")
+        assert(state.confirmLabel == "Replace exercise")
+        assert(!state.confirmEnabled)
+        assert(!state.addEnabled)
+        assert(state.isExisting("bench"))
+        assert(state.isExisting("squat"))
+        assert(!state.isExisting("curl"))
+    }
+
+    @Test
+    fun `replace mode enables confirm only after a new exercise is selected`() {
+        val unselected = listOf(curl, bench, squat).toLibraryUiState(
+            existingExerciseIds = listOf("bench", "squat"),
+            replaceExerciseId = "bench",
+        )
+        val selected = listOf(curl, bench, squat).toLibraryUiState(
+            selectedExerciseId = "curl",
+            existingExerciseIds = listOf("bench", "squat"),
+            replaceExerciseId = "bench",
+        )
+
+        assert(!unselected.confirmEnabled)
+        assert(selected.confirmEnabled)
+        assert(selected.selectedExerciseId == "curl")
+        assert(selected.existingExercises.map { it.id } == listOf("squat"))
+        assert(selected.existingExercises.none { it.selectable || it.selected })
+        val selectedCurl = selected.groups.flatMap { it.exercises }.single { it.id == "curl" }
+        assert(selectedCurl.selected)
+        assert(selectedCurl.selectable)
+        assert(selected.replacing?.exercise?.id == "bench")
+        assert(selected.confirmLabel == "Replace exercise")
+    }
+
+    @Test
+    fun `selecting the replacing exercise is ignored`() {
+        val state = listOf(curl, bench).toLibraryUiState(
+            selectedExerciseId = "bench",
+            existingExerciseIds = listOf("bench"),
+            replaceExerciseId = "bench",
+        )
+
+        assert(state.selectedExerciseId == null)
+        assert(!state.confirmEnabled)
+        assert(state.replacing?.exercise?.id == "bench")
+        assert(state.existingExercises.isEmpty())
+        assert(state.groups.single().exercises.single().id == "curl")
+    }
+
+    @Test
+    fun `replace mode still rejects other already added exercises`() {
+        val state = listOf(curl, bench, squat).toLibraryUiState(
+            selectedExerciseId = "squat",
+            existingExerciseIds = listOf("bench", "squat"),
+            replaceExerciseId = "bench",
+        )
+
+        assert(state.selectedExerciseId == null)
+        assert(!state.confirmEnabled)
+        assert(state.existingExercises.single().id == "squat")
+        assert(!state.existingExercises.single().selectable)
     }
 
     private val curl = ExerciseDefinition(

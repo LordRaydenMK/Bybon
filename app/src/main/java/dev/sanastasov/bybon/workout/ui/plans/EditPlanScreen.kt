@@ -47,6 +47,7 @@ import dev.sanastasov.bybon.workout.domain.WorkoutPlanId
 import dev.sanastasov.bybon.workout.domain.fullBodyA
 import dev.sanastasov.bybon.workout.ui.ExerciseOverflow
 import dev.sanastasov.bybon.workout.ui.library.EXERCISE_LIBRARY_RESULT_KEY
+import dev.sanastasov.bybon.workout.ui.library.ExerciseLibraryResult
 
 @Composable
 fun WorkoutModule.EditPlanScreen(
@@ -59,9 +60,9 @@ fun WorkoutModule.EditPlanScreen(
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val resultBus = LocalResultEventBus.current
-    ResultEffect<String>(resultKey = EXERCISE_LIBRARY_RESULT_KEY) { exerciseId ->
+    ResultEffect<ExerciseLibraryResult>(resultKey = EXERCISE_LIBRARY_RESULT_KEY) { result ->
         resultBus.removeResult(resultKey = EXERCISE_LIBRARY_RESULT_KEY)
-        viewModel.onAction(EditPlanAction.OnExercisePicked(exerciseId))
+        viewModel.onAction(EditPlanAction.OnExercisePicked(result.exerciseId))
     }
     viewModel.effects.collectEffectWithLifecycle { effect ->
         when (effect) {

@@ -63,6 +63,7 @@ import dev.sanastasov.bybon.workout.ui.ExerciseCardEvent
 import dev.sanastasov.bybon.workout.ui.ExerciseCardMode
 import dev.sanastasov.bybon.workout.ui.ExerciseOverflow
 import dev.sanastasov.bybon.workout.ui.library.EXERCISE_LIBRARY_RESULT_KEY
+import dev.sanastasov.bybon.workout.ui.library.ExerciseLibraryResult
 import dev.sanastasov.bybon.workout.ui.session.StartMode
 import java.time.LocalDateTime
 import kotlin.time.Duration
@@ -80,9 +81,9 @@ fun WorkoutModule.WorkoutOverviewScreen(
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val resultBus = LocalResultEventBus.current
-    ResultEffect<String>(resultKey = EXERCISE_LIBRARY_RESULT_KEY) { exerciseId ->
+    ResultEffect<ExerciseLibraryResult>(resultKey = EXERCISE_LIBRARY_RESULT_KEY) { result ->
         resultBus.removeResult(resultKey = EXERCISE_LIBRARY_RESULT_KEY)
-        viewModel.onAction(WorkoutOverviewAction.OnExercisePicked(exerciseId))
+        viewModel.onAction(WorkoutOverviewAction.OnExercisePicked(result.exerciseId))
     }
     viewModel.effects.collectEffectWithLifecycle { effect ->
         when (effect) {

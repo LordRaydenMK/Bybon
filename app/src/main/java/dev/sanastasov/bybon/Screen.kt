@@ -26,6 +26,7 @@ sealed interface Screen : NavKey {
     data class ExerciseLibrary(
         val existingExerciseIds: List<String> = emptyList(),
         val picker: Boolean = true,
+        val replaceExerciseId: String? = null,
     ) : Screen
 
     @Serializable
